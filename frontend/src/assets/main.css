@@ -1,0 +1,17 @@
+/*Default starting formats for CSS*/
+
+*{
+  margin: 0;
+  padding: 0;
+}
+
+html, body {
+  height: 100%;
+  background: #0f172a;
+  color: white;
+  font-family: 'Rubik', sans-serif;
+}
+
+#app {
+  height: 100%;
+}

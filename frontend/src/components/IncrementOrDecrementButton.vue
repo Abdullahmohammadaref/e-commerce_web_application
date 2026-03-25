@@ -1,0 +1,30 @@
+<script setup>
+</script>
+
+<template>
+  <button class="button" type="button">
+    <slot/>
+  </button>
+</template>
+
+<style scoped>
+.button{
+  background-color: #01BBF1;
+  padding: 0 1rem;
+  border-radius: 5rem;
+  color: black;
+  transition: all 0.2s ease-in-out;
+  height: 1.9rem;
+  text-align: center;
+  font-weight: bold;
+  font-size: 1rem;
+  overflow: hidden;
+  border: none;
+  display: inline-block;
+}
+
+.button:hover{
+  background-color: #018CDA;
+  transform: translateY(-0.1rem);
+}
+</style>
