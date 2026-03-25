@@ -28,7 +28,8 @@ as it houses controllers, endpoints, and middlewares to Create RESTful APIs that
 
 ## How to run
 1. Open terminal in a directory of choice and Clone the project by running "git clone [https://
-   github.com/Abdullahmohammadaref/]("https://github.com/Abdullahmohammadaref/")"
+github.com/Abdullahmohammadaref/e-commerce_web_application]("https://
+github.com/Abdullahmohammadaref/e-commerce_web_application")"
 2. Run "`cd e-commerce_web_application`"
 3. Run "`cd backend`"
 4. Run "`npm install`"
