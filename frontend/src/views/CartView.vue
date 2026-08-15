@@ -1,4 +1,4 @@
-<script setup>
+<script setup lang="ts">
 import { useCartStore } from '@/stores/cartStore'
 import { useAuthenticatedStore } from '@/stores/authenticatedStore'
 import {nextTick, onMounted} from "vue";

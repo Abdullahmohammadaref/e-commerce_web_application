@@ -1,4 +1,4 @@
-<script setup>
+<script setup lang="ts">
 import Hero from '@/components/HomeView/HeroSection.vue';
 import CarouselSection from '@/components/HomeView/CarouselSection.vue';
 import PhotosSection from "@/components/HomeView/PhotosSection.vue";

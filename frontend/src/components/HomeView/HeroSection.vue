@@ -1,4 +1,4 @@
-<script setup>
+<script setup lang="ts">
 import ButtonOne from "@/components/ButtonOne.vue";
 </script>
 <template>

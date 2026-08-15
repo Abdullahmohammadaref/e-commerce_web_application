@@ -1,4 +1,4 @@
-<script setup>
+<script setup lang="ts">
 import {ref, onMounted, computed} from "vue";
 import { useAuthenticatedStore } from '@/stores/authenticatedStore'
 import { RouterLink } from "vue-router";

@@ -1,4 +1,4 @@
-<script setup>
+<script setup lang="ts">
 import ItemCard from "@/components/ItemCard.vue";
 import {ref, onMounted, computed} from "vue";
 

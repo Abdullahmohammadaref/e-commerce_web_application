@@ -1,4 +1,4 @@
-<script setup>
+<script setup lang="ts">
 import ValueCard from "@/components/HomeView/ValueCard.vue";
 </script>
 

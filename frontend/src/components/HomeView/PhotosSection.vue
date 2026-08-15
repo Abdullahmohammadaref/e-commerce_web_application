@@ -1,4 +1,4 @@
-<script setup>
+<script setup lang="ts">
 import PhotoCard from "@/components/HomeView/PhotoCard.vue";
 
 import imgSrc1 from "@/assets/images/HomeView/PhotosSection/image1.png"
