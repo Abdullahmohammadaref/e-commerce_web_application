@@ -1,11 +1,9 @@
 <script setup lang="ts">
-import AdminForms from "@/components/AdminForms.vue";
+import AdminForms from '@/components/AdminForms.vue'
 </script>
 
 <template>
-  <AdminForms table="products" operation="update"/>
+  <AdminForms table="products" operation="update" />
 </template>
 
-<style scoped>
-
-</style>
+<style scoped></style>

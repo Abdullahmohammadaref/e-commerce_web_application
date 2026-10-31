@@ -1,17 +1,87 @@
-/*Default starting formats for CSS*/
+/* Karizma Middle East - Core Design Tokens & 90-Degree Geometry */
+@import './fonts.css';
 
-*{
-  margin: 0;
-  padding: 0;
+:root {
+  /* Brand Palette (Obsidian & Champagne Gold) */
+  --kz-obsidian: #121110;
+  --kz-gold: #c5a880;
+  --kz-gold-hover: #b8986d;
+  --kz-gold-light: #dfcaa7;
+  --kz-canvas-bg: #fcfbf9;
+  --kz-surface-white: #ffffff;
+  --kz-surface-stone: #f5f2ed;
+  --kz-surface-container-low: #f7f5f0;
+  --kz-border: #e5e0dc;
+  --kz-border-dark: #2a2825;
+  --kz-border-hairline: rgba(18, 17, 16, 0.08);
+  --kz-text-primary: #121110;
+  --kz-text-secondary: #5c554e;
+  --kz-text-muted: #8c827a;
+
+  /* Typography Scales */
+  --kz-font-editorial: 'Playfair Display', Georgia, serif;
+  --kz-font-arabic: 'Tajawal', sans-serif;
+  --kz-font-body: 'Plus Jakarta Sans', 'Tajawal', -apple-system, BlinkMacSystemFont, sans-serif;
+
+  /* Strict Geometric Tokens - Absolutely ZERO Rounded Corners */
+  --kz-radius-none: 0px;
 }
 
-html, body {
-  height: 100%;
-  background: #0f172a;
-  color: white;
-  font-family: 'Rubik', sans-serif;
+/* Strict 90-Degree Geometric Reset across all surfaces, cards, buttons, modals, and inputs */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  border-radius: 0px !important;
+}
+
+html {
+  font-size: 16px;
+  scroll-behavior: smooth;
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  min-height: 100vh;
+  background-color: var(--kz-canvas-bg);
+  color: var(--kz-text-primary);
+  font-family: var(--kz-font-body);
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* RTL Typography Adjustment */
+[dir='rtl'] {
+  font-family: var(--kz-font-arabic);
+}
+
+[dir='rtl'] body {
+  font-family: var(--kz-font-arabic);
 }
 
 #app {
-  height: 100%;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+button {
+  font-family: inherit;
+  cursor: pointer;
+  border: none;
+  background: none;
+}
+
+input,
+select,
+textarea {
+  font-family: inherit;
 }

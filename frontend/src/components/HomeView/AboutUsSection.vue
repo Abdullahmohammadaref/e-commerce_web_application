@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import ButtonOne from "@/components/ButtonOne.vue";
+import ButtonOne from '@/components/ButtonOne.vue'
 </script>
 
 <template>
@@ -7,11 +7,14 @@ import ButtonOne from "@/components/ButtonOne.vue";
     <article>
       <h1>About Us</h1>
       <h2>Discover Karizma</h2>
-      <p>At Karizma we always strive to provide our customers with various lightening solutions that are modern, elegant, sustainable, and compatible with different lifestyles.</p>
-      <ButtonOne id="button" :to="{name : 'products'}">Explore Catalog</ButtonOne>
+      <p>
+        At Karizma we always strive to provide our customers with various lightening solutions that
+        are modern, elegant, sustainable, and compatible with different lifestyles.
+      </p>
+      <ButtonOne id="button" :to="{ name: 'products' }">Explore Catalog</ButtonOne>
     </article>
     <div>
-      <img src="@/assets/images/karizma_logo.svg" alt="karizma">
+      <img src="@/assets/images/karizma_logo.svg" alt="karizma" />
     </div>
   </section>
 </template>
@@ -27,11 +30,11 @@ section {
   box-sizing: border-box;
 }
 
-#button{
+#button {
   padding-bottom: 0.5rem;
 }
 
-div{
+div {
   flex: 1;
   display: flex;
   justify-content: center;
@@ -45,9 +48,8 @@ img {
   height: auto; /* Maintain the image's aspect ratio */
   object-fit: contain;
   border-radius: 2rem;
-
 }
-article{
+article {
   flex: 1;
   display: flex;
   flex-direction: column;
@@ -57,12 +59,12 @@ article{
 }
 
 @media screen and (min-width: 0px) and (max-width: 768px) {
-  section{
+  section {
     flex-direction: column;
   }
 }
 
-.button{
+.button {
   padding-bottom: 2rem;
   border-radius: 0.6rem;
 }

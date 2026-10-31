@@ -1,1 +1,22 @@
+# Environment & Secrets
+.env
+.env.local
+.env.*.local
+backend/.env
+frontend/.env
+!*.example
+!.env.example
+
+# Dependencies
+node_modules/
+
+# Documents & Supplier Catalogs
+.agents/sources/documents sent by father/
+
+# Temporary Agent Scratch Files
+.agents/scratch/
+
+# IDE & OS Files
 .idea
+.DS_Store
+Thumbs.db

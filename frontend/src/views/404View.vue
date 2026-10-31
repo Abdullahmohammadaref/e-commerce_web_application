@@ -1,10 +1,10 @@
 <script setup lang="ts">
-import ButtonOne from "@/components/ButtonOne.vue";
+import ButtonOne from '@/components/ButtonOne.vue'
 </script>
 <template>
   <div>
     <h1>404</h1>
-    <ButtonOne class="button" :to="{ name: 'home'}"> Back to home page</ButtonOne>
+    <ButtonOne class="button" :to="{ name: 'home' }"> Back to home page</ButtonOne>
   </div>
 </template>
 
@@ -18,14 +18,13 @@ div {
   height: 50vh;
   gap: 1rem;
 }
-h1{
+h1 {
   font-weight: bold;
-  color: #01BBF1;
+  color: #01bbf1;
   font-size: 10rem;
 }
 
-.button{
+.button {
   width: 15rem;
 }
-
 </style>

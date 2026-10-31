@@ -1,5 +1,4 @@
 <script setup lang="ts">
-
 defineProps({
   imgSrc: {
     type: String,
@@ -16,17 +15,16 @@ defineProps({
   subtitle: {
     type: String,
     required: false,
-  }
+  },
 })
-
 </script>
 
 <template>
   <article>
-    <img :src="imgSrc" :alt="imgAlt">
+    <img :src="imgSrc" :alt="imgAlt" />
     <div class="infoWrapper">
-      <h2>{{title}}</h2>
-      <p>{{subtitle}}</p>
+      <h2>{{ title }}</h2>
+      <p>{{ subtitle }}</p>
     </div>
   </article>
 </template>
@@ -41,7 +39,7 @@ article {
   transition: all 0.3s ease-in-out;
   border-radius: 2rem;
 }
-article:hover{
+article:hover {
   /*border-radius: 1rem;*/
 }
 img {
@@ -51,16 +49,10 @@ img {
   transition: all 0.3s ease-in-out;
   border-radius: 2rem;
 }
-article:hover img{
+article:hover img {
   border-radius: 3rem;
   transform: scale(1.05);
 }
-
-
-
-
-
-
 
 .infoWrapper {
   position: absolute;
@@ -68,7 +60,7 @@ article:hover img{
   right: 0;
   left: 0;
   padding: 2rem;
-  background: linear-gradient(to top, hsla(178, 2%, 58%, 0.8) , hsla(178, 2%, 58%, 0) );
+  background: linear-gradient(to top, hsla(178, 2%, 58%, 0.8), hsla(178, 2%, 58%, 0));
   transform: translateY(100%);
   transition: all 0.3s ease-in-out;
 }
@@ -76,6 +68,4 @@ article:hover img{
 article:hover .infoWrapper {
   transform: translateY(0);
 }
-
-
 </style>

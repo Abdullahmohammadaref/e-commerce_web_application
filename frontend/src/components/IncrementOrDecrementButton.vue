@@ -1,15 +1,14 @@
-<script setup lang="ts">
-</script>
+<script setup lang="ts"></script>
 
 <template>
   <button class="button" type="button">
-    <slot/>
+    <slot />
   </button>
 </template>
 
 <style scoped>
-.button{
-  background-color: #01BBF1;
+.button {
+  background-color: #01bbf1;
   padding: 0 1rem;
   border-radius: 5rem;
   color: black;
@@ -23,8 +22,8 @@
   display: inline-block;
 }
 
-.button:hover{
-  background-color: #018CDA;
+.button:hover {
+  background-color: #018cda;
   transform: translateY(-0.1rem);
 }
 </style>

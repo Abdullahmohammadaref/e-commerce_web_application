@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import {computed, onMounted, ref} from "vue";
-import { RouterLink } from "vue-router";
+import { computed, onMounted, ref } from 'vue'
+import { RouterLink } from 'vue-router'
 
 const routerUrl = ref(null)
 
@@ -22,8 +22,8 @@ onMounted(() => {
       routerUrl.value = { name: 'category-products', params: { categoryId: props.item._id } }
     } else if (props.contentType === 'product') {
       routerUrl.value = { name: 'product', params: { productId: props.item._id } }
-    } else if (props.contentType === 'brand'){
-      routerUrl.value = { name: 'brand-products', params: { brandId: props.item._id }}
+    } else if (props.contentType === 'brand') {
+      routerUrl.value = { name: 'brand-products', params: { brandId: props.item._id } }
     } else {
       throw new Error('Content type not valid')
     }
@@ -35,22 +35,18 @@ onMounted(() => {
 
 // get item image from backend
 const itemImage = computed(() => {
-  return `${import.meta.env.VITE_BACKEND_LOCAL_HOST || ''}${props.item.image}`;
-});
+  return `${import.meta.env.VITE_BACKEND_LOCAL_HOST || ''}${props.item.image}`
+})
 </script>
 
 <template>
   <RouterLink :to="routerUrl">
     <article>
-
       <div>
-
-      <img v-if="item.image" :src="itemImage" :alt="item.name">
-      <img v-else src="../assets/images/no-image.svg" :alt="item.name">
-      <h3>{{ item.name }}</h3>
-
+        <img v-if="item.image" :src="itemImage" :alt="item.name" />
+        <img v-else src="../assets/images/no-image.svg" :alt="item.name" />
+        <h3>{{ item.name }}</h3>
       </div>
-
     </article>
   </RouterLink>
 </template>
@@ -64,8 +60,7 @@ article {
   flex-direction: column;
 }
 
-
-article>div{
+article > div {
   flex: 1;
   display: flex;
   flex-direction: column;
@@ -78,10 +73,9 @@ article>div{
   width: 100%;
 }
 
-article>div>h3{
+article > div > h3 {
   padding-top: 1rem;
 }
-
 
 a {
   text-decoration: none;
@@ -113,5 +107,4 @@ img {
   object-fit: contain;
   transition: transform 0.3s ease-in-out;
 }
-
 </style>

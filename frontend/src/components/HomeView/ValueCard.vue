@@ -1,5 +1,4 @@
 <script setup lang="ts">
-
 defineProps({
   title: {
     type: String,
@@ -8,15 +7,14 @@ defineProps({
   description: {
     type: String,
     required: true,
-  }
+  },
 })
-
 </script>
 
 <template>
   <article>
-    <h3>{{title}}</h3>
-    <p>{{description}}</p>
+    <h3>{{ title }}</h3>
+    <p>{{ description }}</p>
   </article>
 </template>
 
@@ -34,10 +32,7 @@ article {
   gap: 1rem;
 }
 
-p{
+p {
   overflow-wrap: break-word;
 }
-
-
 </style>
-

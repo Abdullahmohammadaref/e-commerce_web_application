@@ -1,24 +1,22 @@
 <script setup lang="ts">
-import ButtonOne from "@/components/ButtonOne.vue";
+import ButtonOne from '@/components/ButtonOne.vue'
 </script>
 <template>
   <Transition name="fade" appear>
     <div id="heroSection">
-      <img src="@/assets/images/HomeView/HeroSection/heroImage.png" alt="heroImage">
-        <Transition name="transform" appear>
-          <article class="heroText">
-            <h1>Light Up Your Space</h1>
-            <p>Explore a variety of product to transform your space</p>
-            <ButtonOne :to="{name : 'categories'}">Explore Catalog</ButtonOne>
-          </article>
-        </Transition>
+      <img src="@/assets/images/HomeView/HeroSection/heroImage.png" alt="heroImage" />
+      <Transition name="transform" appear>
+        <article class="heroText">
+          <h1>Light Up Your Space</h1>
+          <p>Explore a variety of product to transform your space</p>
+          <ButtonOne :to="{ name: 'categories' }">Explore Catalog</ButtonOne>
+        </article>
+      </Transition>
     </div>
   </Transition>
-
 </template>
 <style scoped>
-
-#heroSection{
+#heroSection {
   display: flex;
   align-items: center;
   justify-content: center;
@@ -31,14 +29,13 @@ import ButtonOne from "@/components/ButtonOne.vue";
   height: 83vh;
 }
 
-#heroSection > img{
+#heroSection > img {
   width: 100%;
-  height:100%;
+  height: 100%;
   object-fit: cover;
-
 }
 
-.heroText{
+.heroText {
   border-radius: 1rem;
   display: flex;
   flex-direction: column;
@@ -47,14 +44,13 @@ import ButtonOne from "@/components/ButtonOne.vue";
   gap: 1rem;
   position: absolute;
   background-color: hsla(178, 2%, 58%, 0.5);
-  //background-color: hsla(220.54, 100%, 21.76%, 0.5);
+  /* background-color: hsla(220.54, 100%, 21.76%, 0.5); */
   top: 50%;
   left: 0;
   padding: 1rem;
   transform: translate(10%, -50%);
   z-index: 2;
 }
-
 
 .heroText > * {
   text-align: center;
@@ -68,40 +64,37 @@ import ButtonOne from "@/components/ButtonOne.vue";
   font-size: 1.2rem;
 }
 
-
-
-
 @media screen and (min-width: 0px) and (max-width: 480px) {
-  .heroText{
+  .heroText {
     width: 70%;
   }
 }
 @media screen and (min-width: 481px) and (max-width: 768px) {
-  .heroText{
+  .heroText {
     width: 60%;
   }
 }
 @media screen and (min-width: 769px) and (max-width: 1280px) {
-  .heroText{
+  .heroText {
     width: 50%;
   }
 }
 @media screen and (min-width: 1280px) {
-  .heroText{
+  .heroText {
     width: 40%;
   }
 }
-.fade-enter-active{
+.fade-enter-active {
   transition: opacity 0.9s ease-in-out;
 }
-.fade-enter-from{
+.fade-enter-from {
   opacity: 0;
 }
 
-.transform-enter-active{
+.transform-enter-active {
   transition: all 0.8s ease-in-out;
 }
-.transform-enter-from{
+.transform-enter-from {
   transform: translate(10%, -100%);
   opacity: 0;
 }

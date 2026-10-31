@@ -2,30 +2,30 @@
 import { RouterLink } from 'vue-router'
 
 defineProps({
-  to:{
+  to: {
     type: [String, Object],
-    required: false
+    required: false,
   },
-  type:{
+  type: {
     type: String,
-    required: false
-  }
+    required: false,
+  },
 })
 </script>
 
 <template>
   <RouterLink v-if="to" :to="to" class="button">
-    <slot/>
+    <slot />
   </RouterLink>
   <button v-else class="button" :type="type">
-    <slot/>
+    <slot />
   </button>
 </template>
 
 <style scoped>
-.button{
+.button {
   text-decoration: none;
-  background-color: #01BBF1;
+  background-color: #01bbf1;
   font-weight: bold;
   font-style: italic;
   padding: 0.5rem 1rem;
@@ -40,9 +40,9 @@ defineProps({
   display: inline-block;
 }
 
-.button:hover{
-  background-color: #018CDA;
+.button:hover {
+  background-color: #018cda;
   transform: translateY(-0.1rem);
-  box-shadow: 0 7px 20px hsla(201.57, 99.09%, 42.94%, 0.6)
+  box-shadow: 0 7px 20px hsla(201.57, 99.09%, 42.94%, 0.6);
 }
 </style>

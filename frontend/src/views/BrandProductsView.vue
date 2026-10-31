@@ -1,9 +1,7 @@
 <script setup lang="ts">
-import ItemsGrid from "@/components/ItemsGrid.vue";
+import ItemsGrid from '@/components/ItemsGrid.vue'
 </script>
 
 <template>
-  <ItemsGrid contentType="product" filterBy="brand"/>
+  <ItemsGrid contentType="product" filterBy="brand" />
 </template>
-
-

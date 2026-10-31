@@ -1,11 +1,9 @@
 <script setup lang="ts">
-import AuthForm from "@/components/AuthForm.vue";
+import AuthForm from '@/components/AuthForm.vue'
 </script>
 
 <template>
-    <AuthForm action="login"/>
+  <AuthForm action="login" />
 </template>
 
-<style scoped>
-
-</style>
+<style scoped></style>

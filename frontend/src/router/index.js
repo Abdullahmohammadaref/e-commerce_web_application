@@ -8,48 +8,48 @@ const router = createRouter({
     {
       path: '/',
       name: 'home',
-      component: () => import('@/views/HomeView.vue')
+      component: () => import('@/views/HomeView.vue'),
     },
     {
       path: '/categories',
       name: 'categories',
-      component: () => import('@/views/CategoriesView.vue')
+      component: () => import('@/views/CategoriesView.vue'),
     },
     {
       path: '/categories/:categoryId',
       name: 'category-products',
-      component: () => import('@/views/CategoryProductsView.vue')
+      component: () => import('@/views/CategoryProductsView.vue'),
     },
     {
       path: '/product/:productId',
       name: 'product',
-      component: () => import('@/views/ProductView.vue')
+      component: () => import('@/views/ProductView.vue'),
     },
     {
       path: '/brands',
       name: 'brands',
-      component: () => import('@/views/BrandsView.vue')
+      component: () => import('@/views/BrandsView.vue'),
     },
     {
       path: '/products',
       name: 'products',
-      component: () => import('@/views/ProductsView.vue')
+      component: () => import('@/views/ProductsView.vue'),
     },
     {
       path: '/brands/:brandId',
       name: 'brand-products',
-      component: () => import('@/views/BrandProductsView.vue')
+      component: () => import('@/views/BrandProductsView.vue'),
     },
     // Authentication pages routes
     {
       path: '/login',
       name: 'login',
-      component: () => import('@/views/LoginView.vue')
+      component: () => import('@/views/LoginView.vue'),
     },
     {
       path: '/register',
       name: 'register',
-      component: () => import('@/views/RegisterView.vue')
+      component: () => import('@/views/RegisterView.vue'),
     },
     // Admin routes
     {
@@ -59,7 +59,7 @@ const router = createRouter({
       meta: {
         requiresAuth: true,
         requiresAdmin: true,
-      }
+      },
     },
     {
       path: '/admin/categories',
@@ -68,7 +68,7 @@ const router = createRouter({
       meta: {
         requiresAuth: true,
         requiresAdmin: true,
-      }
+      },
     },
     {
       path: '/admin/categories/new',
@@ -77,7 +77,7 @@ const router = createRouter({
       meta: {
         requiresAuth: true,
         requiresAdmin: true,
-      }
+      },
     },
     {
       path: '/admin/categories/:categoryId',
@@ -86,7 +86,7 @@ const router = createRouter({
       meta: {
         requiresAuth: true,
         requiresAdmin: true,
-      }
+      },
     },
     {
       path: '/admin/brands',
@@ -95,7 +95,7 @@ const router = createRouter({
       meta: {
         requiresAuth: true,
         requiresAdmin: true,
-      }
+      },
     },
     {
       path: '/admin/brands/new',
@@ -104,7 +104,7 @@ const router = createRouter({
       meta: {
         requiresAuth: true,
         requiresAdmin: true,
-      }
+      },
     },
     {
       path: '/admin/brands/:brandId',
@@ -113,7 +113,7 @@ const router = createRouter({
       meta: {
         requiresAuth: true,
         requiresAdmin: true,
-      }
+      },
     },
     {
       path: '/admin/products',
@@ -122,7 +122,7 @@ const router = createRouter({
       meta: {
         requiresAuth: true,
         requiresAdmin: true,
-      }
+      },
     },
     {
       path: '/admin/products/new',
@@ -131,7 +131,7 @@ const router = createRouter({
       meta: {
         requiresAuth: true,
         requiresAdmin: true,
-      }
+      },
     },
     {
       path: '/admin/products/:productId',
@@ -140,7 +140,7 @@ const router = createRouter({
       meta: {
         requiresAuth: true,
         requiresAdmin: true,
-      }
+      },
     },
     // Routes requiring authentication
     {
@@ -149,7 +149,7 @@ const router = createRouter({
       component: () => import('@/views/CartView.vue'),
       meta: {
         requiresAuth: true,
-      }
+      },
     },
     {
       path: '/purchases',
@@ -157,13 +157,13 @@ const router = createRouter({
       component: () => import('@/views/PurchasesView.vue'),
       meta: {
         requiresAuth: true,
-      }
+      },
     },
     // Route to a 404 page when URL is not found in routes
     {
       path: '/:pathMatch(.*)*',
       name: '404',
-      component: () => import('@/views/404View.vue')
+      component: () => import('@/views/404View.vue'),
     },
   ],
 })
@@ -172,12 +172,12 @@ const router = createRouter({
 router.beforeEach((to, from, next) => {
   const authenticator = useAuthenticatedStore()
   if (to.meta.requiresAuth && !authenticator.user) {
-    alert("Login required")
-    next({name: 'login'})
+    alert('Login required')
+    next({ name: 'login' })
   } else {
     if (to.meta.requiresAdmin && !authenticator.user?.isAdmin) {
-      alert("Login as admin required")
-      next({name: 'login'})
+      alert('Login as admin required')
+      next({ name: 'login' })
     } else {
       next()
     }
