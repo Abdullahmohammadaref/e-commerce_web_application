@@ -2,7 +2,7 @@
 import { computed, ref, onMounted, onUnmounted } from 'vue'
 import { RouterLink, useRouter } from 'vue-router'
 import { useLocaleStore } from '@/stores/locale'
-import { useAuthenticatedStore } from '@/stores/authenticatedStore'
+import { useAuthStore } from '@/stores/authStore'
 import { useCartStore } from '@/stores/cartStore'
 
 defineProps({
@@ -16,7 +16,7 @@ const emit = defineEmits(['toggleSidebar', 'open-wishlist'])
 
 const router = useRouter()
 const localeStore = useLocaleStore()
-const authenticatedStore = useAuthenticatedStore()
+const authStore = useAuthStore()
 const cartStore = useCartStore()
 
 const isScrolled = ref(false)
@@ -247,7 +247,7 @@ const quickCategories = computed(() => [
 
           <!-- High-Contrast Obsidian Action for Sign In / Account -->
           <RouterLink
-            v-if="!authenticatedStore.user"
+            v-if="!authStore.user"
             :to="{ name: 'login' }"
             class="account-btn"
             :aria-label="localeStore.dict.nav.signIn"

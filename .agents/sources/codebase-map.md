@@ -12,7 +12,7 @@ The existing project is a functioning MEVN (Vue 3 + Node/Express + MongoDB) univ
 ### What is Good (Keep & Build Upon):
 * Working Express server with Mongoose ODM connection and Multer file upload handling.
 * Working Vue Router 4 setup with routes for Home, Products, Product, Categories, Brands, Cart, Purchases, Auth, and Admin.
-* Working Pinia state stores (`authenticatedStore.js`, `cartStore.js`).
+* Working Pinia state stores (`authStore.ts`, `cartStore.js`).
 * Real vector assets (`karizma_logo.svg`, placeholder icons).
 * Clear Separation of Concerns: MVC on backend (controllers, models, routes) and Component-driven Vue on frontend.
 
@@ -31,8 +31,9 @@ The existing project is a functioning MEVN (Vue 3 + Node/Express + MongoDB) univ
 | `backend/index.js` | Server entrypoint, express middlewares, MongoDB connection, static routes. | **Phase 01** | Support in-memory test mode, clean error handling, environment validation. | `[BASELINE]` |
 | `backend/package.json` | Dependencies (Express, Mongoose, Multer, PayPal SDK, nodemon). | **Phase 01** | Added `vitest`, `mongodb-memory-server`, `@types/node` for in-memory tests. | `[REFACTORED - PHASE 01]` |
 | `backend/tsconfig.json` | TypeScript configuration (`strict: true`, `allowJs: true`). | **Phase 01** | Verified and locked. | `[VERIFIED - PHASE 01]` |
-| `backend/models/user.model.js` | Basic username/password/role user schema. | **Phase 02** | Add Saudi phone number (`+9665...`), OTP fields, SPL address subdocuments, staff roles. | `[BASELINE]` |
-| `backend/routes/authRoutes.js` | Basic login/register routes. | **Phase 02** | Refactor to support Saudi Mobile OTP auth, admin JWT login, and guest session middleware. | `[BASELINE]` |
+| `backend/models/user.model.js` | Strict User schema with email, name, role enum (`customer`, `employee`, `manager`, `admin`), and bcrypt password. | **Phase 02** | Add email unique index, clean 4-tier RBAC role enum, phone. | `[REFACTORED - PHASE 02]` |
+| `backend/controllers/authController.js` | Authentication controller: customer register, login, adminLogin, setPassword, me. | **Phase 02** | Support bcrypt encryption, JWT issuance, staff role checks, password complexity. | `[REFACTORED - PHASE 02]` |
+| `backend/routes/authRoutes.js` | Authentication endpoints: `/api/auth/register`, `/login`, `/admin-login`, `/set-password`, `/me`. | **Phase 02** | Refactor to standard email/password endpoints, staff portal login, guest session middleware. | `[REFACTORED - PHASE 02]` |
 | `backend/models/product.model.js` | Flat name, price, stock, description, image, category, brand. | **Phase 03** | Enforce bilingual `{ ar, en }`, optical specs (CCT, UGR, CRI, beam angles, cutout $\varnothing$), multi-warehouse inventory. | `[BASELINE]` |
 | `backend/models/category.model.js` | Flat category name and image. | **Phase 03** | Enforce bilingual `{ ar, en }`, slug, department parent/child tree hierarchy. | `[BASELINE]` |
 | `backend/models/brand.model.js` | Flat brand name and logo image. | **Phase 03** | Enforce bilingual `{ ar, en }`, manufacturer description, slug, partner certificate status. | `[BASELINE]` |
@@ -60,7 +61,7 @@ The existing project is a functioning MEVN (Vue 3 + Node/Express + MongoDB) univ
 | `frontend/src/components/NavBar.vue` | Header with logo, cart, account toggle, and desktop navigation links. | **Phase 01** | **Upgrade Header**: Refactored with design tokens, vector SVG logo styling, instant `AR` $\leftrightarrow$ `EN` switcher, wishlist trigger, drawer toggle. | `[REFACTORED - PHASE 01]` |
 | `frontend/src/components/SiteFooter.vue` | Student footer with basic links and contact info. | **Phase 01** | **Upgrade Footer**: Rebuilt into 4-column desktop layout and collapsible touch accordions on mobile. | `[REFACTORED - PHASE 01]` |
 | `frontend/src/components/SideBar.vue` | Simple slide-out sidebar navigation menu. | **Phase 01** | Upgraded slide-out drawer shell with 90° edges, search, and bilingual navigation links (prepared for Phase 03 taxonomy). | `[REFACTORED - PHASE 01]` |
-| `frontend/src/router/index.js` | Vue Router route definitions. | **Phase 01-07**| Incrementally wire routes phase by phase, adding role navigation guards. | `[BASELINE]` |
+| `frontend/src/router/index.js` | Vue Router route definitions and role security guards. | **Phase 02** | Wired `/admin/login`, role guards protecting `/admin/*`, guest session initialization, unlocked guest `/cart`. | `[REFACTORED - PHASE 02]` |
 
 ---
 
@@ -68,7 +69,7 @@ The existing project is a functioning MEVN (Vue 3 + Node/Express + MongoDB) univ
 
 | Existing File Path | Current Baseline Responsibility | Target Phase | Planned Evolution / Changes | Status |
 | :--- | :--- | :---: | :--- | :---: |
-| `frontend/src/stores/authenticatedStore.js` | Basic login/logout state and user token storage. | **Phase 02** | Refactor to `authStore.ts` (TypeScript): handle customer OTP sessions, guest tokens, and staff roles. | `[BASELINE]` |
+| `frontend/src/stores/authStore.ts` | Strict Pinia store for User, JWT session, guestId, role getters (`isStaff`, `isManager`, `isAdmin`). | **Phase 02** | Created strict TypeScript Pinia store with full lifecycle actions. | `[CREATED - PHASE 02]` |
 | `frontend/src/stores/cartStore.js` | Basic cart array, add, remove, total items. | **Phase 04** | Refactor to `cartStore.ts` (TypeScript): optical variants (CCT, beam, finish), 15% ZATCA VAT calculation, guest session sync. | `[BASELINE]` |
 
 ---
@@ -77,9 +78,11 @@ The existing project is a functioning MEVN (Vue 3 + Node/Express + MongoDB) univ
 
 | Existing File Path | Current Baseline Responsibility | Target Phase | Planned Evolution / Changes | Status |
 | :--- | :--- | :---: | :--- | :---: |
-| `frontend/src/views/LoginView.vue` | Simple username & password form. | **Phase 02** | Rebuild into Stitch split 50/50 authentication portal (`Login_or_register_page`) with Saudi phone input and OTP verification. | `[BASELINE]` |
-| `frontend/src/views/RegisterView.vue` | Simple registration form. | **Phase 02** | Unified with `LoginView.vue` into modern tabbed auth portal. | `[BASELINE]` |
-| `frontend/src/components/AuthForm.vue` | Embedded login/register form helper. | **Phase 02** | Upgraded with Saudi mobile formatting (`+9665...`) and OTP digit inputs. | `[BASELINE]` |
+| `frontend/src/views/LoginView.vue` | Customer sign in view mounting split 50/50 `AuthForm`. | **Phase 02** | Mounts upgraded `AuthForm.vue` with `action="login"`. | `[REFACTORED - PHASE 02]` |
+| `frontend/src/views/RegisterView.vue` | Customer registration view mounting split 50/50 `AuthForm`. | **Phase 02** | Mounts upgraded `AuthForm.vue` with `action="register"`. | `[REFACTORED - PHASE 02]` |
+| `frontend/src/components/AuthForm.vue` | Stitch split 50/50 customer auth portal (`cd9ea5a7...`). | **Phase 02** | Rebuilt into editorial 50/50 portal with tabbed Sign In / Register, visual password strength indicator, and guest bypass. | `[REFACTORED - PHASE 02]` |
+| `frontend/src/views/admin/AdminLoginView.vue` | Dedicated obsidian staff login portal (`ba6caa08...`). | **Phase 02** | Created dedicated administrative entrypoint with role protection and telemetry status. | `[CREATED - PHASE 02]` |
+| `frontend/src/components/account/PasswordSetupModal.vue` | Post-guest-checkout password definition modal (`3952015f...`). | **Phase 02** | Created modal dialog with 4-tier visual strength indicator and password validation. | `[CREATED - PHASE 02]` |
 | `frontend/src/views/HomeView.vue` | University homepage composing multiple sub-sections. | **Phase 03** | Rebuild to match Stitch Master Homepage (`home_page`): dynamic hero slide, partner brands strip, category carousel. | `[BASELINE]` |
 | `frontend/src/components/HomeView/*` | Student subcomponents (`AboutUs`, `CarouselTwo`, `HeroView`, `PhotoBar`, `ValuesSection`). | **Phase 03** | Replaced with clean Stitch-designed homepage sections reading dynamically from MongoDB `storefront_settings`. | `[BASELINE]` |
 | `frontend/src/views/ProductsView.vue` | Simple all-products grid. | **Phase 03** | Consolidated into unified `CatalogueView.vue` handling dynamic filters and search params. | `[BASELINE]` |

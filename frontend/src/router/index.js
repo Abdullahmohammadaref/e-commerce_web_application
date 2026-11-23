@@ -1,5 +1,5 @@
 import { createRouter, createWebHistory } from 'vue-router'
-import { useAuthenticatedStore } from '@/stores/authenticatedStore'
+import { useAuthStore } from '@/stores/authStore'
 
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
@@ -51,14 +51,19 @@ const router = createRouter({
       name: 'register',
       component: () => import('@/views/RegisterView.vue'),
     },
+    // Dedicated Admin Login Portal
+    {
+      path: '/admin/login',
+      name: 'adminLogin',
+      component: () => import('@/views/admin/AdminLoginView.vue'),
+    },
     // Admin routes
     {
       path: '/admin',
       name: 'admin',
       component: () => import('@/views/admin/AdminView.vue'),
       meta: {
-        requiresAuth: true,
-        requiresAdmin: true,
+        requiresStaff: true,
       },
     },
     {
@@ -66,8 +71,7 @@ const router = createRouter({
       name: 'categoriesAdmin',
       component: () => import('@/views/admin/categories/CategoriesAdminView.vue'),
       meta: {
-        requiresAuth: true,
-        requiresAdmin: true,
+        requiresStaff: true,
       },
     },
     {
@@ -75,8 +79,7 @@ const router = createRouter({
       name: 'newCategoryAdmin',
       component: () => import('@/views/admin/categories/NewCategoryView.vue'),
       meta: {
-        requiresAuth: true,
-        requiresAdmin: true,
+        requiresStaff: true,
       },
     },
     {
@@ -84,8 +87,7 @@ const router = createRouter({
       name: 'categoryAdmin',
       component: () => import('@/views/admin/categories/CategoryView.vue'),
       meta: {
-        requiresAuth: true,
-        requiresAdmin: true,
+        requiresStaff: true,
       },
     },
     {
@@ -93,8 +95,7 @@ const router = createRouter({
       name: 'brandsAdmin',
       component: () => import('@/views/admin/brands/BrandsAdminView.vue'),
       meta: {
-        requiresAuth: true,
-        requiresAdmin: true,
+        requiresStaff: true,
       },
     },
     {
@@ -102,8 +103,7 @@ const router = createRouter({
       name: 'newBrandAdmin',
       component: () => import('@/views/admin/brands/NewBrandView.vue'),
       meta: {
-        requiresAuth: true,
-        requiresAdmin: true,
+        requiresStaff: true,
       },
     },
     {
@@ -111,8 +111,7 @@ const router = createRouter({
       name: 'brandAdmin',
       component: () => import('@/views/admin/brands/BrandView.vue'),
       meta: {
-        requiresAuth: true,
-        requiresAdmin: true,
+        requiresStaff: true,
       },
     },
     {
@@ -120,8 +119,7 @@ const router = createRouter({
       name: 'productsAdmin',
       component: () => import('@/views/admin/products/ProductsAdminView.vue'),
       meta: {
-        requiresAuth: true,
-        requiresAdmin: true,
+        requiresStaff: true,
       },
     },
     {
@@ -129,8 +127,7 @@ const router = createRouter({
       name: 'newProductAdmin',
       component: () => import('@/views/admin/products/NewProductView.vue'),
       meta: {
-        requiresAuth: true,
-        requiresAdmin: true,
+        requiresStaff: true,
       },
     },
     {
@@ -138,19 +135,16 @@ const router = createRouter({
       name: 'productAdmin',
       component: () => import('@/views/admin/products/ProductView.vue'),
       meta: {
-        requiresAuth: true,
-        requiresAdmin: true,
+        requiresStaff: true,
       },
     },
-    // Routes requiring authentication
+    // Shopping Cart: Guest Checkout Invariant allows unauthenticated access
     {
       path: '/cart',
       name: 'cart',
       component: () => import('@/views/CartView.vue'),
-      meta: {
-        requiresAuth: true,
-      },
     },
+    // User Purchases & Orders (Requires authenticated account)
     {
       path: '/purchases',
       name: 'purchases',
@@ -168,20 +162,37 @@ const router = createRouter({
   ],
 })
 
+let guestSessionInitialized = false
+
 // Route guard to prevent unauthorized access
 router.beforeEach((to, from, next) => {
-  const authenticator = useAuthenticatedStore()
-  if (to.meta.requiresAuth && !authenticator.user) {
-    alert('Login required')
-    next({ name: 'login' })
-  } else {
-    if (to.meta.requiresAdmin && !authenticator.user?.isAdmin) {
-      alert('Login as admin required')
-      next({ name: 'login' })
-    } else {
-      next()
+  const authStore = useAuthStore()
+
+  // Initialize guest session once on application boot
+  if (!guestSessionInitialized) {
+    guestSessionInitialized = true
+    authStore.initGuestSession().catch(() => {})
+  }
+
+  // Admin routes protection: Guard /admin and all subpaths except /admin/login
+  if (to.path.startsWith('/admin') && to.name !== 'adminLogin') {
+    if (!authStore.isStaff) {
+      return next({
+        name: 'adminLogin',
+        query: { redirect: to.fullPath },
+      })
     }
   }
+
+  // Routes requiring customer authentication (e.g. past purchases)
+  if (to.meta.requiresAuth && !authStore.isAuthenticated) {
+    return next({
+      name: 'login',
+      query: { redirect: to.fullPath },
+    })
+  }
+
+  next()
 })
 
 export { router }

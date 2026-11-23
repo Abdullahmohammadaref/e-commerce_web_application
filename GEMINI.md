@@ -102,3 +102,4 @@ If any error or diagnostic warning occurs, diagnose and resolve it autonomously 
 2. **Preserve Documentation**: Retain all existing docstrings, Arabic comments, and architectural headers.
 3. **No Phantom Code**: Never import or invoke uninstalled packages or fabricated endpoints.
 4. **Temporary Artifacts**: Store scratch scripts, data extractors, and temporary tools strictly in `.agents/scratch/`—never in the project root or source tree.
+5. **File Header Summary Invariant**: Every code file (`.ts`, `.js`, `.vue`) MUST begin with a concise 2-3 line documentation header block explaining what the file does and its architectural responsibility (enforced by `.agents/rules/file-header-summary.md`).

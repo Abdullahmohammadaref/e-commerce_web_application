@@ -38,6 +38,39 @@ export interface LocaleDictionary {
     support: string
     languageToggle: string
   }
+  auth: {
+    signInTab: string
+    createAccountTab: string
+    welcomeTitle: string
+    welcomeSubtitle: string
+    emailLabel: string
+    emailPlaceholder: string
+    nameLabel: string
+    namePlaceholder: string
+    passwordLabel: string
+    passwordPlaceholder: string
+    confirmPasswordLabel: string
+    phoneLabel: string
+    phonePlaceholder: string
+    signInButton: string
+    createAccountButton: string
+    continueAsGuest: string
+    strengthLabel: string
+    strengthWeak: string
+    strengthMedium: string
+    strengthStrong: string
+    strengthVeryStrong: string
+    reqMinLength: string
+    reqUppercase: string
+    reqNumber: string
+    reqSymbol: string
+    adminPortalTitle: string
+    adminPortalNotice: string
+    adminIdLabel: string
+    adminPasswordLabel: string
+    adminLoginButton: string
+    returnToStore: string
+  }
   footer: {
     brandTagline: string
     vatNumber: string
@@ -108,6 +141,39 @@ export const translations: { ar: LocaleDictionary; en: LocaleDictionary } = {
       support: 'خدمة العملاء',
       languageToggle: 'English',
     },
+    auth: {
+      signInTab: 'تسجيل الدخول',
+      createAccountTab: 'إنشاء حساب جديد',
+      welcomeTitle: 'مرحباً بك في كاريزما',
+      welcomeSubtitle: 'سجل دخولك لمتابعة مشترياتك أو أنشئ حساباً لحفظ اختياراتك وتفضيلاتك.',
+      emailLabel: 'البريد الإلكتروني',
+      emailPlaceholder: 'name@example.com',
+      nameLabel: 'الاسم الكامل',
+      namePlaceholder: 'محمد العبدالله',
+      passwordLabel: 'كلمة المرور',
+      passwordPlaceholder: '••••••••••••',
+      confirmPasswordLabel: 'تأكيد كلمة المرور',
+      phoneLabel: 'رقم الجوال (اختياري)',
+      phonePlaceholder: '05XXXXXXXX',
+      signInButton: 'تسجيل الدخول',
+      createAccountButton: 'إنشاء الحساب',
+      continueAsGuest: 'المتابعة كزائر إلى الكتالوج ←',
+      strengthLabel: 'مستوى الأمان',
+      strengthWeak: 'ضعيفة',
+      strengthMedium: 'متوسطة',
+      strengthStrong: 'قوية',
+      strengthVeryStrong: 'ممتازة',
+      reqMinLength: '٨ أحرف كحد أدنى',
+      reqUppercase: 'حرف كبير (Uppercase)',
+      reqNumber: 'رقم واحد على الأقل',
+      reqSymbol: 'رمز خاص (!@#$%...)',
+      adminPortalTitle: 'بوابة إدارة العمليات والمتاجر',
+      adminPortalNotice: 'دخول المصرح لهم فقط — موظفي وإدارة كاريزما',
+      adminIdLabel: 'البريد الوظيفي / معرّف الإدارة',
+      adminPasswordLabel: 'كلمة مرور الأمان',
+      adminLoginButton: 'التحقق وفتح لوحة التحكم ←',
+      returnToStore: '← العودة إلى متجر التجزئة',
+    },
     footer: {
       brandTagline:
         'كاريزما الشرق الأوسط — متجرك الموثوق لحلول وحدات الإنارة الحديثة، المسارات المغناطيسية، والمستلزمات الكهربائية بجودة موثوقة وأسعار منافسة.',
@@ -176,6 +242,39 @@ export const translations: { ar: LocaleDictionary; en: LocaleDictionary } = {
       stores: 'Store Branches',
       support: 'Customer Support',
       languageToggle: 'العربية',
+    },
+    auth: {
+      signInTab: 'Sign In',
+      createAccountTab: 'Create Account',
+      welcomeTitle: 'Welcome to Karizma',
+      welcomeSubtitle: 'Sign in to track orders or create a new account to save preferences.',
+      emailLabel: 'Email Address',
+      emailPlaceholder: 'name@example.com',
+      nameLabel: 'Full Name',
+      namePlaceholder: 'Mohammed Al-Abdullah',
+      passwordLabel: 'Password',
+      passwordPlaceholder: '••••••••••••',
+      confirmPasswordLabel: 'Confirm Password',
+      phoneLabel: 'Mobile Number (Optional)',
+      phonePlaceholder: '05XXXXXXXX',
+      signInButton: 'Sign In',
+      createAccountButton: 'Create Account',
+      continueAsGuest: 'Continue as Guest to Catalogue →',
+      strengthLabel: 'Password Strength',
+      strengthWeak: 'Weak',
+      strengthMedium: 'Medium',
+      strengthStrong: 'Strong',
+      strengthVeryStrong: 'Very Strong',
+      reqMinLength: '8+ characters minimum',
+      reqUppercase: 'Uppercase letter',
+      reqNumber: 'At least one number',
+      reqSymbol: 'Special symbol (!@#$%...)',
+      adminPortalTitle: 'Administration & Operations Suite',
+      adminPortalNotice: 'Authorized Personnel Only — Karizma Staff & Operations',
+      adminIdLabel: 'Work Email / Admin ID',
+      adminPasswordLabel: 'Security Password',
+      adminLoginButton: 'Authenticate & Open Dashboard →',
+      returnToStore: '← Return to Customer Storefront',
     },
     footer: {
       brandTagline:

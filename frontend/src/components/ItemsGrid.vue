@@ -2,10 +2,10 @@
 import ItemCard from '@/components/ItemCard.vue'
 import { ref, onMounted, computed } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
-import { useAuthenticatedStore } from '@/stores/authenticatedStore'
+import { useAuthStore } from '@/stores/authStore'
 import ButtonOne from '@/components/ButtonOne.vue'
 
-const authenticatedStore = useAuthenticatedStore()
+const authStore = useAuthStore()
 
 const router = useRouter()
 const route = useRoute()
@@ -101,52 +101,32 @@ const filteredItems = computed(() => {
     <input type="text" v-model="searchBarValue" placeholder="Search by name" />
     <ButtonOne
       class="buttonOne"
-      v-if="
-        authenticatedStore.user &&
-        authenticatedStore.user.isAdmin &&
-        props.contentType === 'category'
-      "
+      v-if="authStore.isManager && props.contentType === 'category'"
       :to="{ name: 'newCategoryAdmin' }"
       >Add new category</ButtonOne
     >
     <ButtonOne
       class="buttonOne"
-      v-if="
-        authenticatedStore.user && authenticatedStore.user.isAdmin && props.contentType === 'brand'
-      "
+      v-if="authStore.isManager && props.contentType === 'brand'"
       :to="{ name: 'newBrandAdmin' }"
       >Add new brand</ButtonOne
     >
 
     <ButtonOne
       class="buttonOne"
-      v-if="
-        authenticatedStore.user &&
-        authenticatedStore.user.isAdmin &&
-        props.contentType === 'product'
-      "
+      v-if="authStore.isManager && props.contentType === 'product'"
       :to="{ name: 'newProductAdmin' }"
       >Add new product</ButtonOne
     >
     <ButtonOne
       class="buttonOne"
-      v-if="
-        authenticatedStore.user &&
-        authenticatedStore.user.isAdmin &&
-        props.contentType === 'product' &&
-        props.filterBy === 'category'
-      "
+      v-if="authStore.isManager && props.contentType === 'product' && props.filterBy === 'category'"
       :to="{ name: 'categoryAdmin', params: { categoryId: route.params.categoryId } }"
       >Edit category</ButtonOne
     >
     <ButtonOne
       class="buttonOne"
-      v-if="
-        authenticatedStore.user &&
-        authenticatedStore.user.isAdmin &&
-        props.contentType === 'product' &&
-        props.filterBy === 'brand'
-      "
+      v-if="authStore.isManager && props.contentType === 'product' && props.filterBy === 'brand'"
       :to="{ name: 'brandAdmin', params: { brandId: route.params.brandId } }"
       >Edit brand</ButtonOne
     >

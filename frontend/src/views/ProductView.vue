@@ -2,10 +2,10 @@
 import { ref, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useCartStore } from '@/stores/cartStore'
-import { useAuthenticatedStore } from '@/stores/authenticatedStore'
+import { useAuthStore } from '@/stores/authStore'
 import ButtonOne from '@/components/ButtonOne.vue'
 
-const authenticatedStore = useAuthenticatedStore()
+const authStore = useAuthStore()
 
 const cart = useCartStore()
 
@@ -51,7 +51,7 @@ function getImage(imageUrl) {
     </div>
     <article>
       <ButtonOne
-        v-if="authenticatedStore.user && authenticatedStore.user.isAdmin"
+        v-if="authStore.isManager"
         :to="{ name: 'productAdmin', params: { productId: route.params.productId } }"
         >Edit Product</ButtonOne
       >
@@ -77,14 +77,14 @@ function getImage(imageUrl) {
 
       <ButtonOne
         class="addToCartButton"
-        v-if="product.stock > 0 && authenticatedStore.user"
+        v-if="product.stock > 0 && authStore.user"
         @click="addToCart"
         :type="'button'"
         >Add to cart</ButtonOne
       >
       <ButtonOne
         class="addToCartButton"
-        v-if="!authenticatedStore.user"
+        v-if="!authStore.user"
         @click="loginRequiredAlert()"
         :type="'button'"
         >Add to cart</ButtonOne

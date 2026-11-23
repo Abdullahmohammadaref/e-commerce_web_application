@@ -1,13 +1,13 @@
 <script setup lang="ts">
 import { useCartStore } from '@/stores/cartStore'
-import { useAuthenticatedStore } from '@/stores/authenticatedStore'
+import { useAuthStore } from '@/stores/authStore'
 import { nextTick, onMounted } from 'vue'
 import { RouterLink } from 'vue-router'
 import IncrementOrDecrementButton from '@/components/IncrementOrDecrementButton.vue'
 import ButtonOne from '@/components/ButtonOne.vue'
 
 const cart = useCartStore()
-const authenticatedStore = useAuthenticatedStore()
+const authStore = useAuthStore()
 
 // PayPal logic
 onMounted(async () => {
@@ -61,7 +61,7 @@ onMounted(async () => {
                 body: JSON.stringify({
                   orderID: data.orderID,
                   products: JSON.parse(JSON.stringify(cart.products)),
-                  user: JSON.parse(JSON.stringify(authenticatedStore.user)),
+                  user: JSON.parse(JSON.stringify(authStore.user)),
                 }),
               },
             )

@@ -2,7 +2,7 @@
 import { computed } from 'vue'
 import { RouterLink } from 'vue-router'
 import { useLocaleStore } from '@/stores/locale'
-import { useAuthenticatedStore } from '@/stores/authenticatedStore'
+import { useAuthStore } from '@/stores/authStore'
 
 defineProps({
   isShown: {
@@ -14,7 +14,7 @@ defineProps({
 const emit = defineEmits(['closeSidebar'])
 
 const localeStore = useLocaleStore()
-const authenticatedStore = useAuthenticatedStore()
+const authStore = useAuthStore()
 
 const close = () => {
   emit('closeSidebar')
@@ -168,7 +168,7 @@ const categories = computed(() => [
         <div class="footer-actions">
           <!-- Auth action -->
           <RouterLink
-            v-if="!authenticatedStore.user"
+            v-if="!authStore.user"
             :to="{ name: 'login' }"
             class="drawer-auth-btn"
             :aria-label="localeStore.dict.nav.signIn"

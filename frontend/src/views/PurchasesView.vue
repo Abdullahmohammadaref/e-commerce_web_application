@@ -1,15 +1,16 @@
 <script setup lang="ts">
 import { ref, onMounted, computed } from 'vue'
-import { useAuthenticatedStore } from '@/stores/authenticatedStore'
+import { useAuthStore } from '@/stores/authStore'
 
-const authenticatedStore = useAuthenticatedStore()
+const authStore = useAuthStore()
 
 const purchases = ref([])
 
 // fetch user purchases when page is first loaded
 onMounted(async () => {
+  if (!authStore.user?._id) return
   const response = await fetch(
-    `${import.meta.env.VITE_BACKEND_LOCAL_HOST || ''}/purchase/read-purchases/${authenticatedStore.user._id}`,
+    `${import.meta.env.VITE_BACKEND_LOCAL_HOST || ''}/purchase/read-purchases/${authStore.user._id}`,
     { method: 'GET' },
   )
   purchases.value = await response.json()
