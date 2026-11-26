@@ -9,10 +9,10 @@
 
 The goal of Phase 03 is to build the core product discovery and catalog management engine of Karizma Middle East, connecting the Staff Admin Console with the Public Storefront:
 1. **Dynamic Homepage CMS with Draft/Publish Workflow**: Power the homepage from MongoDB (`storefront_settings` collection) with hero slides, promotional announcement bar, featured category pins, and brand partner strip. Includes an isolated Admin Draft mode with a private preview link (`/?preview=true`) and confirmation modal before going live.
-2. **3-Tier Catalog Taxonomy Tree**: Mongoose models for Department $\rightarrow$ Category $\rightarrow$ Sub-Category with mandatory bilingual fields (`{ ar: string, en: string }`), slugs, and hierarchical parent references.
-3. **Product Model with Explicit Matrix Variants**: Luminaires with core optical attributes (Wattage, Lumens, Cutout Ø, CRI, UGR, base price, cut-sheet PDF attachment) and an explicit array of variant SKUs (CCT, beam angle, finish, price adjustment, and multi-warehouse stock breakdown for Riyadh and Jeddah).
-4. **Storefront Multi-Warehouse Stock Feature Toggle**: System setting (`showMultiWarehouseStock: boolean`, default `false`). When disabled, customers see unified stock availability (*"In Stock • 45 available"*); when enabled, displays regional warehouse breakdown (*"Riyadh Hub: 30 | Jeddah Hub: 15"*). Admin always sees the granular breakdown.
-5. **Desktop 3-Column Cascading Mega-Menu (`MegaMenu.vue`) & Upgraded Mobile Drawer**: Desktop hover menu (`0f509ccc...`) navigating Departments $\rightarrow$ Subcategories $\rightarrow$ Featured cards, while upgrading existing `SideBar.vue` with the dynamic 3-tier taxonomy.
+2. **2-Tier Catalog Taxonomy Tree**: Mongoose model for Category $\rightarrow$ Sub-Category with mandatory bilingual fields (`{ ar: string, en: string }`), slugs, and hierarchical parent references.
+3. **Product Model with Explicit Matrix Variants**: Lighting products with core optical attributes (Wattage, Lumens, Cutout Ø, CRI, UGR, base price, cut-sheet PDF attachment) and an explicit array of variant SKUs (CCT, beam angle, finish, price adjustment, and dynamic `warehouseStock`).
+4. **Storefront Multi-Warehouse Stock Feature Toggle**: System setting (`showMultiWarehouseStock: boolean`, default `false`). When disabled, customers see unified stock availability (*"In Stock • 45 available"*); when enabled, displays active warehouse breakdown from Business Settings. Admin always sees the granular breakdown.
+5. **Desktop 3-Column Cascading Mega-Menu (`MegaMenu.vue`) & Upgraded Mobile Drawer**: Desktop hover menu (`0f509ccc...`) navigating Main Categories $\rightarrow$ Subcategories $\rightarrow$ Featured cards, while upgrading existing `SideBar.vue` with the dynamic 2-tier taxonomy.
 6. **Live Search Modal (`SearchModal.vue`) & Search View (`SearchView.vue`)**: Centered typeahead overlay (`ea90ef48...`) showing matching fixtures and categories in real-time, with full results page (`/search?q=...`) and empty state recovery (`2f0ef318...`).
 7. **Slide-Over Filter Drawer (`FiltersDrawer.vue`)**: Desktop slide-over drawer (`c2415367...`) for optical filtering (CCT, UGR < 10, Beam Angle, Cutout Ø, Finish, Brand, Price) keeping the 4-column product grid spacious. Mobile full-screen filter panel (`12b82e44...`).
 8. **Admin Product & Taxonomy Management**: Admin Products Table (`/admin/products`, Stitch `16619a7c...`), Product Specification Editor (`/admin/products/new`, Stitch `03163e06...`), Taxonomy & Brands Hub (`/admin/categories`, Stitch `6f76b25f...`), and Storefront Visual Customizer (`/admin/settings/storefront`, Stitch `3bb6674f...`).
@@ -24,14 +24,14 @@ The goal of Phase 03 is to build the core product discovery and catalog manageme
 ## 1.1 Target User Stories & Ground-Truth Acceptance Scenarios
 
 ### User Story 1: Everyday Shopper / Lighting Catalog Discovery
-> **As an** everyday homeowner, contractor, or electrician,  
-> **I want** to browse lighting fixtures through a clear 3-tier department menu and filter by optical specs,  
+> **As an** everyday homeowner or electrician,  
+> **I want** to browse lighting fixtures through a clear 2-tier category menu and filter by optical specs,  
 > **So that** I can find the exact fixture (e.g. 3000K warm downlight with low glare) matching my ceiling cutouts.
 
-* **Scenario 1.1 (Mega-Menu Department Navigation):**
+* **Scenario 1.1 (Mega-Menu Category Navigation):**
   * **Given** a customer hovers over *"Lighting"* in the sticky header,
   * **When** the desktop mega-menu (`MegaMenu.vue`) opens,
-  * **Then** 3 columns appear: 1) Departments (*Indoor*, *Magnetic 48V*, *Outdoor*), 2) Sub-categories for the active department, and 3) Featured fixture preview cards.
+  * **Then** 3 columns appear: 1) Main Categories (*Indoor*, *Magnetic 48V*, *Outdoor*), 2) Sub-categories for the active category, and 3) Featured product preview cards.
 * **Scenario 1.2 (Slide-Over Optical Filtering):**
   * **Given** a customer views the catalog at `/catalogue`,
   * **When** they click *"All Filters"*,
@@ -40,27 +40,27 @@ The goal of Phase 03 is to build the core product discovery and catalog manageme
 ### User Story 2: Mobile Shopper / Touch Navigation & Search
 > **As a** mobile user browsing on a smartphone,  
 > **I want** to search fixtures by typing in an instant modal and expand categories in a touch drawer,  
-> **So that** I can discover luminaires quickly on smaller screens.
+> **So that** I can discover lighting products quickly on smaller screens.
 
 * **Scenario 2.1 (Live Search Typeahead):**
   * **Given** a user taps the search icon in the header,
   * **When** `SearchModal.vue` opens and the user types `"downlight"`,
-  * **Then** within 200ms, matching category chips and fixture cards with CRI ratings and SAR prices appear. Tapping "View All Results" or pressing Enter navigates to `/search?q=downlight`.
+  * **Then** within 200ms, matching category chips and product cards with CRI ratings and SAR prices appear. Tapping "View All Results" or pressing Enter navigates to `/search?q=downlight`.
 * **Scenario 2.2 (Mobile Taxonomy Drawer):**
   * **Given** a mobile visitor taps the hamburger menu,
   * **When** the upgraded `SideBar.vue` drawer slides out,
-  * **Then** 3-tier collapsible accordions allow drilling into *Indoor* $\rightarrow$ *Downlights* $\rightarrow$ *Trimless Downlights*.
+  * **Then** 2-tier collapsible accordions allow drilling into *Indoor* $\rightarrow$ *Trimless Downlights*.
 
 ### User Story 3: Store Manager / Product Specification & Inventory Management
 > **As a** store manager or employee,  
-> **I want** to create luminaires with bilingual Arabic/English names, optical specifications, and variant SKUs with separate warehouse stock,  
-> **So that** inventory across Riyadh and Jeddah is accurately maintained and published to the store.
+> **I want** to create lighting products with bilingual Arabic/English names, optical specifications, and variant SKUs with dynamic warehouse stock,  
+> **So that** inventory across active store warehouses is accurately maintained and published to the store.
 
 * **Scenario 3.1 (Product Matrix Creation in Admin):**
   * **Given** a manager visits `/admin/products/new`,
   * **When** they fill in bilingual details (*"Hylumen Deep Anti-Glare Downlight"* / *"سبوت لايت مضاد للتوهج هيلومين"*), Cutout `Ø75mm`, CRI `95+`, UGR `< 10`, upload a WebP image and PDF cut-sheet, and add two variant SKUs:
-    * Variant 1: Matte White / 3000K / 24° (Riyadh: 20, Jeddah: 10, Price: 145 SAR)
-    * Variant 2: Matte Black / 4000K / 36° (Riyadh: 15, Jeddah: 5, Price: 145 SAR)
+    * Variant 1: Matte White / 3000K / 24° (Stock: 30, Price: 145 SAR)
+    * Variant 2: Matte Black / 4000K / 36° (Stock: 20, Price: 145 SAR)
   * **Then** the product saves with valid ObjectIds and appears immediately in `/admin/products` and the storefront catalog.
 
 ### User Story 4: Store Manager / Dynamic Homepage Draft & Safe Publish Workflow
@@ -84,7 +84,7 @@ The goal of Phase 03 is to build the core product discovery and catalog manageme
 
 * **Scenario 5.1 (Catalog & Optical Filter Tests):**
   * **Given** `backend/tests/catalog.test.ts` runs against `setup.ts`,
-  * **When** Vitest seeds dummy luminaires and executes filter queries (`cct: '3000K'`, `ugr: { $lt: 19 }`, `brand: brandId`),
+  * **When** Vitest seeds sample products and executes filter queries (`cct: '3000K'`, `ugr: { $lt: 19 }`, `brand: brandId`),
   * **Then** returned documents match expected query results with 100% precision.
 
 ---
@@ -94,7 +94,7 @@ The goal of Phase 03 is to build the core product discovery and catalog manageme
 ### A. Files to Create:
 | File Path | Responsibility |
 | :--- | :--- |
-| `backend/src/types/catalog.ts` | TypeScript interfaces for Category (3-tier), Brand, Product, Variant Matrix, Optical Specs, and Storefront Settings. |
+| `backend/src/types/catalog.ts` | TypeScript interfaces for Category (2-tier), Brand, Product, Variant Matrix, Optical Specs, and Storefront Settings. |
 | `backend/models/storefront_settings.model.js` | Mongoose schema for dynamic homepage (hero slides, promo banner, pinned categories, partner brand strip) with draft/publish fields. |
 | `backend/controllers/storefrontController.js` | Endpoints to fetch active storefront settings, save draft, preview draft, and publish to production. |
 | `backend/routes/storefrontRoutes.js` | Routes: `GET /api/settings/storefront`, `GET /api/settings/storefront/draft`, `PUT /api/settings/storefront/draft`, `POST /api/settings/storefront/publish`. |
@@ -106,9 +106,9 @@ The goal of Phase 03 is to build the core product discovery and catalog manageme
 | `frontend/src/components/catalog/FiltersDrawer.vue` | Desktop slide-over optical filter drawer matching Stitch `c2415367...`. |
 | `frontend/src/components/catalog/MobileFiltersModal.vue`| Mobile full-screen filter panel matching Stitch `12b82e44...`. |
 | `frontend/src/views/SearchView.vue` | Search results view matching Stitch `c33168e2...` and zero-results fallback `2f0ef318...`. |
-| `frontend/src/views/CategoriesHubView.vue` | Grid of departmental category tiles matching Stitch `33409919...`. |
+| `frontend/src/views/CategoriesHubView.vue` | Grid of main category tiles matching Stitch `33409919...`. |
 | `frontend/src/views/BrandsHubView.vue` | Grid of manufacturer partner brands matching Stitch `45485224...`. |
-| `frontend/src/views/admin/AdminProductsView.vue` | Admin Products & Inventory table matching Stitch `16619a7c...` with Riyadh/Jeddah stock editing. |
+| `frontend/src/views/admin/AdminProductsView.vue` | Admin Products & Inventory table matching Stitch `16619a7c...` with dynamic warehouse stock editing. |
 | `frontend/src/views/admin/AdminProductEditView.vue` | Admin Product Specification Editor matching Stitch `03163e06...` with bilingual inputs, optical specs, and variant matrix generator. |
 | `frontend/src/views/admin/AdminCategoriesView.vue` | Admin Taxonomy & Brands Hub matching Stitch `6f76b25f...`. |
 | `frontend/src/views/admin/AdminStorefrontCmsView.vue` | Admin Storefront Visual Customizer matching Stitch `3bb6674f...` with Draft/Publish workflow. |
@@ -116,11 +116,11 @@ The goal of Phase 03 is to build the core product discovery and catalog manageme
 ### B. Files to Modify (Upgrades to Existing Assets):
 | File Path | Changes Required |
 | :--- | :--- |
-| `backend/models/category.model.js` | Add bilingual `{ ar, en }` name & description, `slug`, `tier` (`'department' | 'category' | 'subcategory'`), `parentCategory` (self-referencing ObjectId), and `displayOrder`. |
+| `backend/models/category.model.js` | Add bilingual `{ ar, en }` name & description, `slug`, `tier` (`'category' | 'subcategory'`), `parentCategory` (self-referencing ObjectId), and `displayOrder`. |
 | `backend/models/brand.model.js` | Add bilingual `{ ar, en }` name & description, `slug`, `logoUrl`, `countryOfOrigin`, and `isPartner`. |
-| `backend/models/product.model.js` | Enforce bilingual `{ ar, en }` name & description, optical specs (`wattage`, `lumens`, `cri`, `ugr`, `cutoutDiameter`, `ipRating`), `specSheetPdfUrl`, `brand` ref, `category` ref, and `variants` array (SKU, finish, cct, beamAngle, priceAdjustment, stockRiyadh, stockJeddah, image). |
+| `backend/models/product.model.js` | Enforce bilingual `{ ar, en }` name & description, optical specs (`wattage`, `lumens`, `cri`, `ugr`, `cutoutDiameter`, `ipRating`), `specSheetPdfUrl`, `brand` ref, `category` ref, and `variants` array (SKU, finish, cct, beamAngle, priceAdjustment, dynamic `warehouseStock`, image). |
 | `backend/controllers/productController.js` | Add optical filtering (`cct`, `ugr`, `beamAngle`, `cutout`, `finish`), text search, brand/category filters, and multi-warehouse stock calculation. |
-| `backend/controllers/categoryController.js`| Return 3-tier nested taxonomy tree for MegaMenu and Admin Hub. |
+| `backend/controllers/categoryController.js`| Return 2-tier nested taxonomy tree for MegaMenu and Admin Hub. |
 | `backend/controllers/brandController.js` | Support brand catalog retrieval and partner brand queries. |
 | `backend/routes/productRoutes.js` | Mount `/api/products` (list with filters), `/api/products/search`, `/api/products/:id`, `/api/admin/products` (protected). |
 | `backend/routes/categoryRoutes.js` | Mount `/api/categories` (tree & flat), `/api/admin/categories` (protected). |
@@ -132,7 +132,7 @@ The goal of Phase 03 is to build the core product discovery and catalog manageme
 | `frontend/src/components/ItemCard.vue` | Upgrade to Stitch product card: 90° edges, optical spec badges (`CRI 90+`, `UGR < 10`), price in SAR with VAT, quick-add trigger, and variant swatch dots. |
 | `frontend/src/components/ItemsGrid.vue` | Upgrade to responsive CSS Grid (4 cols desktop, 2 cols tablet, 1 col mobile) with strict 1px hairline framing. |
 | `frontend/src/components/NavBar.vue` | Mount desktop `MegaMenu.vue`, wire search trigger to open `SearchModal.vue`. |
-| `frontend/src/components/SideBar.vue` | Populate with dynamic 3-tier category taxonomy from `catalogStore`. |
+| `frontend/src/components/SideBar.vue` | Populate with dynamic 2-tier category taxonomy from `catalogStore`. |
 | `frontend/src/router/index.js` | Register `/catalogue`, `/categories`, `/categories/:categorySlug`, `/categories/:categorySlug/:subCategorySlug`, `/brands`, `/brands/:brandSlug`, `/search`, `/admin/products`, `/admin/products/new`, `/admin/products/:id`, `/admin/categories`, `/admin/settings/storefront`. |
 
 ### C. Files to Delete:
@@ -155,9 +155,9 @@ The goal of Phase 03 is to build the core product discovery and catalog manageme
 
 ### Step 1: Strict TypeScript Contracts & Data Models Evolution
 1. Create `backend/src/types/catalog.ts` and `frontend/src/types/catalog.ts`.
-2. Upgrade `backend/models/category.model.js` with 3-tier hierarchy (`department`, `category`, `subcategory`), parent category ref, and bilingual text.
+2. Upgrade `backend/models/category.model.js` with 2-tier hierarchy (`category`, `subcategory`), parent category ref, and bilingual text.
 3. Upgrade `backend/models/brand.model.js` with bilingual text and partner badges.
-4. Upgrade `backend/models/product.model.js` with optical specs and `variants` array (SKU, finish, cct, beamAngle, stockRiyadh, stockJeddah).
+4. Upgrade `backend/models/product.model.js` with optical specs and `variants` array (SKU, finish, cct, beamAngle, `warehouseStock`).
 5. Create `backend/models/storefront_settings.model.js` with `active` and `draft` configurations.
 
 ### Step 2: Multer File Upload & Sharp Optimization Pipeline
@@ -173,7 +173,7 @@ The goal of Phase 03 is to build the core product discovery and catalog manageme
    * Implement text search with MongoDB index on bilingual names and descriptions.
    * Implement admin product CRUD with variant matrix generation.
 2. Upgrade `categoryController.js` and `brandController.js`:
-   * Return 3-tier category tree and brand collections.
+   * Return 2-tier category tree and brand collections.
 3. Create `storefrontController.js` and `storefrontRoutes.js`:
    * Implement `getStorefrontSettings`, `saveDraftStorefrontSettings`, `publishStorefrontSettings`.
 4. Create `backend/tests/catalog.test.ts`:
@@ -187,7 +187,7 @@ The goal of Phase 03 is to build the core product discovery and catalog manageme
    * Mount `MegaMenu.vue` on desktop hovering over *"Lighting"* or *"Catalogue"*.
    * Wire search bar to trigger `catalogStore.openSearchModal()`.
 3. Upgrade `frontend/src/components/SideBar.vue`:
-   * Render dynamic 3-tier collapsible accordion tree.
+   * Render dynamic 2-tier collapsible accordion tree.
 4. Create `frontend/src/components/nav/MegaMenu.vue` matching Stitch `0f509ccc...`.
 5. Create `frontend/src/components/search/SearchModal.vue` matching Stitch `ea90ef48...`.
 
@@ -215,11 +215,11 @@ The goal of Phase 03 is to build the core product discovery and catalog manageme
 
 ### Step 7: Admin Console Views & Draft/Publish Workflow
 1. Create `frontend/src/views/admin/AdminProductsView.vue` matching Stitch `16619a7c...`:
-   * Product matrix table with search, category filter, quick price edit, and Riyadh/Jeddah stock indicators.
+   * Product matrix table with search, category filter, quick price edit, and dynamic warehouse stock indicators.
 2. Create `frontend/src/views/admin/AdminProductEditView.vue` matching Stitch `03163e06...`:
-   * Bilingual name & description fields, 3-tier category dropdown, brand selector, optical specs inputs (Wattage, Lumens, Cutout Ø, CRI, UGR), cut-sheet file upload, and Variant Matrix table (adding White 3000K 24°, Black 4000K 36° with individual warehouse counts).
+   * Bilingual name & description fields, 2-tier category dropdown, brand selector, optical specs inputs (Wattage, Lumens, Cutout Ø, CRI, UGR), cut-sheet file upload, and Variant Matrix table (adding White 3000K 24°, Black 4000K 36° with individual warehouse counts).
 3. Create `frontend/src/views/admin/AdminCategoriesView.vue` matching Stitch `6f76b25f...`:
-   * Department, Category, and Sub-category tree management with bilingual labels.
+   * 2-tier Category and Sub-category tree management with bilingual labels.
 4. Create `frontend/src/views/admin/AdminStorefrontCmsView.vue` matching Stitch `3bb6674f...`:
    * Tabbed editor: Hero Slides, Announcement Message, Featured Category Pins, Partner Brands.
    * *"Save Draft"* button.
@@ -244,7 +244,7 @@ npm test --prefix backend
 ### 60-Second Human Acceptance Script
 1. **Admin Product Creation**:
    * Open `http://localhost:5173/admin/products/new`.
-   * Create fixture: *"Hylumen Anti-Glare Downlight"*, Cutout: `Ø75mm`, CCT: `3000K`, Riyadh Stock: `20`, Jeddah Stock: `10`, Price: `145 SAR`. Save.
+   * Create product: *"Hylumen Anti-Glare Downlight"*, Cutout: `Ø75mm`, CCT: `3000K`, Warehouse Stock: `30`, Price: `145 SAR`. Save.
    * Confirm fixture appears in `/admin/products`.
 2. **Dynamic Catalog Discovery**:
    * Open `http://localhost:5173/catalogue` $\rightarrow$ fixture is displayed with CRI chip and SAR price.

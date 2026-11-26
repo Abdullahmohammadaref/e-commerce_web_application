@@ -9,6 +9,7 @@ export type UserRole = 'customer' | 'employee' | 'manager' | 'admin';
 export interface IUser {
   _id: string;
   name: string;
+  nameAr?: string;
   email: string;
   password?: string;
   role: UserRole;
@@ -25,6 +26,7 @@ export interface JwtUserPayload {
 
 export interface RegisterUserDto {
   name: string;
+  nameAr?: string;
   email: string;
   password: string;
   phone?: string;
@@ -49,6 +51,7 @@ export interface AuthResponse {
   user: {
     _id: string;
     name: string;
+    nameAr?: string;
     email: string;
     role: UserRole;
     phone?: string;

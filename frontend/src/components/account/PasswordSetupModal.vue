@@ -37,19 +37,27 @@ const strengthTier = computed(() => {
   return score
 })
 
+const strengthLevel = computed<'empty' | 'weak' | 'fair' | 'strong' | 'very-strong'>(() => {
+  if (!newPassword.value) return 'empty'
+  if (strengthTier.value <= 1) return 'weak'
+  if (strengthTier.value === 2) return 'fair'
+  if (strengthTier.value === 3) return 'strong'
+  return 'very-strong'
+})
+
 const strengthLabel = computed(() => {
   const d = localeStore.dict.auth
-  switch (strengthTier.value) {
-    case 1:
+  switch (strengthLevel.value) {
+    case 'weak':
       return d.strengthWeak
-    case 2:
+    case 'fair':
       return d.strengthMedium
-    case 3:
+    case 'strong':
       return d.strengthStrong
-    case 4:
+    case 'very-strong':
       return d.strengthVeryStrong
     default:
-      return ''
+      return '—'
   }
 })
 
@@ -200,20 +208,33 @@ const handlePasswordSubmit = async () => {
           </div>
         </div>
 
-        <!-- 4-Tier Password Strength Meter -->
+        <!-- 4-Segment Password Strength Meter -->
         <div class="strength-meter-card">
           <div class="meter-header">
             <span class="meter-tier-text">
-              {{ localeStore.dict.auth.strengthLabel }}:
-              <strong>{{ strengthLabel || '-' }}</strong>
+              {{ localeStore.dict.auth.strengthLabel }}
             </span>
-            <span class="meter-tier-badge">Tier {{ strengthTier }} / 4</span>
+            <span class="meter-tier-badge" :class="`level-${strengthLevel}`">{{
+              strengthLabel
+            }}</span>
           </div>
           <div class="meter-bars-row">
-            <div class="bar-segment" :class="{ 'is-active': strengthTier >= 1 }"></div>
-            <div class="bar-segment" :class="{ 'is-active': strengthTier >= 2 }"></div>
-            <div class="bar-segment" :class="{ 'is-active': strengthTier >= 3 }"></div>
-            <div class="bar-segment" :class="{ 'is-active': strengthTier >= 4 }"></div>
+            <div
+              class="bar-segment"
+              :class="[`level-${strengthLevel}`, { 'is-active': newPassword.length > 0 }]"
+            ></div>
+            <div
+              class="bar-segment"
+              :class="[`level-${strengthLevel}`, { 'is-active': strengthTier >= 2 }]"
+            ></div>
+            <div
+              class="bar-segment"
+              :class="[`level-${strengthLevel}`, { 'is-active': strengthTier >= 3 }]"
+            ></div>
+            <div
+              class="bar-segment"
+              :class="[`level-${strengthLevel}`, { 'is-active': strengthTier >= 4 }]"
+            ></div>
           </div>
           <div class="meter-criteria-list">
             <div class="criterion" :class="{ 'is-valid': hasMinLength }">
@@ -472,10 +493,25 @@ const handlePasswordSubmit = async () => {
 }
 
 .meter-tier-badge {
-  font-size: 0.65rem;
-  font-family: monospace;
+  font-size: 0.7rem;
   font-weight: 700;
-  color: var(--kz-gold, #c5a880);
+  color: #7f766a;
+}
+
+.meter-tier-badge.level-weak {
+  color: #ba1a1a;
+}
+
+.meter-tier-badge.level-fair {
+  color: #b45309;
+}
+
+.meter-tier-badge.level-strong {
+  color: #2e7d32;
+}
+
+.meter-tier-badge.level-very-strong {
+  color: #15803d;
 }
 
 .meter-bars-row {
@@ -488,10 +524,23 @@ const handlePasswordSubmit = async () => {
 .bar-segment {
   background-color: #e5e0dc;
   height: 100%;
+  transition: background-color 0.2s ease;
 }
 
-.bar-segment.is-active {
-  background-color: var(--kz-gold, #c5a880);
+.bar-segment.is-active.level-weak {
+  background-color: #ba1a1a;
+}
+
+.bar-segment.is-active.level-fair {
+  background-color: #d97706;
+}
+
+.bar-segment.is-active.level-strong {
+  background-color: #2e7d32;
+}
+
+.bar-segment.is-active.level-very-strong {
+  background-color: #15803d;
 }
 
 .meter-criteria-list {

@@ -52,6 +52,23 @@ export const useLocaleStore = defineStore('locale', () => {
     setLocale(next)
   }
 
+  // Safe universal localization resolver for any bilingual object, string, or undefined
+  const localize = (val: unknown, fallback = ''): string => {
+    if (!val) return fallback
+    if (typeof val === 'string') return val
+    if (typeof val === 'object') {
+      const loc = currentLocale.value
+      const obj = val as Record<string, unknown>
+      const direct = obj[loc]
+      if (typeof direct === 'string' && direct.trim()) return direct
+      const fallbackEn = obj.en
+      if (typeof fallbackEn === 'string' && fallbackEn.trim()) return fallbackEn
+      const fallbackAr = obj.ar
+      if (typeof fallbackAr === 'string' && fallbackAr.trim()) return fallbackAr
+    }
+    return fallback
+  }
+
   // Helper function to resolve dot-notated paths e.g. t('nav.catalogue')
   const t = (path: string): string => {
     const segments = path.split('.')
@@ -75,6 +92,7 @@ export const useLocaleStore = defineStore('locale', () => {
     dict,
     setLocale,
     toggleLocale,
+    localize,
     t,
   }
 })

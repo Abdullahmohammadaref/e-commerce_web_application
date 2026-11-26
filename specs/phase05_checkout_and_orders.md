@@ -10,7 +10,7 @@
 The goal of Phase 05 is to complete the transactional and fulfillment lifecycle of Karizma Middle East, connecting the customer checkout funnel with Saudi payment rails, carrier logistics, and the staff management console:
 1. **Enclosed 3-Step Checkout Funnel (`CheckoutView.vue`)**: Rebuild into Stitch `checkout_page` (`62a8bd7c...`):
    * **Step 1 (Customer & Delivery Address)**: Smart Hybrid KSA Address Form. City dropdown, District, Street description, Full Name, Email, and Mobile Number (accepting `05xxxxxxxx` or `+9665xxxxxxxx`). Includes a 1-click shortcut for shoppers with an SPL Short Code (e.g. `JDBE7843`) to auto-fill City and District. Zero friction, 100% carrier API compliant.
-   * **Step 2 (Fulfillment Method)**: Choice between Express Site Delivery (Free over 1,000 SAR; flat-rate 35 SAR otherwise) and Store Pickup (Jeddah Store Branch, 0 SAR).
+   * **Step 2 (Fulfillment Method)**: Choice between Express Delivery (reads configurable `StorefrontSettings.shippingSettings`: `freeShippingEnabled`, `freeShippingThreshold`, `flatShippingFee`) and Store Pickup (Store Branch, 0 SAR).
    * **Step 3 (Payment Rails)**: Moyasar Saudi rails (Mada, Apple Pay, Visa/Mastercard) and Pay at Store on Pickup (for store pickup).
 2. **Pluggable Payment Service (Adapter Pattern)**: Implementing `PaymentProvider` interface from `GEMINI.md` 2.1:
    * `MoyasarAdapter`: Production/Sandbox integration with Moyasar API.
@@ -21,7 +21,7 @@ The goal of Phase 05 is to complete the transactional and fulfillment lifecycle 
    * Order confirmation email contains a secure signed direct tracking link (`/orders/track?id=KZ-94821&token=...`) allowing the customer to track their fulfillment status directly without requiring an upfront password.
    * Passwordless login via email verification code or 1-click password definition on the Order Success page (`a40f0e45...`).
 4. **Clean 4-Step Fulfillment Pipeline**: Status transitions: `confirmed` (*Order Confirmed*) $\rightarrow$ `processing` (*Packing & Preparation*) $\rightarrow$ `shipped` (*Shipped via Courier*) $\rightarrow$ `delivered` (*Delivered*) (plus `cancelled`).
-5. **ZATCA Phase 1 Electronic Invoicing**: Automated tax invoice generation with official Karizma 15-digit VAT number, timestamp, itemized 15% VAT, and standard Base64 TLV QR code scannable by ZATCA inspection apps.
+5. **ZATCA Phase 1 Electronic Invoicing & Tax Rate Immutability**: Automated tax invoice generation with official Karizma 15-digit VAT number, timestamp, configurable tax rate (`StorefrontSettings.taxSettings.taxRatePercent`, Option B VAT-inclusive extraction), and standard Base64 TLV QR code scannable by ZATCA inspection apps. **Every Order permanently snapshots `taxRatePercent`, `priceIncludesVat`, `subtotalBeforeTax`, `vatAmount`, and `total` at checkout time** so future government VAT changes take effect immediately for new orders without ever altering past orders or historical invoices.
 6. **Admin Orders Management Console**:
    * Orders & Logistics Hub (`/admin/orders`, Stitch `4e50f5d2...`): Real-time order pipeline with status filters and quick search.
    * Order Fulfillment Detail (`/admin/orders/:orderId`, Stitch `162e8140...`): Customer address details, itemized variant specs, status transition buttons, SMSA tracking number assignment, and tax invoice download.
@@ -36,7 +36,7 @@ The goal of Phase 05 is to complete the transactional and fulfillment lifecycle 
 > **So that** I complete my purchase in under 60 seconds without complex forms or forced account creation.
 
 * **Scenario 1.1 (Address Entry with SPL Shortcut):**
-  * **Given** a customer has 1,200 SAR of luminaires in their cart and clicks Checkout,
+  * **Given** a customer has 1,200 SAR of lighting products in their cart and clicks Checkout,
   * **When** they type their Name, Mobile (`0501234567`), and enter SPL code `JDBE7843`,
   * **Then** City (*Jeddah*) and District (*Ar Rabwah*) are populated automatically, and the free delivery badge displays: *"Free Express Delivery"*.
 * **Scenario 1.2 (Mada Payment Execution):**
@@ -45,9 +45,9 @@ The goal of Phase 05 is to complete the transactional and fulfillment lifecycle 
   * **Then** the payment is processed via `PaymentService`, stock is decremented from warehouse inventory, and the customer is redirected to `/checkout/success`.
 
 ### User Story 2: Jeddah Customer / Store Pickup with Pay on Pickup
-> **As a** contractor in Jeddah needing fixtures urgently for a project site,  
+> **As a** customer in Jeddah needing products quickly,  
 > **I want** to select Store Pickup and choose "Pay on Collection",  
-> **So that** I can pick up the fixtures today from the store counter.
+> **So that** I can pick up my order today from the store counter.
 
 * **Scenario 2.1 (Store Pickup Flow):**
   * **Given** a customer selects *"Store Pickup (Jeddah Store Branch)"* in Step 2,
@@ -91,9 +91,9 @@ The goal of Phase 05 is to complete the transactional and fulfillment lifecycle 
 | `backend/src/services/payment/StorePickupPayAdapter.ts` | Adapter for Pay at Store on Pickup. |
 | `backend/src/services/payment/MockPaymentAdapter.ts` | In-memory payment simulator for automated offline tests. |
 | `backend/src/services/payment/PaymentService.ts` | Unified payment dispatcher routing requests to the configured adapter. |
-| `backend/src/services/shipping/ShippingService.ts` | Rule-based KSA shipping engine (1,000 SAR free threshold, 35 SAR flat rate, store pickup). |
-| `backend/src/services/invoice/ZatcaInvoiceService.ts` | TLV Base64 QR code generator and ZATCA tax invoice data builder. |
-| `backend/models/order.model.js` | Full Mongoose Order schema (orderNumber, user ref, guestEmail, guestPhone, address, items, totals, vatAmount, status, paymentDetails, trackingNumber, trackingToken). |
+| `backend/src/services/shipping/ShippingService.ts` | Rule-based KSA shipping engine reading `StorefrontSettings.shippingSettings` (`freeShippingEnabled`, `freeShippingThreshold`, `flatShippingFee`) plus 0 SAR store pickup. |
+| `backend/src/services/invoice/ZatcaInvoiceService.ts` | TLV Base64 QR code generator and ZATCA tax invoice data builder strictly reading the order's frozen `pricing` tax snapshot. |
+| `backend/models/order.model.js` | Full Mongoose Order schema (orderNumber, user ref, guestEmail, guestPhone, address, items with price/tax snapshots, `pricing` with `taxRatePercent`, `priceIncludesVat`, `subtotalBeforeTax`, `vatAmount`, `shippingFee`, `total`, status, paymentDetails, trackingNumber, trackingToken). |
 | `backend/controllers/orderController.js` | Endpoints: Create order, verify payment, get customer orders, get order by ID/tracking token, admin update status/tracking. |
 | `backend/routes/orderRoutes.js` | Routes for `/api/orders/*`. |
 | `backend/tests/order.test.ts` | Automated in-memory test suite verifying order creation, mock payment execution, stock deduction, shipping rules, and ZATCA QR code generation using `backend/tests/setup.ts`. |
@@ -128,8 +128,8 @@ The goal of Phase 05 is to complete the transactional and fulfillment lifecycle 
    * `user`: ObjectId ref `'User'`, required.
    * `contact`: `{ name: String, email: String, phone: String }`.
    * `fulfillment`: `{ type: 'express_delivery' | 'store_pickup', address: { city, district, street, splCode }, storeBranch: String }`.
-   * `items`: Array of ordered variant items with snapshot price, title, attributes, and warehouse source.
-   * `pricing`: `{ subtotal: Number, vatAmount: Number (15%), shippingFee: Number, total: Number }`.
+   * `items`: Array of ordered variant items with snapshot unit price (VAT-inclusive), SKU, title, chosen dynamic attributes, line VAT snapshot, and warehouse source.
+   * `pricing`: `{ taxRatePercent: Number, priceIncludesVat: Boolean, subtotalBeforeTax: Number, vatAmount: Number, shippingFee: Number, total: Number }` — **immutable snapshot frozen at checkout time** (calculated at order creation via live `StorefrontSettings.taxSettings.taxRatePercent` as `vatAmount = itemsTotal * (rate / (100 + rate))`). Never recalculated when global VAT settings later change.
    * `status`: Enum `['confirmed', 'processing', 'shipped', 'delivered', 'cancelled']`, default `'confirmed'`.
    * `payment`: `{ provider: 'moyasar' | 'store_pickup_pay' | 'mock', transactionId: String, method: String, paidAt: Date }`.
    * `shipping`: `{ carrier: String, trackingNumber: String, dispatchedAt: Date, deliveredAt: Date }`.
@@ -146,13 +146,13 @@ The goal of Phase 05 is to complete the transactional and fulfillment lifecycle 
 5. Create `backend/src/services/payment/PaymentService.ts`:
    * Factory returning active adapter based on `PAYMENT_PROVIDER` environment variable (defaults to `mock` in tests/dev).
 6. Create `backend/src/services/shipping/ShippingService.ts`:
-   * Calculates delivery fees: 0 SAR if total $\ge 1000$ SAR; 35 SAR otherwise. 0 SAR for store pickup.
+   * Reads `StorefrontSettings.shippingSettings`: returns 0 SAR for store pickup; when `freeShippingEnabled` is `true` and total $\ge$ `freeShippingThreshold`, returns 0 SAR; otherwise returns `flatShippingFee`.
 7. Create `backend/src/services/invoice/ZatcaInvoiceService.ts`:
-   * Implements standard Tag-Length-Value (TLV) Base64 QR code encoding (Seller: "كاريزما الشرق الأوسط", VAT: `310123456700003`, Timestamp, Total, VAT).
+   * Implements standard Tag-Length-Value (TLV) Base64 QR code encoding strictly from the persisted Order's `pricing.total` and `pricing.vatAmount` snapshot (Seller: "كاريزما الشرق الأوسط", VAT: `310123456700003`, Timestamp, Total, VAT).
 
 ### Step 3: Backend Order Controller, Routes & Automated Tests
 1. Create `backend/controllers/orderController.js`:
-   * `createOrder`: Validates stock, calculates 15% VAT and shipping, creates customer user if not existing (`isPasswordSet: false`), executes payment via `PaymentService`, decrements warehouse inventory, clears cart, and generates tracking token.
+   * `createOrder`: Validates active-warehouse stock (`variants[].warehouseStock` across active `Warehouse` records), reads live `StorefrontSettings.taxSettings.taxRatePercent` and `shippingSettings`, snapshots extracted VAT and totals immutably onto `order.pricing`, creates customer user if not existing (`isPasswordSet: false`), executes payment via `PaymentService`, decrements warehouse inventory, clears cart, and generates tracking token.
    * `getOrderByTrackingToken`: Returns order details and invoice data for direct email links without requiring authentication.
    * `getOrderById`: Returns order for authenticated customer or admin.
    * `adminListOrders`: Returns paginated orders with status filters.
@@ -169,11 +169,11 @@ The goal of Phase 05 is to complete the transactional and fulfillment lifecycle 
      * SPL Short Code shortcut pill (`JDBE7843`) with auto-population of City/District.
      * City dropdown, District, and Street description inputs.
    * **Step 2 (Fulfillment)**:
-     * Card 1: Express Site Delivery (KSA) — Free above 1,000 SAR; 35 SAR otherwise.
-     * Card 2: Store Pickup — Jeddah Store Branch (0 SAR).
+     * Card 1: Express Delivery (KSA) — dynamically displays Free Threshold or Standard Fee from `shippingSettings`.
+     * Card 2: Store Pickup — Store Branch (0 SAR).
    * **Step 3 (Payment)**:
      * Tabbed selector: Mada / Apple Pay / Credit Card (via Moyasar) vs. Pay at Store Counter.
-   * Sticky Order Summary on the side with live item count, 15% ZATCA VAT, shipping fee, and total in SAR.
+   * Sticky Order Summary on the side with live item count, extracted VAT (reading live `taxRatePercent`), shipping fee, and VAT-inclusive total in SAR.
 
 ### Step 5: Order Confirmation & Live Tracking Views
 1. Create `frontend/src/views/OrderSuccessView.vue` matching Stitch `a40f0e45...`:
@@ -235,6 +235,7 @@ npm test --prefix backend
 
 ## 5. Negative Constraints (Strict Guardrails)
 * **NO Forced Account Creation**: Anyone can complete checkout as a guest. Account creation is strictly automatic post-purchase.
+* **NO Unfrozen Tax Rate on Past Orders**: Every order must persist `pricing.taxRatePercent` and `vatAmount` snapshots; changing VAT in Settings must include an automated Vitest assertion confirming old orders & ZATCA QR invoices remain unchanged while new orders immediately apply the updated rate.
 * **NO Missing ZATCA QR**: Invoices must include standard Base64 TLV QR codes.
 * **NO Database Pollution**: Automated tests execute strictly against `mongodb-memory-server` via `setup.ts` using `MockPaymentAdapter`.
 * **NO Tailwind CSS**: Strictly scoped CSS (`<style scoped>`) + CSS variables in `main.css`.

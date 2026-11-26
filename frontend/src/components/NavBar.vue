@@ -1,9 +1,18 @@
+<!--
+  @component NavBar
+  @description Sticky application header with desktop 3-column MegaMenu trigger,
+  live SearchModal activation, bilingual toggle, cart/wishlist counters, and staff portal link.
+-->
+
 <script setup lang="ts">
 import { computed, ref, onMounted, onUnmounted } from 'vue'
 import { RouterLink, useRouter } from 'vue-router'
 import { useLocaleStore } from '@/stores/locale'
 import { useAuthStore } from '@/stores/authStore'
 import { useCartStore } from '@/stores/cartStore'
+import { useCatalogStore } from '@/stores/catalogStore'
+import MegaMenu from '@/components/nav/MegaMenu.vue'
+import SearchModal from '@/components/search/SearchModal.vue'
 
 defineProps({
   isShown: {
@@ -18,9 +27,36 @@ const router = useRouter()
 const localeStore = useLocaleStore()
 const authStore = useAuthStore()
 const cartStore = useCartStore()
+const catalogStore = useCatalogStore()
 
 const isScrolled = ref(false)
 const searchQuery = ref('')
+const isMegaMenuOpen = ref(false)
+const hoveredCategoryIndex = ref(0)
+let megaMenuTimer: ReturnType<typeof setTimeout> | null = null
+
+const openMegaMenu = (categoryIndex?: number) => {
+  if (megaMenuTimer) clearTimeout(megaMenuTimer)
+  if (typeof categoryIndex === 'number' && categoryIndex >= 0) {
+    hoveredCategoryIndex.value = categoryIndex
+  }
+  isMegaMenuOpen.value = true
+}
+
+const closeMegaMenuWithDelay = () => {
+  if (megaMenuTimer) clearTimeout(megaMenuTimer)
+  megaMenuTimer = setTimeout(() => {
+    isMegaMenuOpen.value = false
+  }, 200)
+}
+
+const cancelMegaMenuClose = () => {
+  if (megaMenuTimer) clearTimeout(megaMenuTimer)
+}
+
+const openSearch = () => {
+  catalogStore.toggleSearchModal(true)
+}
 
 const handleScroll = () => {
   if (typeof window !== 'undefined') {
@@ -29,6 +65,9 @@ const handleScroll = () => {
 }
 
 onMounted(() => {
+  if (catalogStore.categoriesTree.length === 0) {
+    void catalogStore.fetchCategoriesTree()
+  }
   if (typeof window !== 'undefined') {
     window.addEventListener('scroll', handleScroll, { passive: true })
     handleScroll()
@@ -39,6 +78,7 @@ onUnmounted(() => {
   if (typeof window !== 'undefined') {
     window.removeEventListener('scroll', handleScroll)
   }
+  if (megaMenuTimer) clearTimeout(megaMenuTimer)
 })
 
 const cartCount = computed(() => {
@@ -64,16 +104,97 @@ const handleLocaleToggle = () => {
 const handleSearchSubmit = () => {
   const query = searchQuery.value.trim()
   if (query) {
-    router.push({ name: 'categories', query: { q: query } })
+    router.push({ path: '/search', query: { q: query } })
+  } else {
+    catalogStore.toggleSearchModal(true)
   }
 }
 
-const quickCategories = computed(() => [
-  { name: localeStore.dict.drawer.indoor, route: 'categories' },
-  { name: localeStore.dict.drawer.magnetic, route: 'categories' },
-  { name: localeStore.dict.drawer.outdoor, route: 'categories' },
-  { name: localeStore.dict.drawer.profiles, route: 'categories' },
-])
+const quickCategories = computed(() => {
+  if (catalogStore.categoriesTree.length > 0) {
+    return catalogStore.categoriesTree.slice(0, 5).map((cat) => ({
+      name: localeStore.localize(cat.name, ''),
+      path: `/categories/${cat.slug}`,
+    }))
+  }
+  return [
+    { name: localeStore.dict.drawer.indoor, path: '/categories/indoor-lighting' },
+    { name: localeStore.dict.drawer.magnetic, path: '/categories/magnetic-tracks-48v' },
+    { name: localeStore.dict.drawer.outdoor, path: '/categories/outdoor-lighting' },
+    { name: localeStore.dict.drawer.profiles, path: '/categories/linear-profiles-led' },
+  ]
+})
+
+const promoConfig = computed(() => catalogStore.storefrontSettings?.promoBar)
+
+const isPromoBarEnabled = computed(() => {
+  const bar = promoConfig.value
+  if (bar && typeof bar.enabled === 'boolean') {
+    return bar.enabled
+  }
+  return true
+})
+
+function resolvePromoField(
+  field: { ar?: string; en?: string } | string | undefined,
+  fallback: string,
+  allowEmptyWhenConfigured = false,
+): string {
+  const hasServerConfig = Boolean(promoConfig.value)
+  if (!field) return hasServerConfig && allowEmptyWhenConfigured ? '' : fallback
+  if (typeof field === 'string') {
+    const trimmed = field.trim()
+    if (trimmed) return trimmed
+    return hasServerConfig && allowEmptyWhenConfigured ? '' : fallback
+  }
+  const loc = localeStore.currentLocale
+  const primary = (loc === 'ar' ? field.ar : field.en)?.trim()
+  const secondary = (loc === 'ar' ? field.en : field.ar)?.trim()
+  if (primary) return primary
+  if (secondary) return secondary
+  return hasServerConfig && allowEmptyWhenConfigured ? '' : fallback
+}
+
+const promoBadge = computed(() =>
+  resolvePromoField(promoConfig.value?.badgeLabel, localeStore.dict.nav.flashSaleLabel, true),
+)
+
+const promoMessage = computed(() =>
+  resolvePromoField(promoConfig.value?.message, localeStore.dict.nav.flashSaleText, false),
+)
+
+const promoCtaLabel = computed(() =>
+  resolvePromoField(promoConfig.value?.ctaLabel, localeStore.dict.nav.flashSaleLink, true),
+)
+
+const promoCtaUrl = computed(() => {
+  const url = promoConfig.value?.ctaUrl
+  if (promoConfig.value) {
+    return url ? url.trim() : ''
+  }
+  return '/catalogue'
+})
+
+const isExternalPromoUrl = computed(() => /^https?:\/\//i.test(promoCtaUrl.value))
+
+const promoLinkTag = computed(() => {
+  if (!promoCtaUrl.value) return 'div'
+  return isExternalPromoUrl.value ? 'a' : RouterLink
+})
+
+const promoLinkAttrs = computed(() => {
+  if (!promoCtaUrl.value) return {}
+  if (isExternalPromoUrl.value) {
+    return {
+      href: promoCtaUrl.value,
+      target: '_blank',
+      rel: 'noopener noreferrer',
+    }
+  }
+  return {
+    to: promoCtaUrl.value,
+  }
+})
 </script>
 
 <template>
@@ -123,6 +244,33 @@ const quickCategories = computed(() => [
           />
         </RouterLink>
 
+        <!-- Mobile & Compact Header Search Trigger (Positioned right of logo) -->
+        <button
+          type="button"
+          class="mobile-search-btn"
+          :aria-label="localeStore.dict.nav.searchAria"
+          :title="localeStore.dict.nav.searchAria"
+          @click="openSearch"
+        >
+          <span class="mobile-search-placeholder">{{
+            localeStore.dict.nav.searchPlaceholder
+          }}</span>
+          <svg
+            class="search-svg"
+            viewBox="0 0 24 24"
+            width="18"
+            height="18"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="square"
+            aria-hidden="true"
+          >
+            <circle cx="11" cy="11" r="8" />
+            <line x1="21" y1="21" x2="16.65" y2="16.65" />
+          </svg>
+        </button>
+
         <!-- Wide Retail Search (Stitch / Dayzer / ABYAT pattern) -->
         <div class="search-bar-desktop" role="search">
           <form class="search-box" @submit.prevent="handleSearchSubmit">
@@ -133,6 +281,8 @@ const quickCategories = computed(() => [
               :placeholder="localeStore.dict.nav.searchPlaceholder"
               :aria-label="localeStore.dict.nav.searchAria"
               v-model="searchQuery"
+              @focus="openSearch"
+              @click="openSearch"
             />
             <button
               type="submit"
@@ -159,17 +309,18 @@ const quickCategories = computed(() => [
 
         <!-- Right Utility Actions -->
         <div class="header-actions">
-          <!-- Primary Nav Links (Desktop) -->
-          <nav class="nav-links-desktop" :aria-label="localeStore.dict.nav.categoriesAria">
-            <RouterLink :to="{ name: 'categories' }" class="nav-text-link">
-              {{ localeStore.dict.nav.catalogue }}
-            </RouterLink>
-            <RouterLink :to="{ name: 'brands' }" class="nav-text-link">
-              {{ localeStore.dict.nav.stores }}
+          <!-- Staff Portal Link (Desktop) -->
+          <nav
+            v-if="authStore.isStaff"
+            class="nav-links-desktop"
+            :aria-label="localeStore.dict.nav.categoriesAria"
+          >
+            <RouterLink :to="{ path: '/admin/products' }" class="nav-text-link staff-portal-link">
+              {{ localeStore.currentLocale === 'ar' ? 'لوحة التحكم' : 'Staff Portal' }}
             </RouterLink>
           </nav>
 
-          <div class="action-divider" aria-hidden="true"></div>
+          <div v-if="authStore.isStaff" class="action-divider" aria-hidden="true"></div>
 
           <!-- Bilingual Toggle Button -->
           <button
@@ -295,28 +446,68 @@ const quickCategories = computed(() => [
       </div>
     </div>
 
-    <!-- Category Sub-Navigation Strip (Desktop) -->
-    <nav class="sub-nav-strip" :aria-label="localeStore.dict.nav.categoriesAria">
-      <div class="sub-nav-container">
-        <ul class="sub-nav-list">
-          <li v-for="cat in quickCategories" :key="cat.name">
-            <RouterLink :to="{ name: cat.route }" class="sub-nav-link">
+    <!-- Line 1: Category Navigation Strip (Hover triggers cascading Mega Menu) -->
+    <nav
+      class="category-nav-strip"
+      :aria-label="localeStore.dict.nav.categoriesAria"
+      @mouseleave="closeMegaMenuWithDelay"
+    >
+      <div class="category-nav-container">
+        <ul class="category-nav-list">
+          <li
+            v-for="(cat, idx) in quickCategories"
+            :key="cat.path"
+            class="category-nav-item"
+            @mouseenter="openMegaMenu(idx)"
+          >
+            <RouterLink :to="cat.path" class="category-nav-link" @click="isMegaMenuOpen = false">
               {{ cat.name }}
             </RouterLink>
           </li>
         </ul>
-
-        <div class="flash-sale-badge">
-          <span class="flash-label">{{ localeStore.dict.nav.flashSaleLabel }}</span>
-          <span class="flash-text">{{ localeStore.dict.nav.flashSaleText }}</span>
-          <span class="flash-arrow" aria-hidden="true">{{ localeStore.isRtl ? '←' : '→' }}</span>
-        </div>
       </div>
     </nav>
+
+    <!-- Line 2: Promotional Sub-Bar (Dedicated to marketing and special offers) -->
+    <aside
+      v-if="isPromoBarEnabled"
+      class="promo-sub-strip"
+      :aria-label="promoBadge || localeStore.dict.nav.flashSaleLabel"
+    >
+      <div class="promo-sub-container">
+        <component :is="promoLinkTag" v-bind="promoLinkAttrs" class="promo-sub-link">
+          <span v-if="promoBadge" class="promo-badge">{{ promoBadge }}</span>
+          <span class="promo-message">{{ promoMessage }}</span>
+          <span v-if="promoCtaLabel && promoCtaUrl" class="promo-cta">
+            {{ promoCtaLabel }}
+            <span class="promo-arrow" aria-hidden="true">{{ localeStore.isRtl ? '←' : '→' }}</span>
+          </span>
+        </component>
+      </div>
+    </aside>
+
+    <!-- Desktop Cascading Mega Menu -->
+    <MegaMenu
+      v-if="isMegaMenuOpen"
+      :initial-category-index="hoveredCategoryIndex"
+      @close="isMegaMenuOpen = false"
+      @mouseenter="cancelMegaMenuClose"
+      @mouseleave="closeMegaMenuWithDelay"
+    />
+
+    <!-- Centered Typeahead Search Modal -->
+    <SearchModal
+      v-if="catalogStore.isSearchModalOpen"
+      @close="catalogStore.toggleSearchModal(false)"
+    />
   </header>
 </template>
 
 <style scoped>
+.staff-portal-link {
+  color: var(--kz-color-gold, #c5a880) !important;
+  font-weight: 600;
+}
 .header-root {
   position: sticky;
   top: 0;
@@ -342,9 +533,9 @@ const quickCategories = computed(() => [
   max-width: 1440px;
   margin: 0 auto;
   padding: 0 1rem;
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
   align-items: center;
-  justify-content: space-between;
   gap: 1.5rem;
 }
 
@@ -377,21 +568,23 @@ const quickCategories = computed(() => [
   align-items: center;
   text-decoration: none;
   flex-shrink: 0;
+  justify-self: start;
 }
 
 .brand-logo-img {
-  height: 2.75rem;
+  height: 3.4rem;
   width: auto;
   aspect-ratio: 2182 / 802;
   object-fit: contain;
   display: block;
 }
 
-/* Desktop Search (Dayzer / ABYAT Wide Pattern) */
+/* Desktop Search (Centered, balanced width) */
 .search-bar-desktop {
-  flex: 1;
-  max-width: 36rem;
-  margin: 0 0.5rem;
+  width: clamp(250px, 29vw, 28rem);
+  max-width: 28rem;
+  margin: 0;
+  justify-self: center;
 }
 
 .search-box {
@@ -460,14 +653,15 @@ const quickCategories = computed(() => [
 .header-actions {
   display: flex;
   align-items: center;
-  gap: 1rem;
+  gap: 0.75rem;
   flex-shrink: 0;
+  justify-self: end;
 }
 
 .nav-links-desktop {
   display: flex;
   align-items: center;
-  gap: 1.25rem;
+  gap: 1rem;
 }
 
 .nav-text-link {
@@ -475,6 +669,7 @@ const quickCategories = computed(() => [
   font-weight: 600;
   color: var(--kz-text-primary, #121110);
   text-decoration: none;
+  white-space: nowrap;
   transition: color 0.2s;
   letter-spacing: 0.02em;
 }
@@ -569,7 +764,7 @@ const quickCategories = computed(() => [
   display: inline-flex;
   align-items: center;
   gap: 0.5rem;
-  padding: 0.55rem 1rem;
+  padding: 0.52rem 0.9rem;
   background-color: var(--kz-obsidian, #121110);
   color: var(--kz-surface-white, #ffffff);
   font-size: 0.75rem;
@@ -577,6 +772,7 @@ const quickCategories = computed(() => [
   text-transform: uppercase;
   letter-spacing: 0.06em;
   text-decoration: none;
+  white-space: nowrap;
   cursor: pointer;
   transition: all 0.2s;
   border: 1px solid var(--kz-obsidian, #121110);
@@ -594,84 +790,212 @@ const quickCategories = computed(() => [
   display: block;
 }
 
-/* Sub-Navigation Strip (Desktop) */
-.sub-nav-strip {
+/* ================= LINE 1: CATEGORY NAVIGATION STRIP ================= */
+.category-nav-strip {
   width: 100%;
   border-top: 1px solid var(--kz-border-hairline, rgba(18, 17, 16, 0.08));
+  border-bottom: 1px solid var(--kz-border-hairline, rgba(18, 17, 16, 0.08));
   background-color: var(--kz-surface-container-low, #f7f5f0);
-  font-size: 0.75rem;
+  font-size: 0.8125rem;
 }
 
-.sub-nav-container {
+.category-nav-container {
   max-width: 1440px;
   margin: 0 auto;
-  padding: 0.5rem 1rem;
+  padding: 0.65rem 1.5rem;
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 1.5rem;
 }
 
-.sub-nav-list {
+.category-nav-list {
   list-style: none;
   display: flex;
   align-items: center;
-  gap: 1.75rem;
+  gap: 2.25rem;
+  margin: 0;
+  padding: 0;
 }
 
-.sub-nav-link {
+.category-nav-item {
+  display: inline-flex;
+}
+
+.category-nav-link {
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.05em;
   color: var(--kz-text-secondary, #5c554e);
   text-decoration: none;
-  padding-bottom: 0.2rem;
+  padding-bottom: 0.25rem;
   border-bottom: 2px solid transparent;
-  transition: all 0.2s;
+  transition: all 0.2s ease;
 }
 
-.sub-nav-link:hover {
+.category-nav-link:hover,
+.category-nav-link.router-link-active {
   color: var(--kz-gold, #c5a880);
   border-bottom-color: var(--kz-gold, #c5a880);
 }
 
-.flash-sale-badge {
+/* ================= LINE 2: PROMOTIONAL SUB-BAR ================= */
+.promo-sub-strip {
+  width: 100%;
+  background-color: #f4eee5;
+  border-bottom: 1px solid rgba(197, 168, 128, 0.25);
+  font-size: 0.775rem;
+  line-height: 1.35;
+}
+
+.promo-sub-container {
+  max-width: 1440px;
+  margin: 0 auto;
+  padding: 0.45rem 1.5rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+}
+
+.promo-sub-link {
   display: inline-flex;
   align-items: center;
-  gap: 0.4rem;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 0.5rem;
   color: var(--kz-text-primary, #121110);
-  font-size: 0.75rem;
+  text-decoration: none;
+  transition: opacity 0.2s ease;
 }
 
-.flash-label {
+.promo-sub-link:hover {
+  opacity: 0.85;
+}
+
+.promo-badge {
   font-weight: 800;
-  color: var(--kz-gold, #c5a880);
+  color: #a17f4a;
   text-transform: uppercase;
-  letter-spacing: 0.05em;
+  letter-spacing: 0.06em;
 }
 
-.flash-text {
+.promo-message {
   font-weight: 500;
+  color: var(--kz-text-primary, #121110);
 }
 
-.flash-arrow {
-  color: var(--kz-gold, #c5a880);
+.promo-cta {
+  font-weight: 700;
+  color: #a17f4a;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.promo-arrow {
+  display: inline-block;
   font-weight: bold;
 }
 
+.mobile-search-btn {
+  display: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.45rem;
+  height: 2.35rem;
+  padding: 0 0.7rem;
+  background-color: rgba(246, 243, 242, 0.65);
+  border: 1px solid var(--kz-border, #e5e0dc);
+  color: var(--kz-text-muted, #8c827a);
+  font-size: 0.8rem;
+  cursor: pointer;
+  transition:
+    border-color 0.2s,
+    color 0.2s,
+    background-color 0.2s;
+  border-radius: 0px !important;
+  min-width: 0;
+}
+
+.mobile-search-btn:hover {
+  border-color: var(--kz-gold, #c5a880);
+  background-color: var(--kz-surface-white, #ffffff);
+  color: var(--kz-obsidian, #121110);
+}
+
+.mobile-search-btn .search-svg {
+  color: var(--kz-obsidian, #121110);
+  flex-shrink: 0;
+}
+
+.mobile-search-placeholder {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-align: start;
+}
+
 /* Responsive Breakpoints */
+@media (max-width: 1280px) {
+  .header-container {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+  }
+  .header-actions {
+    gap: 0.55rem;
+  }
+  .search-bar-desktop {
+    flex: 1 1 auto;
+    width: auto;
+    min-width: 180px;
+    max-width: 24rem;
+    margin: 0 auto;
+  }
+}
+
 @media (max-width: 992px) {
+  .header-container {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+  }
+  .brand-logo-img {
+    height: 2.5rem;
+  }
+  .header-actions {
+    gap: 0.6rem;
+  }
+  .nav-links-desktop {
+    gap: 0.75rem;
+  }
   .search-bar-desktop {
     display: none;
   }
-  .sub-nav-strip {
+  .mobile-search-btn {
+    display: inline-flex;
+    flex: 1 1 0%;
+    min-width: 110px;
+  }
+  .category-nav-strip {
     display: none;
   }
 }
 
 @media (max-width: 768px) {
+  .header-container {
+    gap: 0.35rem;
+    padding: 0 0.65rem;
+  }
+  .header-actions {
+    gap: 0.28rem;
+  }
   .hamburger-btn {
     display: inline-flex;
+    padding: 0.32rem;
   }
   .nav-links-desktop {
     display: none;
@@ -679,14 +1003,36 @@ const quickCategories = computed(() => [
   .action-divider {
     display: none;
   }
+  .action-icon-btn {
+    width: 2.1rem;
+    height: 2.1rem;
+  }
+  .locale-btn {
+    padding: 0.32rem 0.5rem;
+  }
   .account-label {
     display: none;
   }
   .account-btn {
-    padding: 0.5rem 0.6rem;
+    padding: 0.42rem 0.5rem;
   }
   .brand-logo-img {
-    height: 2.25rem;
+    height: 2rem;
+  }
+}
+
+@media (max-width: 520px) {
+  .mobile-search-placeholder {
+    display: none;
+  }
+  .mobile-search-btn {
+    flex: 0 0 auto;
+    min-width: 0;
+    width: 2.1rem;
+    height: 2.1rem;
+    padding: 0;
+    justify-content: center;
+    margin-inline-end: auto;
   }
 }
 </style>

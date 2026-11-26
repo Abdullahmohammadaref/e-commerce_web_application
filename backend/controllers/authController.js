@@ -30,6 +30,7 @@ export const validatePasswordComplexity = (password) => {
 const formatUserResponse = (user) => ({
   _id: user._id,
   name: user.name,
+  nameAr: user.nameAr || '',
   email: user.email,
   role: user.role,
   phone: user.phone || '',
@@ -41,7 +42,18 @@ const formatUserResponse = (user) => ({
 export const registerUser = async (req, res) => {
   try {
     const email = (req.body.email || '').trim().toLowerCase();
-    const name = (req.body.name || email.split('@')[0] || 'Customer').trim();
+    const rawName = req.body.name;
+    let nameEn = '';
+    let nameAr = typeof req.body.nameAr === 'string' ? req.body.nameAr.trim() : '';
+
+    if (rawName && typeof rawName === 'object') {
+      nameEn = String(rawName.en || rawName.ar || '').trim();
+      if (!nameAr && rawName.ar) nameAr = String(rawName.ar).trim();
+    } else if (typeof rawName === 'string') {
+      nameEn = rawName.trim();
+    }
+
+    const name = (nameEn || email.split('@')[0] || 'Customer').trim();
     const password = req.body.password;
     const phone = req.body.phone ? String(req.body.phone).trim() : '';
 
@@ -66,6 +78,7 @@ export const registerUser = async (req, res) => {
     const hashedPassword = await bcrypt.hash(password, 10);
     const newUser = await User.create({
       name,
+      nameAr,
       email,
       password: hashedPassword,
       role: 'customer',
@@ -215,6 +228,42 @@ export const getCurrentUser = async (req, res) => {
       return res.status(404).json({ message: 'User not found' });
     }
     return res.status(200).json({
+      user: formatUserResponse(user),
+    });
+  } catch (error) {
+    return res.status(500).json({ message: error.message });
+  }
+};
+
+/**
+ * Updates authenticated user's profile (English name mandatory, Arabic name optional)
+ */
+export const updateProfile = async (req, res) => {
+  try {
+    const name = typeof req.body.name === 'string' ? req.body.name.trim() : '';
+    const nameAr = typeof req.body.nameAr === 'string' ? req.body.nameAr.trim() : undefined;
+
+    if (!name) {
+      return res.status(400).json({ message: 'English name is required' });
+    }
+
+    const updateFields = { name };
+    if (nameAr !== undefined) {
+      updateFields.nameAr = nameAr;
+    }
+
+    const user = await User.findByIdAndUpdate(
+      req.user.userId,
+      updateFields,
+      { new: true }
+    );
+
+    if (!user) {
+      return res.status(404).json({ message: 'User not found' });
+    }
+
+    return res.status(200).json({
+      message: 'Profile updated successfully',
       user: formatUserResponse(user),
     });
   } catch (error) {

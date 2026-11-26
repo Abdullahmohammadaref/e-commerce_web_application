@@ -9,6 +9,7 @@ export type UserRole = 'customer' | 'employee' | 'manager' | 'admin'
 export interface AuthUser {
   _id: string
   name: string
+  nameAr?: string
   email: string
   role: UserRole
   phone?: string
@@ -26,7 +27,8 @@ export interface LoginPayload {
 }
 
 export interface RegisterPayload {
-  name: string
+  name?: string
+  nameAr?: string
   email: string
   password: string
   phone?: string

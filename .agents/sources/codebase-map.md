@@ -5,46 +5,49 @@
 
 ---
 
-## 1. Executive Summary: The Existing Baseline
+## 1. Executive Summary: The Current State
 
-The existing project is a functioning MEVN (Vue 3 + Node/Express + MongoDB) university assignment. 
-
-### What is Good (Keep & Build Upon):
-* Working Express server with Mongoose ODM connection and Multer file upload handling.
-* Working Vue Router 4 setup with routes for Home, Products, Product, Categories, Brands, Cart, Purchases, Auth, and Admin.
-* Working Pinia state stores (`authStore.ts`, `cartStore.js`).
-* Real vector assets (`karizma_logo.svg`, placeholder icons).
-* Clear Separation of Concerns: MVC on backend (controllers, models, routes) and Component-driven Vue on frontend.
-
-### What Must Evolve (To Match the Karizma Standard):
-1. **Frontend Styling & Design**: Current UI uses dark `#0f172a` slate colors, rounded pill corners, and basic student CSS. Must be elevated to strict 90° edges (`border-radius: 0px`), Karizma luxury obsidian/gold tokens, and scoped CSS.
-2. **TypeScript Migration**: Existing files are JavaScript (`.js`). All new modules, store types, and backend services must be strictly typed `.ts` under `allowJs: true`. Existing working files get upgraded to `.ts` phase by phase when touched.
-3. **Bilingual Data Models**: Current Mongoose schemas store strings (`name: String`). Must enforce bilingual objects (`name: { ar: String, en: String }`).
-4. **Missing Production Engines**: No Saudi payment rails (Moyasar), no SPL Saudi National Address, no in-memory test isolation, no ZATCA VAT calculations.
+Karizma Middle East is an Arabic-first (RTL/LTR) MEVN e-commerce lighting & electrical retail store built on Vue 3 (`<script setup>`), Pinia, Scoped CSS (`border-radius: 0px`), Node/Express, and MongoDB/Mongoose, with isolated `mongodb-memory-server` Vitest testing.
 
 ---
 
 ## 2. Backend Asset Inventory & Evolution Plan
 
-| Existing File Path | Current Baseline Responsibility | Target Phase | Planned Evolution / Changes | Status |
+| File Path | Current Responsibility | Target Phase | Planned / Implemented Evolution | Status |
 | :--- | :--- | :---: | :--- | :---: |
-| `backend/index.js` | Server entrypoint, express middlewares, MongoDB connection, static routes. | **Phase 01** | Support in-memory test mode, clean error handling, environment validation. | `[BASELINE]` |
-| `backend/package.json` | Dependencies (Express, Mongoose, Multer, PayPal SDK, nodemon). | **Phase 01** | Added `vitest`, `mongodb-memory-server`, `@types/node` for in-memory tests. | `[REFACTORED - PHASE 01]` |
+| `backend/index.js` | Express entrypoint, CORS, guest sessions, static `/uploads`, API route mounting (`/api/products`, `/api/categories`, `/api/attributes`, `/api/brands`, `/api/settings/storefront`, `/api/settings/warehouses`). | **Phase 01 / 03** | Supports test mode, auto-seeding default attributes on empty DB, and operational endpoints. | `[REFACTORED - PHASE 03]` |
+| `backend/package.json` | Dependencies (Express, Mongoose, Multer, Sharp, PayPal SDK, `vitest`, `mongodb-memory-server`). | **Phase 01 / 03** | In-memory isolated Vitest test harness + TS typechecking. | `[REFACTORED - PHASE 01]` |
 | `backend/tsconfig.json` | TypeScript configuration (`strict: true`, `allowJs: true`). | **Phase 01** | Verified and locked. | `[VERIFIED - PHASE 01]` |
-| `backend/models/user.model.js` | Strict User schema with email, name, role enum (`customer`, `employee`, `manager`, `admin`), and bcrypt password. | **Phase 02** | Add email unique index, clean 4-tier RBAC role enum, phone. | `[REFACTORED - PHASE 02]` |
-| `backend/controllers/authController.js` | Authentication controller: customer register, login, adminLogin, setPassword, me. | **Phase 02** | Support bcrypt encryption, JWT issuance, staff role checks, password complexity. | `[REFACTORED - PHASE 02]` |
-| `backend/routes/authRoutes.js` | Authentication endpoints: `/api/auth/register`, `/login`, `/admin-login`, `/set-password`, `/me`. | **Phase 02** | Refactor to standard email/password endpoints, staff portal login, guest session middleware. | `[REFACTORED - PHASE 02]` |
-| `backend/models/product.model.js` | Flat name, price, stock, description, image, category, brand. | **Phase 03** | Enforce bilingual `{ ar, en }`, optical specs (CCT, UGR, CRI, beam angles, cutout $\varnothing$), multi-warehouse inventory. | `[BASELINE]` |
-| `backend/models/category.model.js` | Flat category name and image. | **Phase 03** | Enforce bilingual `{ ar, en }`, slug, department parent/child tree hierarchy. | `[BASELINE]` |
-| `backend/models/brand.model.js` | Flat brand name and logo image. | **Phase 03** | Enforce bilingual `{ ar, en }`, manufacturer description, slug, partner certificate status. | `[BASELINE]` |
-| `backend/controllers/productController.js` | Basic CRUD product operations. | **Phase 03** | Add optical filtering queries (CCT, UGR, beam angle), typeahead search, warehouse stock deductions. | `[BASELINE]` |
-| `backend/controllers/categoryController.js` | Basic CRUD category operations. | **Phase 03** | Support hierarchical department tree queries. | `[BASELINE]` |
-| `backend/controllers/brandController.js` | Basic CRUD brand operations. | **Phase 03** | Support brand collections and product lookups. | `[BASELINE]` |
-| `backend/routes/productRoutes.js` | Endpoints for `/api/products`. | **Phase 03** | Add search and optical filter endpoints. | `[BASELINE]` |
-| `backend/routes/categoryRoutes.js` | Endpoints for `/api/categories`. | **Phase 03** | Support category tree endpoints. | `[BASELINE]` |
-| `backend/routes/brandRoutes.js` | Endpoints for `/api/brands`. | **Phase 03** | Support brand partner endpoints. | `[BASELINE]` |
-| `backend/middlewares/handleImageUpload.js` | Multer file upload handler with Sharp image resizing. | **Phase 03** | Expand to support cut-sheet PDFs and BOQ attachments (up to 25MB). | `[BASELINE]` |
-| `backend/models/purchase.model.js` | Basic user purchase order record with PayPal capture ID. | **Phase 05** | Refactor to full `Order` schema: SPL Address, Moyasar transaction ID, 15% VAT, SMSA tracking, ZATCA QR code. | `[BASELINE]` |
+| `backend/src/types/catalog.ts` | Strict TS contracts for Categories, Attributes, Brands, Products, Variants, Warehouses, and Storefront/Shipping Settings. | **Phase 03** | Dynamic spec entries, warehouse stock, and `IShippingSettings`. | `[CREATED - PHASE 03]` |
+| `backend/models/user.model.js` | Strict User schema with email unique index, 4-tier RBAC roles (`customer`, `employee`, `manager`, `admin`), Arabic name (`nameAr`), phone, and bcrypt password. | **Phase 02 / 03** | Added `nameAr` and profile update support alongside 4-tier RBAC. | `[REFACTORED - PHASE 02]` |
+| `backend/controllers/authController.js` | Customer register/login, staff `adminLogin`, `setPassword`, `me`, and `updateProfile`. | **Phase 02 / 03** | Password hashing, JWT issuance, staff portal guard, profile updates. | `[REFACTORED - PHASE 02]` |
+| `backend/routes/authRoutes.js` | Auth endpoints (`/api/auth/register`, `/login`, `/admin-login`, `/set-password`, `/me`, `/profile`). | **Phase 02 / 03** | Added `/profile` route on top of Phase 02 endpoints. | `[REFACTORED - PHASE 02]` |
+| `backend/src/middlewares/authMiddleware.ts` | JWT extraction & RBAC guards (`requireAuth`, `optionalAuth`, `requireStaff`, `requireManager`, `requireAdmin`). | **Phase 02 / 03** | Added `optionalAuth` for conditional staff vs public catalog views. | `[REFACTORED - PHASE 03]` |
+| `backend/models/product.model.js` | Bilingual product schema, category ancestors, dynamic `specs`, SKU `variants` (`variantSpecs`, `warehouseStock`), and `effectiveMinPrice`. | **Phase 03** | Bidirectional spec sync (`syncProductSpecArrays`) & automatic ancestor maintenance. | `[REFACTORED - PHASE 03]` |
+| `backend/models/category.model.js` | 2-tier bilingual taxonomy (`category` / `subcategory`), `ancestors`, `specTemplate`, and `excludedAttributes`. | **Phase 03** | Supports inherited category attributes and per-category overrides. | `[REFACTORED - PHASE 03]` |
+| `backend/models/attribute.model.js` | Dynamic product attribute registry (`enum`, `multi`, `number`, `boolean`), filter widget config, swatch `colorHex`, and `variantAxis`. | **Phase 03** | Drives Admin Product Edit, Categories Hub, and Storefront Filters. | `[CREATED - PHASE 03]` |
+| `backend/models/brand.model.js` | Bilingual brand schema, auto-generated `slug`, `logoUrl`, `countryOfOrigin`, `isPartner`. | **Phase 03** | Partner strip display and brand filtering. | `[REFACTORED - PHASE 03]` |
+| `backend/models/storefront_settings.model.js` | Singleton storefront settings (`heroSlides`, `announcementBar`, `promoBar`, `categoryShelves`, `pinnedCategories`, `partnerBrands`, `showMultiWarehouseStock`, `shippingSettings`, `taxSettings`, plus `draft`). | **Phase 03** | Supports draft preview (`?preview=true`), publish workflow, and operational shipping/tax/stock flags. | `[CREATED - PHASE 03]` |
+| `backend/src/models/warehouse.model.ts` | Bilingual `Warehouse` Mongoose model managed from Business Settings. | **Phase 03** | Dynamic fulfillment locations replacing fixed Riyadh/Jeddah-only fields. | `[CREATED - PHASE 03]` |
+| `backend/utils/catalogSpecs.js` | Default attributes (`DEFAULT_ATTRIBUTES`), category inheritance resolver (`resolveCategoryInheritedTemplate`), and spec array sync utilities. | **Phase 03** | Shared normalization between product saves, facets, and backfills. | `[CREATED - PHASE 03]` |
+| `backend/services/catalogFacetService.js` | Disjunctive faceted search & catalog query engine (`queryCatalogWithFacets`) across category tree, dynamic specs, finishes, brands, stock state, price brackets, and server sorts. | **Phase 03** | Powers public `/api/products` discovery and Admin Products table filtering/sorting. | `[CREATED - PHASE 03]` |
+| `backend/controllers/productController.js` | Product CRUD, faceted list (`readProducts`), search (`searchProducts`), quick-edit, and guarded `readProduct` (`410` unavailable for non-staff inactive products). | **Phase 03** | Enforces inactive-product read guard and Multer/Sharp WebP/PDF saves. | `[REFACTORED - PHASE 03]` |
+| `backend/controllers/categoryController.js` | 2-tier tree retrieval, inherited spec template resolver, multipart WebP image uploads, and auto-slug generation. | **Phase 03** | Supports `FormData` bilingual parsing via `parseBilingualField`. | `[REFACTORED - PHASE 03]` |
+| `backend/controllers/attributeController.js` | Admin CRUD for dynamic specification attributes with collision-safe key generation. | **Phase 03** | Handles URL-safe value normalization and duplicate key prevention. | `[CREATED - PHASE 03]` |
+| `backend/controllers/brandController.js` | Brand list/detail queries, multipart WebP logo upload handling, and auto-slug generation. | **Phase 03** | Supports `FormData` upload + URL fallback seamlessly. | `[REFACTORED - PHASE 03]` |
+| `backend/controllers/storefrontController.js` | Storefront CMS draft/publish controller plus operational `PUT /api/settings/storefront/operations` endpoint (`shippingSettings`, `taxSettings`, & `showMultiWarehouseStock`). | **Phase 03** | Keeps live shipping/tax/stock flags synchronized with any open CMS draft. | `[CREATED - PHASE 03]` |
+| `backend/src/controllers/warehouseController.ts` | Strictly typed CRUD controller for dynamic warehouses with automatic product stock recalculation on deletion. | **Phase 03** | Mounted under `/api/settings/warehouses`. | `[CREATED - PHASE 03]` |
+| `backend/routes/productRoutes.js` | Express routes for `/api/products` (`optionalAuth` on list & single read, Multer fields for images/PDF, quick-edit). | **Phase 03** | Protected write routes + staff visibility on draft/archived reads. | `[REFACTORED - PHASE 03]` |
+| `backend/routes/categoryRoutes.js` | Routes for `/api/categories` (tree, effective-template, Multer single image upload). | **Phase 03** | Supports multipart image upload + hierarchy endpoints. | `[REFACTORED - PHASE 03]` |
+| `backend/routes/attributeRoutes.js` | Routes for `/api/attributes` (public list/detail + staff CRUD). | **Phase 03** | Powers dynamic filters and Admin Attributes UI. | `[CREATED - PHASE 03]` |
+| `backend/routes/brandRoutes.js` | Routes for `/api/brands` (public list/detail + Multer single logo upload). | **Phase 03** | Supports multipart logo upload. | `[REFACTORED - PHASE 03]` |
+| `backend/routes/storefrontRoutes.js` | Routes for `/api/settings/storefront` (public read, staff draft, manager publish, manager operations). | **Phase 03** | Added `/operations` route for Settings form updates. | `[CREATED - PHASE 03]` |
+| `backend/src/routes/warehouseRoutes.ts` | Express router for `/api/settings/warehouses`. | **Phase 03** | Staff read + Manager write/delete guards. | `[CREATED - PHASE 03]` |
+| `backend/middlewares/handleImageUpload.js` | Multer + Sharp pipeline converting product/category/brand uploads to 1600px WebP + 400px `_thumb.webp`, plus PDF validation. | **Phase 03** | Shared upload middleware across Products, Categories, and Brands. | `[REFACTORED - PHASE 03]` |
+| `backend/tests/catalog.test.ts` | Core catalog CRUD, bilingual validation, optical filters, draft/publish, operational settings, and `410` inactive guard tests. | **Phase 03** | Isolated in-memory tests via `setup.ts`. | `[CREATED - PHASE 03]` |
+| `backend/tests/dynamic_faceting.test.ts` | Disjunctive faceting, inherited spec overrides, price brackets, and search/sort tests. | **Phase 03** | Isolated in-memory tests via `setup.ts`. | `[CREATED - PHASE 03]` |
+| `backend/tests/admin_dynamic_catalog.test.ts` | Dynamic attributes, collision-safe option keys, dynamic warehouses, and Multer+Sharp category/brand upload tests. | **Phase 03** | Isolated in-memory tests via `setup.ts`. | `[CREATED - PHASE 03]` |
+| `backend/models/purchase.model.js` | Legacy user purchase order record with PayPal capture ID. | **Phase 05** | Refactor to full `Order` schema: SPL Address, Moyasar transaction ID, snapshotted ZATCA VAT rate/amount, SMSA tracking, ZATCA QR code. | `[BASELINE]` |
 | `backend/controllers/purchaseController.js` | Order creation and PayPal capture verification. | **Phase 05** | Refactor to use pluggable `PaymentService` (Moyasar Saudi Rails, PayPal fallback, Mock test adapter). | `[BASELINE]` |
 | `backend/routes/purchaseRoutes.js` | Endpoints for `/api/purchases`. | **Phase 05** | Refactor to `/api/orders` with guest order lookup and webhook listeners. | `[BASELINE]` |
 
@@ -54,61 +57,76 @@ The existing project is a functioning MEVN (Vue 3 + Node/Express + MongoDB) univ
 
 ### 3.1 Layout & Core Infrastructure
 
-| Existing File Path | Current Baseline Responsibility | Target Phase | Planned Evolution / Changes | Status |
+| File Path | Current Responsibility | Target Phase | Planned / Implemented Evolution | Status |
 | :--- | :--- | :---: | :--- | :---: |
-| `frontend/src/App.vue` | Master layout shell hosting `NavBar`, `SideBar`, `RouterView`, `SiteFooter`. | **Phase 01** | Mounted `AnnouncementBar`, `NavBar`, `SideBar`, `SiteFooter`, bound reactive `dir` attribute (`rtl` $\leftrightarrow$ `ltr`) from `localeStore`. | `[REFACTORED - PHASE 01]` |
-| `frontend/src/assets/main.css` | Basic global styles (`#0f172a` background, Rubik font). | **Phase 01** | Replaced with strict 90° reset (`border-radius: 0px !important`), CSS variables (`--kz-obsidian`, `--kz-gold`), local WOFF2 fonts. | `[REFACTORED - PHASE 01]` |
-| `frontend/src/components/NavBar.vue` | Header with logo, cart, account toggle, and desktop navigation links. | **Phase 01** | **Upgrade Header**: Refactored with design tokens, vector SVG logo styling, instant `AR` $\leftrightarrow$ `EN` switcher, wishlist trigger, drawer toggle. | `[REFACTORED - PHASE 01]` |
-| `frontend/src/components/SiteFooter.vue` | Student footer with basic links and contact info. | **Phase 01** | **Upgrade Footer**: Rebuilt into 4-column desktop layout and collapsible touch accordions on mobile. | `[REFACTORED - PHASE 01]` |
-| `frontend/src/components/SideBar.vue` | Simple slide-out sidebar navigation menu. | **Phase 01** | Upgraded slide-out drawer shell with 90° edges, search, and bilingual navigation links (prepared for Phase 03 taxonomy). | `[REFACTORED - PHASE 01]` |
-| `frontend/src/router/index.js` | Vue Router route definitions and role security guards. | **Phase 02** | Wired `/admin/login`, role guards protecting `/admin/*`, guest session initialization, unlocked guest `/cart`. | `[REFACTORED - PHASE 02]` |
+| `frontend/src/App.vue` | Master layout shell hosting `AnnouncementBar`, `NavBar`, `SideBar`, `RouterView`, `SiteFooter`, and reactive `dir` (`rtl` $\leftrightarrow$ `ltr`). | **Phase 01 / 03** | Refactored layout shell with global navigation & footer. | `[REFACTORED - PHASE 01]` |
+| `frontend/src/assets/main.css` | Global strict 90° CSS reset (`border-radius: 0px`), Karizma CSS variables, local WOFF2 fonts. | **Phase 01** | Core design token stylesheet. | `[REFACTORED - PHASE 01]` |
+| `frontend/src/components/NavBar.vue` | Sticky header mounting desktop `MegaMenu`, `SearchModal` trigger, language switcher, cart count, staff link. | **Phase 01 / 03** | Integrated dynamic `categoriesTree`, `MegaMenu`, and live search trigger. | `[REFACTORED - PHASE 03]` |
+| `frontend/src/components/SiteFooter.vue` | 4-column desktop footer and collapsible touch accordions on mobile. | **Phase 01 / 03** | Upgraded bilingual retail footer. | `[REFACTORED - PHASE 01]` |
+| `frontend/src/components/SideBar.vue` | Slide-out mobile navigation drawer with dynamic 2-tier collapsible category tree, search trigger, and language toggle. | **Phase 01 / 03** | Wired to `catalogStore.categoriesTree` dynamic hierarchy. | `[REFACTORED - PHASE 03]` |
+| `frontend/src/router/index.js` | Vue Router definitions for public storefront (`/catalogue`, `/categories/...`, `/brands/...`, `/products`, `/product/:productId`, `/search`) and staff-guarded `/admin/*` views. | **Phase 02 / 03** | Registered all Phase 03 catalog, search, and admin settings routes. | `[REFACTORED - PHASE 03]` |
 
 ---
 
-### 3.2 State Stores
+### 3.2 State Stores & Utilities
 
-| Existing File Path | Current Baseline Responsibility | Target Phase | Planned Evolution / Changes | Status |
+| File Path | Current Responsibility | Target Phase | Planned / Implemented Evolution | Status |
 | :--- | :--- | :---: | :--- | :---: |
-| `frontend/src/stores/authStore.ts` | Strict Pinia store for User, JWT session, guestId, role getters (`isStaff`, `isManager`, `isAdmin`). | **Phase 02** | Created strict TypeScript Pinia store with full lifecycle actions. | `[CREATED - PHASE 02]` |
-| `frontend/src/stores/cartStore.js` | Basic cart array, add, remove, total items. | **Phase 04** | Refactor to `cartStore.ts` (TypeScript): optical variants (CCT, beam, finish), 15% ZATCA VAT calculation, guest session sync. | `[BASELINE]` |
+| `frontend/src/stores/authStore.ts` | Pinia store for User, JWT session, guestId, role getters (`isStaff`, `isManager`, `isAdmin`). | **Phase 02** | Strict TypeScript Pinia store. | `[CREATED - PHASE 02]` |
+| `frontend/src/stores/catalogStore.ts` | Pinia store managing 2-tier tree, dynamic facets, price brackets, active filters, search typeahead, and storefront/shipping settings. | **Phase 03** | Central discovery and CMS state management. | `[CREATED - PHASE 03]` |
+| `frontend/src/stores/locale.ts` / `localeStore.ts` | Bilingual EN/AR state store + re-export alias (`useLocaleStore`) and `localize()` helper. | **Phase 01 / 03** | Clean modular bilingual localization store. | `[CREATED - PHASE 03]` |
+| `frontend/src/types/catalog.ts` | Client TypeScript contracts matching backend catalog, dynamic facets, warehouses, and shipping settings. | **Phase 03** | Shared frontend typing across Admin & Storefront. | `[CREATED - PHASE 03]` |
+| `frontend/src/utils/priceBrackets.ts` | Price bracket generator for quick catalog price filtering. | **Phase 03** | Dynamic SAR price bracket helpers. | `[CREATED - PHASE 03]` |
+| `frontend/src/composables/useHorizontalCarousel.ts` | Horizontal carousel scroll & edge-fade composable for `HomeView.vue`. | **Phase 03** | Shared horizontal rail scrolling logic. | `[CREATED - PHASE 03]` |
+| `frontend/src/stores/cartStore.js` | Legacy cart array, add, remove, total items. | **Phase 04** | Upgrade to `cartStore.ts`: dynamic variant options, active-warehouse stock checks, VAT & configurable shipping math, guest sync. | `[BASELINE]` |
 
 ---
 
 ### 3.3 Components & Views
 
-| Existing File Path | Current Baseline Responsibility | Target Phase | Planned Evolution / Changes | Status |
+| File Path | Current Responsibility | Target Phase | Planned / Implemented Evolution | Status |
 | :--- | :--- | :---: | :--- | :---: |
-| `frontend/src/views/LoginView.vue` | Customer sign in view mounting split 50/50 `AuthForm`. | **Phase 02** | Mounts upgraded `AuthForm.vue` with `action="login"`. | `[REFACTORED - PHASE 02]` |
-| `frontend/src/views/RegisterView.vue` | Customer registration view mounting split 50/50 `AuthForm`. | **Phase 02** | Mounts upgraded `AuthForm.vue` with `action="register"`. | `[REFACTORED - PHASE 02]` |
-| `frontend/src/components/AuthForm.vue` | Stitch split 50/50 customer auth portal (`cd9ea5a7...`). | **Phase 02** | Rebuilt into editorial 50/50 portal with tabbed Sign In / Register, visual password strength indicator, and guest bypass. | `[REFACTORED - PHASE 02]` |
-| `frontend/src/views/admin/AdminLoginView.vue` | Dedicated obsidian staff login portal (`ba6caa08...`). | **Phase 02** | Created dedicated administrative entrypoint with role protection and telemetry status. | `[CREATED - PHASE 02]` |
-| `frontend/src/components/account/PasswordSetupModal.vue` | Post-guest-checkout password definition modal (`3952015f...`). | **Phase 02** | Created modal dialog with 4-tier visual strength indicator and password validation. | `[CREATED - PHASE 02]` |
-| `frontend/src/views/HomeView.vue` | University homepage composing multiple sub-sections. | **Phase 03** | Rebuild to match Stitch Master Homepage (`home_page`): dynamic hero slide, partner brands strip, category carousel. | `[BASELINE]` |
-| `frontend/src/components/HomeView/*` | Student subcomponents (`AboutUs`, `CarouselTwo`, `HeroView`, `PhotoBar`, `ValuesSection`). | **Phase 03** | Replaced with clean Stitch-designed homepage sections reading dynamically from MongoDB `storefront_settings`. | `[BASELINE]` |
-| `frontend/src/views/ProductsView.vue` | Simple all-products grid. | **Phase 03** | Consolidated into unified `CatalogueView.vue` handling dynamic filters and search params. | `[BASELINE]` |
-| `frontend/src/views/CategoriesView.vue` | Simple categories list. | **Phase 03** | Consolidated into `CategoriesHubView.vue` matching Stitch department tiles. | `[BASELINE]` |
-| `frontend/src/views/CategoryProductsView.vue` | Products by category ID. | **Phase 03** | Handled dynamically by `CatalogueView.vue` (`/categories/:categorySlug`). | `[BASELINE]` |
-| `frontend/src/views/BrandsView.vue` | Simple brands grid. | **Phase 03** | Rebuilt into Stitch `all_brands_page` partner directory. | `[BASELINE]` |
-| `frontend/src/views/BrandProductsView.vue` | Products by brand ID. | **Phase 03** | Handled dynamically by `CatalogueView.vue` (`/brands/:brandSlug`). | `[BASELINE]` |
-| `frontend/src/components/ItemCard.vue` | Basic product card in grid. | **Phase 03** | Upgraded to Stitch luxury card: optical specs chips (CRI 90+, UGR<10), price in SAR with VAT, quick-add button. | `[BASELINE]` |
-| `frontend/src/components/ItemsGrid.vue` | Basic flex grid container for item cards. | **Phase 03** | Upgraded to responsive CSS Grid with strict 90° hairline borders. | `[BASELINE]` |
-| `frontend/src/views/ProductView.vue` | Student PDP with basic image, price, and add to cart. | **Phase 04** | Rebuilt into Stitch `dedicated_porduct_page`: CCT chips, beam angle, finishes, cutout diameter ($\varnothing 75\text{mm}$), PDF cut-sheet downloads. | `[BASELINE]` |
-| `frontend/src/views/CartView.vue` | Basic cart table with PayPal button. | **Phase 04** | Rebuilt into Stitch 2-column Cart (`shopping_cart_page`): itemized subtotal, 15% ZATCA VAT, Tabby preview, empty cart recovery. | `[BASELINE]` |
-| `frontend/src/components/IncrementOrDecrement.vue` | Basic quantity stepper (+ / -). | **Phase 04** | Upgraded to strict 90° geometric luxury stepper. | `[BASELINE]` |
-| `frontend/src/views/PurchasesView.vue` | Simple table of past purchases. | **Phase 06** | Rebuilt into Stitch `orders_page` and `OrderDetailView.vue` with 5-step live SMSA tracking stepper and tax invoice download. | `[BASELINE]` |
-| `frontend/src/views/404View.vue` | Student 404 page. | **Phase 06** | Upgraded to Stitch `404_page` (*"This Space is Currently Unlit"*). | `[BASELINE]` |
-| `frontend/src/views/admin/AdminView.vue` | Student admin hub with basic links. | **Phase 07** | Rebuilt into Stitch Master Admin Dashboard (`6fdc0c2a...`) with gross revenue, order velocity, and low-stock alerts. | `[BASELINE]` |
-| `frontend/src/views/admin/products/*` | Student admin product forms (`NewProductView`, `ProductsView`, `ProductView`). | **Phase 03** | Upgraded to Stitch `Products & Inventory Table` and bilingual `Product Specification Editor`. | `[BASELINE]` |
-| `frontend/src/views/admin/categories/*`| Student admin category forms. | **Phase 03** | Upgraded to Stitch `Taxonomy & Brands Hub`. | `[BASELINE]` |
-| `frontend/src/views/admin/brands/*` | Student admin brand forms. | **Phase 03** | Integrated with `Taxonomy & Brands Hub`. | `[BASELINE]` |
-| `frontend/src/components/AdminForms.vue` | Student admin form wrapper. | **Phase 03** | Replaced by modular, strictly typed admin form components. | `[BASELINE]` |
+| `frontend/src/views/LoginView.vue` | Customer sign in view mounting `AuthForm`. | **Phase 02** | Split 50/50 portal. | `[REFACTORED - PHASE 02]` |
+| `frontend/src/views/RegisterView.vue` | Customer registration view mounting `AuthForm`. | **Phase 02** | Split 50/50 portal. | `[REFACTORED - PHASE 02]` |
+| `frontend/src/components/AuthForm.vue` | Editorial 50/50 auth portal with password strength indicator & guest bypass. | **Phase 02** | Responsive bilingual auth portal. | `[REFACTORED - PHASE 02]` |
+| `frontend/src/views/admin/AdminLoginView.vue` | Dedicated obsidian staff login portal. | **Phase 02** | Role-guarded staff entrypoint. | `[CREATED - PHASE 02]` |
+| `frontend/src/components/account/PasswordSetupModal.vue` | Post-guest password setup dialog. | **Phase 02** | 4-tier password strength meter. | `[CREATED - PHASE 02]` |
+| `frontend/src/components/admin/AdminLayout.vue` | Master administrative shell with dark sidebar, breadcrumbs, storefront link, and locale switcher. | **Phase 03** | Shared layout across all `/admin/*` views. | `[CREATED - PHASE 03]` |
+| `frontend/src/components/admin/AdminSelect.vue` | Custom 90° geometric dropdown component for admin toolbars & forms. | **Phase 03** | Replaces native selects cleanly across Admin views. | `[CREATED - PHASE 03]` |
+| `frontend/src/components/nav/MegaMenu.vue` | Desktop 3-column cascading hover mega-menu (`Catalogue Options` $\rightarrow$ Subcategories $\rightarrow$ Featured Products). | **Phase 03** | Live category & product previews. | `[CREATED - PHASE 03]` |
+| `frontend/src/components/search/SearchModal.vue` | Centered typeahead overlay with debounced API queries and category chips. | **Phase 03** | Live search modal triggered from `NavBar` and `SideBar`. | `[CREATED - PHASE 03]` |
+| `frontend/src/components/catalog/FiltersDrawer.vue` | Desktop slide-over dynamic filter drawer hosting `TriStateCategoryTree`, `PriceRangeFilter`, and `DynamicFilterBody`. | **Phase 03** | Category-scoped faceted filtering on desktop. | `[CREATED - PHASE 03]` |
+| `frontend/src/components/catalog/MobileFiltersModal.vue` | Mobile full-screen touch filter modal sharing `DynamicFilterBody` and `TriStateCategoryTree`. | **Phase 03** | Responsive mobile filter experience. | `[CREATED - PHASE 03]` |
+| `frontend/src/components/catalog/DynamicFilterBody.vue` | Shared filter UI renderer supporting swatches, checkboxes, toggles, boolean yes/no, and min/max numeric inputs. | **Phase 03** | Reused identically by `FiltersDrawer` and `MobileFiltersModal`. | `[CREATED - PHASE 03]` |
+| `frontend/src/components/catalog/PriceRangeFilter.vue` | SAR price bracket + custom min/max range control. | **Phase 03** | Reused across quick toolbar popover & drawers. | `[CREATED - PHASE 03]` |
+| `frontend/src/components/catalog/TriStateCategoryTree.vue` | Multi-select expandable 2-tier category filter tree with indeterminate parent state. | **Phase 03** | Scopes dynamic specs to selected categories cleanly. | `[CREATED - PHASE 03]` |
+| `frontend/src/components/catalog/DiscoveryCardStrip.vue` | Horizontal discovery strip of category/brand tiles across catalog hub pages. | **Phase 03** | Clean visual navigation above product grid. | `[CREATED - PHASE 03]` |
+| `frontend/src/components/catalog/CategoryShelfSection.vue` | Homepage lifestyle category banner + product carousel shelf. | **Phase 03** | Dynamic sections driven by CMS settings. | `[CREATED - PHASE 03]` |
+| `frontend/src/views/HomeView.vue` | Dynamic Hero slider, featured carousel, category shelves, partner brand strip, trust pillars, `?preview=true` banner, SEO canonical + Store JSON-LD. | **Phase 03** | Rebuilt homepage reading from `storefront_settings`. | `[REFACTORED - PHASE 03]` |
+| `frontend/src/views/CatalogueView.vue` | Unified 7-mode catalog discovery view (`/catalogue`, `/categories/...`, `/brands/...`, `/products`) with popovers, active filter chips, `@unhead/vue` canonical URL & `BreadcrumbList` JSON-LD. | **Phase 03** | Single dynamic catalog shell replacing multiple legacy pages. | `[CREATED - PHASE 03]` |
+| `frontend/src/views/CategoriesHubView.vue` | Wrapper rendering `CatalogueView` in `categories-all` mode. | **Phase 03** | Clean unified category browse view. | `[CREATED - PHASE 03]` |
+| `frontend/src/views/BrandsHubView.vue` | Wrapper rendering `CatalogueView` in `brands-index` mode. | **Phase 03** | Clean unified brand browse view. | `[CREATED - PHASE 03]` |
+| `frontend/src/views/SearchView.vue` | Search results and empty-state recovery view with SEO canonical + `noindex, follow`. | **Phase 03** | Displays search matches & suggested tags. | `[CREATED - PHASE 03]` |
+| `frontend/src/views/admin/AdminView.vue` | Admin Console overview dashboard linking Products, Categories/Specs/Brands, Storefront Visual Customizer, and Settings. | **Phase 03** | Clean operational hub. | `[REFACTORED - PHASE 03]` |
+| `frontend/src/views/admin/AdminProductsView.vue` | Admin Products & Inventory table with toolbar filters, server sorts, warehouse stock breakdown, and quick inline price/stock edit. | **Phase 03** | Multi-warehouse matrix & status badges. | `[CREATED - PHASE 03]` |
+| `frontend/src/views/admin/AdminProductEditView.vue` | Dynamic bilingual Product Editor with coupled Category/Subcategory selectors, dynamic category specs, Multer+Sharp uploads, and SKU Variant Matrix. | **Phase 03** | Supports any attribute set and dynamic warehouses. | `[CREATED - PHASE 03]` |
+| `frontend/src/views/admin/AdminCategoriesView.vue` | Taxonomy tree, inherited spec template & override checkboxes, dynamic Attribute builder (with Custom Keys & swatches), and Brands management (both with Multer+Sharp local uploads). | **Phase 03** | Unified Categories, Specs & Brands hub. | `[CREATED - PHASE 03]` |
+| `frontend/src/views/admin/AdminStorefrontCmsView.vue` | Storefront Visual Customizer with Draft Preview (`?preview=true`) and Publish confirmation modal. | **Phase 03** | Manages hero slides, bars, and category shelves safely. | `[CREATED - PHASE 03]` |
+| `frontend/src/views/admin/AdminBusinessSettingsView.vue` | Settings screen (`/admin/settings/business`) managing dynamic Store Warehouses plus Store, Tax & Shipping settings (`showMultiWarehouseStock`, `freeShippingEnabled`, `freeShippingThreshold`, `flatShippingFee`, `taxRatePercent`). | **Phase 03** | Form-based operational settings & warehouse CRUD. | `[CREATED - PHASE 03]` |
+| `frontend/src/components/ItemCard.vue` | Product card with 90° edges, secondary hover image, brand label, SAR `⃁` price, and heart wishlist button (logic wired in Phase 04). | **Phase 03 / 04** | Phase 03 card layout complete; Phase 04 connects heart logic to `wishlistStore`. | `[REFACTORED - PHASE 03]` |
+| `frontend/src/components/ItemsGrid.vue` | Responsive CSS Grid (4 cols desktop, 2 cols tablet, 1 col mobile) with 1px hairline framing. | **Phase 03** | Rebuilt responsive grid. | `[REFACTORED - PHASE 03]` |
+| `frontend/src/views/ProductView.vue` | Legacy single-product placeholder (`€`, login gate). | **Phase 04** | Rebuild to dynamic PDP with option pickers, dynamic specs, warehouse stock, JSON-LD, and `410` unavailable handling. | `[BASELINE]` |
+| `frontend/src/views/CartView.vue` | Legacy PayPal-embedded cart placeholder (`€`). | **Phase 04** | Rebuild to 2-column Karizma cart page with VAT, dynamic shipping, and share trigger. | `[BASELINE]` |
+| `frontend/src/views/admin/products/*` | Legacy student admin product views. | **Phase 03** | Deleted and replaced by `AdminProductsView.vue` & `AdminProductEditView.vue`. | `[REMOVED - PHASE 03]` |
+| `frontend/src/views/admin/categories/*` | Legacy student admin category views. | **Phase 03** | Deleted and replaced by `AdminCategoriesView.vue`. | `[REMOVED - PHASE 03]` |
+| `frontend/src/views/admin/brands/*` | Legacy student admin brand views. | **Phase 03** | Deleted and replaced by `AdminCategoriesView.vue`. | `[REMOVED - PHASE 03]` |
+| `frontend/src/components/AdminForms.vue` | Legacy student admin form wrapper. | **Phase 03** | Deleted and replaced by modular admin views. | `[REMOVED - PHASE 03]` |
 
 ---
 
 ## 4. Lifecycle Protocol: When is this Map Updated?
 
-1. **During Planning & Spec Creation (Now)**:
-   * Every spec authored MUST check this map to verify which existing files already exist before creating any new file.
-   * If a feature already has an existing file (e.g. `NavBar.vue`, `cartStore.js`, `product.model.js`), the spec MUST designate it as **MODIFY / UPGRADE**, never CREATE DUPLICATE.
-2. **During Implementation (When Coding Starts)**:
-   * When an agent implements a phase, it updates the `Status` column from `[BASELINE]` to `[REFACTORED - PHASE XX]` upon passing verification gates.
+1. **During Planning & Spec Creation**:
+   * Every spec authored MUST check this map to verify which existing files already exist before creating any new file (modify/upgrade existing assets rather than duplicating).
+2. **During Implementation**:
+   * When an agent implements a phase, it updates the `Status` column (`[BASELINE]` $\rightarrow$ `[REFACTORED - PHASE XX]`, `[CREATED - PHASE XX]`, or `[REMOVED - PHASE XX]`) upon passing verification gates.

@@ -1,16 +1,66 @@
-import express from "express";
+/**
+ * @file categoryRoutes.js
+ * @description Express routes for 2-tier catalog categories (tree, flat list, details, admin CRUD).
+ */
 
-import {imageUpload} from "../middlewares/handleImageUpload.js";
-import { createCategory, deleteCategory, readCategory, readCategories, updateCategory } from '../controllers/categoryController.js'
+import express from 'express';
+import { mediaUpload, processProductMediaMiddleware } from '../middlewares/handleImageUpload.js';
+import {
+  getCategoriesTree,
+  getEffectiveTemplate,
+  readCategories,
+  readCategory,
+  createCategory,
+  updateCategory,
+  deleteCategory
+} from '../controllers/categoryController.js';
+import { requireAuth, requireStaff } from '../src/middlewares/authMiddleware.ts';
 
 const router = express.Router();
 
-// Create and Update endpoints using Multer middleware to handle image uploads before moving to controllers
-router.post('/create-category', imageUpload.single('image'), createCategory)
-router.put('/update-category/:categoryId', imageUpload.single('image'), updateCategory)
+// Public taxonomy routes
+router.get('/tree', getCategoriesTree);
+router.get('/effective-template', getEffectiveTemplate);
+router.get('/', readCategories);
+router.get('/read-categories', readCategories); // Legacy compatibility
+router.get('/:idOrSlug', readCategory);
 
-router.delete('/delete-category/:categoryId', deleteCategory)
-router.get('/read-categories', readCategories)
-router.get('/:categoryId', readCategory)
+// Staff/Admin CRUD routes
+router.post(
+  '/',
+  requireAuth,
+  requireStaff,
+  mediaUpload.single('image'),
+  processProductMediaMiddleware,
+  createCategory
+);
+router.post(
+  '/create-category',
+  requireAuth,
+  requireStaff,
+  mediaUpload.single('image'),
+  processProductMediaMiddleware,
+  createCategory
+);
+
+router.put(
+  '/:id',
+  requireAuth,
+  requireStaff,
+  mediaUpload.single('image'),
+  processProductMediaMiddleware,
+  updateCategory
+);
+router.put(
+  '/update-category/:categoryId',
+  requireAuth,
+  requireStaff,
+  mediaUpload.single('image'),
+  processProductMediaMiddleware,
+  updateCategory
+);
+
+router.delete('/:id', requireAuth, requireStaff, deleteCategory);
+router.delete('/delete-category/:categoryId', requireAuth, requireStaff, deleteCategory);
 
 export default router;

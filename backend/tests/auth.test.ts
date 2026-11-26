@@ -408,4 +408,59 @@ describe('Phase 02: Authentication, Role Security & Guest Session Engine', () =>
       expect(reloginRes.body.token).toBeDefined();
     });
   });
+
+  describe('6. Bilingual User Profile (English Mandatory & Optional Arabic Name)', () => {
+    it('registers a user with mandatory English name and optional Arabic name, and allows updating profile', async () => {
+      const regRes = await request(app).post('/api/auth/register').send({
+        name: 'Khalid Al-Saud',
+        nameAr: 'خالد آل سعود',
+        email: 'khalid.bilingual@karizma.sa',
+        password: 'SecurePass2026!',
+      });
+
+      expect(regRes.status).toBe(201);
+      expect(regRes.body.user.name).toBe('Khalid Al-Saud');
+      expect(regRes.body.user.nameAr).toBe('خالد آل سعود');
+
+      const token = regRes.body.token;
+
+      // Reject empty English name on profile update
+      const invalidUpdate = await request(app)
+        .put('/api/auth/profile')
+        .set('Authorization', `Bearer ${token}`)
+        .send({ name: '   ', nameAr: 'اسم عربي' });
+      expect(invalidUpdate.status).toBe(400);
+
+      // Update English name and clear/change Arabic name
+      const updateRes = await request(app)
+        .put('/api/auth/profile')
+        .set('Authorization', `Bearer ${token}`)
+        .send({ name: 'Khalid Faisal', nameAr: 'خالد فيصل' });
+      expect(updateRes.status).toBe(200);
+      expect(updateRes.body.user.name).toBe('Khalid Faisal');
+      expect(updateRes.body.user.nameAr).toBe('خالد فيصل');
+
+      // Verify /me returns updated bilingual profile
+      const meRes = await request(app)
+        .get('/api/auth/me')
+        .set('Authorization', `Bearer ${token}`);
+      expect(meRes.status).toBe(200);
+      expect(meRes.body.user.name).toBe('Khalid Faisal');
+      expect(meRes.body.user.nameAr).toBe('خالد فيصل');
+    });
+
+    it('registers customer cleanly without requiring a name and supports international dial codes', async () => {
+      const regRes = await request(app).post('/api/auth/register').send({
+        email: 'minimal.buyer@karizma.sa',
+        password: 'SecurePass2026!',
+        phone: '+971501234567',
+      });
+
+      expect(regRes.status).toBe(201);
+      expect(regRes.body.user.email).toBe('minimal.buyer@karizma.sa');
+      expect(regRes.body.user.name).toBe('minimal.buyer');
+      expect(regRes.body.user.phone).toBe('+971501234567');
+      expect(regRes.body.user.role).toBe('customer');
+    });
+  });
 });

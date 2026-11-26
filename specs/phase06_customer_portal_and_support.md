@@ -9,8 +9,8 @@
 
 The goal of Phase 06 is to build the comprehensive post-purchase self-service portal, customer account dashboard, return & warranty workflows, and corporate support centers across Karizma Middle East, adhering to **The Abyat Model** (grounded terminology, accessible self-service, 100% compliant with Saudi MOC and PDPL regulations):
 1. **Customer Account Profile & Saved Address Book**: Rebuild into Stitch `account_page` (`8fe3441b...`) and mobile view (`cf5988f3...`). Manages personal profile, password security, and a multi-address book with a primary/default delivery address flag using the Smart Hybrid KSA Address Modal (`AddressModal.vue`, Stitch `6e07bc0e...`).
-2. **Customer Orders Hub (`OrdersView.vue`)**: Replaces the legacy student `PurchasesView.vue` with Stitch `orders_page` (`9dadb15f...`), featuring status filter tabs (`All`, `Confirmed`, `Processing`, `Shipped`, `Delivered`), order cards with luminaire thumbnails, SAR totals with 15% VAT, and empty orders state (`d5d8c573...`).
-3. **Self-Service 14-Day Return & 5-Year Warranty Intake (`ReturnWarrantyView.vue`)**: Rebuild into Stitch `acdbc0d1...` allowing customers to select items from delivered orders, choose return reasons (Defective, Damaged in Transit, Changed Mind), upload photo evidence, and submit requests conforming to Saudi Ministry of Commerce (MOC) 14-day regulations and Karizma's 5-year luminaire warranty.
+2. **Customer Orders Hub (`OrdersView.vue`)**: Replaces the legacy student `PurchasesView.vue` with Stitch `orders_page` (`9dadb15f...`), featuring status filter tabs (`All`, `Confirmed`, `Processing`, `Shipped`, `Delivered`), order cards with product thumbnails, VAT-inclusive SAR totals displaying each order's frozen `pricing.taxRatePercent` / `vatAmount` snapshot (never recalculated if global VAT later changes), and empty orders state (`d5d8c573...`).
+3. **Self-Service 14-Day Return & 5-Year Warranty Intake (`ReturnWarrantyView.vue`)**: Rebuild into Stitch `acdbc0d1...` allowing customers to select items from delivered orders, choose return reasons (Defective, Damaged in Transit, Changed Mind), upload photo evidence, and submit requests conforming to Saudi Ministry of Commerce (MOC) 14-day regulations and Karizma's 5-year warranty. Refunds/credit notes calculate strictly from each persisted order's original `items[]` / `pricing` tax snapshot.
 4. **Contact & Jeddah Store Branch (`ContactView.vue`)**: Rebuild into Stitch `contact_us_page` (`cf9ee43d...`) featuring Jeddah Store location (Prince Sultan Rd, Al Rawdah), opening hours with prayer time notices, direct phone and WhatsApp hotlines, Google Maps integration, and customer inquiry form with drag-and-drop attachment upload (up to 25MB via Multer).
 5. **Interactive FAQ & Technical Help Center (`FaqView.vue`)**: Rebuild into Stitch `faq_page` (`80f1bc5e...`) with real-time typeahead search (`c2f8905b...`) that automatically expands matching question accordions (e.g. typing "cutout" or "ضمان" expands the exact answer), with a direct WhatsApp customer care button fallback.
 6. **Universal Saudi Legal Center (`LegalPolicyView.vue`)**: Rebuild into Stitch `02fcb5b3...` at `/policies/:policySlug` with sidebar navigation covering: 1) MOC 14-Day Return Policy, 2) PDPL Privacy Policy, 3) Terms of Service, 4) 5-Year Warranty & SASO Standards.
@@ -21,7 +21,7 @@ The goal of Phase 06 is to build the comprehensive post-purchase self-service po
 ## 1.1 Target User Stories & Ground-Truth Acceptance Scenarios
 
 ### User Story 1: Customer / Order History Inspection & Direct Re-Order
-> **As an** everyday retail customer or contractor,  
+> **As an** everyday retail customer,  
 > **I want** to review all my previous orders in a clean dashboard with live fulfillment status,  
 > **So that** I can track active shipments and download official ZATCA tax invoices.
 
@@ -35,7 +35,7 @@ The goal of Phase 06 is to build the comprehensive post-purchase self-service po
   * **Then** the official ZATCA compliant invoice PDF is downloaded immediately with the 15-digit VAT number and QR code.
 
 ### User Story 2: Customer / 14-Day MOC Return & Warranty Claim
-> **As a** homeowner who received a luminaire that arrived damaged or doesn't fit my ceiling cutout,  
+> **As a** homeowner who received a lighting product that arrived damaged or doesn't fit my ceiling cutout,  
 > **I want** to submit a return request within 14 days directly from my order,  
 > **So that** customer support can review my claim and arrange a courier pickup.
 
@@ -182,7 +182,7 @@ npm test --prefix backend
    * Click *"Shipped"* $\rightarrow$ confirms only in-transit orders appear with live tracking link.
 3. **14-Day Return Intake**:
    * Open delivered order detail $\rightarrow$ click *"Request Return"*.
-   * Select 1 fixture, choose reason *"Cutout Mismatch"*, submit $\rightarrow$ confirms success notice `#RET-8912`.
+   * Select 1 product, choose reason *"Cutout Mismatch"*, submit $\rightarrow$ confirms success notice `#RET-8912`.
 4. **Interactive FAQ Search**:
    * Open `http://localhost:5173/faq`, type `"cutout"` $\rightarrow$ confirms matching question expands automatically with 75mm specifications.
 5. **Contact Page & 404 Recovery**:

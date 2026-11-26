@@ -1,3 +1,10 @@
+<!--
+  @component SiteFooter
+  @description Grounded retail storefront footer matching Stitch prototype (cf9ee43d3db5412d918d1f94b7c5d48b).
+  Features concise brand bio, location address, SVG social icons (Instagram, WhatsApp, Facebook),
+  Contact Us, More About Us, Corporate & Legal policies, and regulatory compliance strip.
+-->
+
 <script setup lang="ts">
 import { ref } from 'vue'
 import { RouterLink } from 'vue-router'
@@ -7,13 +14,12 @@ const localeStore = useLocaleStore()
 
 // Reactive state for mobile accordion sections
 const openSections = ref({
-  brand: false,
-  departments: true,
-  customerCare: false,
-  compliance: false,
+  contact: true,
+  about: false,
+  legal: false,
 })
 
-const toggleSection = (key) => {
+const toggleSection = (key: 'contact' | 'about' | 'legal') => {
   openSections.value[key] = !openSections.value[key]
 }
 </script>
@@ -23,7 +29,7 @@ const toggleSection = (key) => {
     <div class="footer-container">
       <!-- ================= DESKTOP 4-COLUMN GRID (> 768px) ================= -->
       <div class="footer-desktop-grid">
-        <!-- Col 1: Brand Narrative, SPL Address & Payment Methods -->
+        <!-- Col 1: Brand Bio & Social Channels -->
         <div class="footer-col brand-col">
           <RouterLink
             :to="{ name: 'home' }"
@@ -34,203 +40,225 @@ const toggleSection = (key) => {
               src="@/assets/images/karizma_logo.svg"
               alt="Karizma Middle East"
               class="footer-logo"
-              width="2182"
-              height="802"
             />
           </RouterLink>
-          <p class="brand-text">
-            {{ localeStore.dict.footer.brandTagline }}
+
+          <p class="brand-bio-text">
+            {{ localeStore.dict.footer.brandBio }}
           </p>
 
-          <div class="legal-meta">
-            <div class="meta-row">
-              <svg
-                class="meta-svg"
-                viewBox="0 0 24 24"
-                width="16"
-                height="16"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="2"
-                stroke-linecap="square"
-                aria-hidden="true"
-              >
-                <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z" />
-                <circle cx="12" cy="10" r="3" />
-              </svg>
-              <span>{{ localeStore.dict.footer.splAddress }}</span>
-            </div>
-            <div class="meta-row">
-              <svg
-                class="meta-svg"
-                viewBox="0 0 24 24"
-                width="16"
-                height="16"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="2"
-                stroke-linecap="square"
-                aria-hidden="true"
-              >
-                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
-                <polyline points="14 2 14 8 20 8" />
-                <line x1="16" y1="13" x2="8" y2="13" />
-                <line x1="16" y1="17" x2="8" y2="17" />
-              </svg>
-              <span>{{ localeStore.dict.footer.vatNumber }}</span>
-            </div>
-            <div class="meta-row">
-              <svg
-                class="meta-svg"
-                viewBox="0 0 24 24"
-                width="16"
-                height="16"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="2"
-                stroke-linecap="square"
-                aria-hidden="true"
-              >
-                <rect x="4" y="2" width="16" height="20" />
-                <line x1="9" y1="22" x2="9" y2="22.01" />
-                <line x1="8" y1="6" x2="10" y2="6" />
-                <line x1="14" y1="6" x2="16" y2="6" />
-                <line x1="8" y1="10" x2="10" y2="10" />
-                <line x1="14" y1="10" x2="16" y2="10" />
-                <line x1="8" y1="14" x2="10" y2="14" />
-                <line x1="14" y1="14" x2="16" y2="14" />
-              </svg>
-              <span>{{ localeStore.dict.footer.crNumber }}</span>
-            </div>
+          <div class="physical-address">
+            <svg
+              class="address-pin-svg"
+              viewBox="0 0 24 24"
+              width="15"
+              height="15"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="square"
+              aria-hidden="true"
+            >
+              <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z" />
+              <circle cx="12" cy="10" r="3" />
+            </svg>
+            <span>{{ localeStore.dict.footer.address }}</span>
           </div>
 
-          <div
-            class="payment-methods"
-            role="region"
-            :aria-label="localeStore.dict.footer.paymentMethodsAria"
-          >
-            <span class="payment-pill">{{ localeStore.dict.footer.mada }}</span>
-            <span class="payment-pill">{{ localeStore.dict.footer.applePay }}</span>
-            <span class="payment-pill">{{ localeStore.dict.footer.visa }}</span>
-            <span class="payment-pill">{{ localeStore.dict.footer.mastercard }}</span>
+          <!-- Social Channels (Circular SVG Buttons) -->
+          <div class="social-links-row" aria-label="Social Channels">
+            <!-- Instagram -->
+            <a
+              href="https://instagram.com"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="social-circle-btn"
+              aria-label="Instagram"
+            >
+              <svg
+                class="social-svg"
+                fill="none"
+                stroke="currentColor"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                stroke-width="1.75"
+                viewBox="0 0 24 24"
+                width="16"
+                height="16"
+              >
+                <rect height="20" rx="5" ry="5" width="20" x="2" y="2" />
+                <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z" />
+                <line x1="17.5" x2="17.51" y1="6.5" y2="6.5" />
+              </svg>
+            </a>
+
+            <!-- WhatsApp -->
+            <a
+              href="https://wa.me/966500000000"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="social-circle-btn"
+              aria-label="WhatsApp"
+            >
+              <svg
+                class="social-svg"
+                fill="none"
+                stroke="currentColor"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                stroke-width="1.75"
+                viewBox="0 0 24 24"
+                width="16"
+                height="16"
+              >
+                <path
+                  d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"
+                />
+              </svg>
+            </a>
+
+            <!-- Facebook -->
+            <a
+              href="https://facebook.com"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="social-circle-btn"
+              aria-label="Facebook"
+            >
+              <svg
+                class="social-svg"
+                fill="none"
+                stroke="currentColor"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                stroke-width="1.75"
+                viewBox="0 0 24 24"
+                width="16"
+                height="16"
+              >
+                <path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z" />
+              </svg>
+            </a>
           </div>
         </div>
 
-        <!-- Col 2: Lighting Departments -->
+        <!-- Col 2: Contact Us -->
         <div class="footer-col">
-          <h2 class="col-heading">{{ localeStore.dict.footer.departmentsTitle }}</h2>
+          <h4 class="col-heading">{{ localeStore.dict.footer.contactTitle }}</h4>
           <ul class="footer-links">
             <li>
-              <RouterLink :to="{ name: 'categories' }">
-                {{ localeStore.dict.footer.deptIndoor }}
-              </RouterLink>
+              <a :href="`tel:${localeStore.dict.footer.contactPhone}`" class="contact-link">
+                <svg
+                  class="contact-icon-svg"
+                  viewBox="0 0 24 24"
+                  width="15"
+                  height="15"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.75"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <path
+                    d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"
+                  />
+                </svg>
+                <span class="contact-text-ltr">{{ localeStore.dict.footer.contactPhone }}</span>
+              </a>
             </li>
             <li>
-              <RouterLink :to="{ name: 'categories' }">
-                {{ localeStore.dict.footer.deptMagnetic }}
-              </RouterLink>
+              <a :href="`mailto:${localeStore.dict.footer.contactEmail}`" class="contact-link">
+                <svg
+                  class="contact-icon-svg"
+                  viewBox="0 0 24 24"
+                  width="15"
+                  height="15"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.75"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <rect width="20" height="16" x="2" y="4" />
+                  <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7" />
+                </svg>
+                <span class="contact-text-ltr">{{ localeStore.dict.footer.contactEmail }}</span>
+              </a>
             </li>
-            <li>
-              <RouterLink :to="{ name: 'categories' }">
-                {{ localeStore.dict.footer.deptOutdoor }}
-              </RouterLink>
-            </li>
-            <li>
-              <RouterLink :to="{ name: 'categories' }">
-                {{ localeStore.dict.footer.deptProfiles }}
-              </RouterLink>
+            <li class="contact-hours-note">
+              <span class="hours-days">{{ localeStore.dict.footer.contactDays }}</span>
+              <span class="hours-time">{{ localeStore.dict.footer.contactTime }}</span>
             </li>
           </ul>
         </div>
 
-        <!-- Col 3: Customer Care & Support -->
+        <!-- Col 3: More About Us -->
         <div class="footer-col">
-          <h2 class="col-heading">{{ localeStore.dict.footer.customerCareTitle }}</h2>
+          <h4 class="col-heading">{{ localeStore.dict.footer.moreAboutTitle }}</h4>
           <ul class="footer-links">
             <li>
-              <RouterLink :to="{ name: 'brands' }">
-                {{ localeStore.dict.footer.careStores }}
-              </RouterLink>
-            </li>
-            <li>
-              <RouterLink :to="{ name: 'purchases' }">
-                {{ localeStore.dict.footer.careOrderTracking }}
-              </RouterLink>
-            </li>
-            <li>
-              <a href="#warranty" class="static-link">
-                {{ localeStore.dict.footer.careWarranty }}
+              <a href="#about" class="static-link">
+                {{ localeStore.dict.footer.aboutKarizma }}
               </a>
+            </li>
+            <li>
+              <a href="#careers" class="static-link">
+                {{ localeStore.dict.footer.careers }}
+              </a>
+            </li>
+            <li>
+              <a href="#contact" class="static-link">
+                {{ localeStore.dict.footer.contactUs }}
+              </a>
+            </li>
+            <li>
+              <RouterLink to="/categories" class="static-link">
+                {{ localeStore.dict.footer.ourStores }}
+              </RouterLink>
             </li>
             <li>
               <a href="#faq" class="static-link">
-                {{ localeStore.dict.footer.careFaq }}
-              </a>
-            </li>
-            <li>
-              <a
-                href="https://wa.me/966500000000"
-                target="_blank"
-                rel="noopener noreferrer"
-                class="static-link"
-              >
-                {{ localeStore.dict.footer.careContact }}
+                {{ localeStore.dict.footer.faq }}
               </a>
             </li>
           </ul>
         </div>
 
-        <!-- Col 4: Compliance & Consumer Rights -->
+        <!-- Col 4: Corporate & Legal -->
         <div class="footer-col">
-          <h2 class="col-heading">{{ localeStore.dict.footer.complianceTitle }}</h2>
+          <h4 class="col-heading">{{ localeStore.dict.footer.corporateLegalTitle }}</h4>
           <ul class="footer-links">
-            <li class="compliance-item">
-              <svg
-                class="check-svg"
-                viewBox="0 0 24 24"
-                width="16"
-                height="16"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="2.5"
-                stroke-linecap="square"
-                aria-hidden="true"
-              >
-                <polyline points="20 6 9 17 4 12" />
-              </svg>
-              <span>{{ localeStore.dict.footer.complianceMoc }}</span>
+            <li>
+              <a href="#refund" class="static-link">
+                {{ localeStore.dict.footer.refundPolicy }}
+              </a>
             </li>
-            <li class="compliance-item">
-              <svg
-                class="check-svg"
-                viewBox="0 0 24 24"
-                width="16"
-                height="16"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="2.5"
-                stroke-linecap="square"
-                aria-hidden="true"
-              >
-                <polyline points="20 6 9 17 4 12" />
-              </svg>
-              <span>{{ localeStore.dict.footer.complianceReturns }}</span>
+            <li>
+              <a href="#privacy" class="static-link">
+                {{ localeStore.dict.footer.privacyPolicy }}
+              </a>
             </li>
-            <li class="compliance-item">
-              <svg
-                class="check-svg"
-                viewBox="0 0 24 24"
-                width="16"
-                height="16"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="2.5"
-                stroke-linecap="square"
-                aria-hidden="true"
-              >
-                <polyline points="20 6 9 17 4 12" />
-              </svg>
-              <span>{{ localeStore.dict.footer.complianceCr }}</span>
+            <li>
+              <a href="#terms" class="static-link">
+                {{ localeStore.dict.footer.termsOfService }}
+              </a>
+            </li>
+            <li>
+              <a href="#shipping" class="static-link">
+                {{ localeStore.dict.footer.shippingTerms }}
+              </a>
+            </li>
+            <li>
+              <a href="#vat-cert" class="static-link">
+                {{ localeStore.dict.footer.vatCertificate }}
+              </a>
+            </li>
+            <li>
+              <a href="#cr-cert" class="static-link">
+                {{ localeStore.dict.footer.crCertificate }}
+              </a>
             </li>
           </ul>
         </div>
@@ -238,113 +266,118 @@ const toggleSection = (key) => {
 
       <!-- ================= MOBILE ACCORDION FOOTER (<= 768px) ================= -->
       <div class="footer-mobile-accordion">
-        <!-- 1. Brand Identity Header -->
-        <div class="mobile-accordion-section">
-          <button
-            type="button"
-            class="mobile-accordion-trigger"
-            :aria-expanded="openSections.brand"
-            @click="toggleSection('brand')"
-          >
-            <span class="accordion-title">{{
-              localeStore.currentLocale === 'ar' ? 'عن كاريزما والمقر' : 'About Karizma & Location'
-            }}</span>
+        <!-- Brand Identity Block -->
+        <div class="mobile-brand-block">
+          <RouterLink :to="{ name: 'home' }">
+            <img
+              src="@/assets/images/karizma_logo.svg"
+              alt="Karizma Middle East"
+              class="footer-logo"
+            />
+          </RouterLink>
+          <p class="brand-bio-text">
+            {{ localeStore.dict.footer.brandBio }}
+          </p>
+          <div class="physical-address">
             <svg
-              class="accordion-icon-svg"
-              :class="{ 'is-expanded': openSections.brand }"
+              class="address-pin-svg"
               viewBox="0 0 24 24"
-              width="18"
-              height="18"
+              width="15"
+              height="15"
               fill="none"
               stroke="currentColor"
               stroke-width="2"
               stroke-linecap="square"
               aria-hidden="true"
             >
-              <line x1="12" y1="5" x2="12" y2="19" class="accordion-v-line" />
-              <line x1="5" y1="12" x2="19" y2="12" />
+              <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z" />
+              <circle cx="12" cy="10" r="3" />
             </svg>
-          </button>
-          <div v-show="openSections.brand" class="mobile-accordion-body">
-            <p class="brand-text">
-              {{ localeStore.dict.footer.brandTagline }}
-            </p>
-            <div class="legal-meta">
-              <div class="meta-row">
-                <svg
-                  class="meta-svg"
-                  viewBox="0 0 24 24"
-                  width="16"
-                  height="16"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width="2"
-                  stroke-linecap="square"
-                  aria-hidden="true"
-                >
-                  <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z" />
-                  <circle cx="12" cy="10" r="3" />
-                </svg>
-                <span>{{ localeStore.dict.footer.splAddress }}</span>
-              </div>
-              <div class="meta-row">
-                <svg
-                  class="meta-svg"
-                  viewBox="0 0 24 24"
-                  width="16"
-                  height="16"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width="2"
-                  stroke-linecap="square"
-                  aria-hidden="true"
-                >
-                  <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
-                  <polyline points="14 2 14 8 20 8" />
-                  <line x1="16" y1="13" x2="8" y2="13" />
-                  <line x1="16" y1="17" x2="8" y2="17" />
-                </svg>
-                <span>{{ localeStore.dict.footer.vatNumber }}</span>
-              </div>
-              <div class="meta-row">
-                <svg
-                  class="meta-svg"
-                  viewBox="0 0 24 24"
-                  width="16"
-                  height="16"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width="2"
-                  stroke-linecap="square"
-                  aria-hidden="true"
-                >
-                  <rect x="4" y="2" width="16" height="20" />
-                  <line x1="9" y1="22" x2="9" y2="22.01" />
-                  <line x1="8" y1="6" x2="10" y2="6" />
-                  <line x1="14" y1="6" x2="16" y2="6" />
-                  <line x1="8" y1="10" x2="10" y2="10" />
-                  <line x1="14" y1="10" x2="16" y2="10" />
-                  <line x1="8" y1="14" x2="10" y2="14" />
-                  <line x1="14" y1="14" x2="16" y2="14" />
-                </svg>
-                <span>{{ localeStore.dict.footer.crNumber }}</span>
-              </div>
-            </div>
+            <span>{{ localeStore.dict.footer.address }}</span>
+          </div>
+          <div class="social-links-row">
+            <a
+              href="https://instagram.com"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="social-circle-btn"
+              aria-label="Instagram"
+            >
+              <svg
+                class="social-svg"
+                fill="none"
+                stroke="currentColor"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                stroke-width="1.75"
+                viewBox="0 0 24 24"
+                width="16"
+                height="16"
+              >
+                <rect height="20" rx="5" ry="5" width="20" x="2" y="2" />
+                <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z" />
+                <line x1="17.5" x2="17.51" y1="6.5" y2="6.5" />
+              </svg>
+            </a>
+            <a
+              href="https://wa.me/966500000000"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="social-circle-btn"
+              aria-label="WhatsApp"
+            >
+              <svg
+                class="social-svg"
+                fill="none"
+                stroke="currentColor"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                stroke-width="1.75"
+                viewBox="0 0 24 24"
+                width="16"
+                height="16"
+              >
+                <path
+                  d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"
+                />
+              </svg>
+            </a>
+            <a
+              href="https://facebook.com"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="social-circle-btn"
+              aria-label="Facebook"
+            >
+              <svg
+                class="social-svg"
+                fill="none"
+                stroke="currentColor"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                stroke-width="1.75"
+                viewBox="0 0 24 24"
+                width="16"
+                height="16"
+              >
+                <path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z" />
+              </svg>
+            </a>
           </div>
         </div>
 
-        <!-- 2. Lighting Departments Accordion -->
+        <!-- 1. Contact Us Accordion -->
         <div class="mobile-accordion-section">
           <button
             type="button"
             class="mobile-accordion-trigger"
-            :aria-expanded="openSections.departments"
-            @click="toggleSection('departments')"
+            :aria-expanded="openSections.contact"
+            @click="toggleSection('contact')"
           >
-            <span class="accordion-title">{{ localeStore.dict.footer.departmentsTitle }}</span>
+            <span class="accordion-title">{{ localeStore.dict.footer.contactTitle }}</span>
             <svg
               class="accordion-icon-svg"
-              :class="{ 'is-expanded': openSections.departments }"
+              :class="{ 'is-expanded': openSections.contact }"
               viewBox="0 0 24 24"
               width="18"
               height="18"
@@ -358,44 +391,69 @@ const toggleSection = (key) => {
               <line x1="5" y1="12" x2="19" y2="12" />
             </svg>
           </button>
-          <div v-show="openSections.departments" class="mobile-accordion-body">
+          <div v-show="openSections.contact" class="mobile-accordion-body">
             <ul class="mobile-links-list">
               <li>
-                <RouterLink :to="{ name: 'categories' }">
-                  {{ localeStore.dict.footer.deptIndoor }}
-                </RouterLink>
+                <a :href="`tel:${localeStore.dict.footer.contactPhone}`" class="contact-link">
+                  <svg
+                    class="contact-icon-svg"
+                    viewBox="0 0 24 24"
+                    width="15"
+                    height="15"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.75"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                  >
+                    <path
+                      d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"
+                    />
+                  </svg>
+                  <span class="contact-text-ltr">{{ localeStore.dict.footer.contactPhone }}</span>
+                </a>
               </li>
               <li>
-                <RouterLink :to="{ name: 'categories' }">
-                  {{ localeStore.dict.footer.deptMagnetic }}
-                </RouterLink>
+                <a :href="`mailto:${localeStore.dict.footer.contactEmail}`" class="contact-link">
+                  <svg
+                    class="contact-icon-svg"
+                    viewBox="0 0 24 24"
+                    width="15"
+                    height="15"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.75"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                  >
+                    <rect width="20" height="16" x="2" y="4" />
+                    <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7" />
+                  </svg>
+                  <span class="contact-text-ltr">{{ localeStore.dict.footer.contactEmail }}</span>
+                </a>
               </li>
-              <li>
-                <RouterLink :to="{ name: 'categories' }">
-                  {{ localeStore.dict.footer.deptOutdoor }}
-                </RouterLink>
-              </li>
-              <li>
-                <RouterLink :to="{ name: 'categories' }">
-                  {{ localeStore.dict.footer.deptProfiles }}
-                </RouterLink>
+              <li class="contact-hours-note">
+                <span class="hours-days">{{ localeStore.dict.footer.contactDays }}</span>
+                <span class="hours-time">{{ localeStore.dict.footer.contactTime }}</span>
               </li>
             </ul>
           </div>
         </div>
 
-        <!-- 3. Customer Care & Support Accordion -->
+        <!-- 2. More About Us Accordion -->
         <div class="mobile-accordion-section">
           <button
             type="button"
             class="mobile-accordion-trigger"
-            :aria-expanded="openSections.customerCare"
-            @click="toggleSection('customerCare')"
+            :aria-expanded="openSections.about"
+            @click="toggleSection('about')"
           >
-            <span class="accordion-title">{{ localeStore.dict.footer.customerCareTitle }}</span>
+            <span class="accordion-title">{{ localeStore.dict.footer.moreAboutTitle }}</span>
             <svg
               class="accordion-icon-svg"
-              :class="{ 'is-expanded': openSections.customerCare }"
+              :class="{ 'is-expanded': openSections.about }"
               viewBox="0 0 24 24"
               width="18"
               height="18"
@@ -409,54 +467,49 @@ const toggleSection = (key) => {
               <line x1="5" y1="12" x2="19" y2="12" />
             </svg>
           </button>
-          <div v-show="openSections.customerCare" class="mobile-accordion-body">
+          <div v-show="openSections.about" class="mobile-accordion-body">
             <ul class="mobile-links-list">
               <li>
-                <RouterLink :to="{ name: 'brands' }">
-                  {{ localeStore.dict.footer.careStores }}
-                </RouterLink>
-              </li>
-              <li>
-                <RouterLink :to="{ name: 'purchases' }">
-                  {{ localeStore.dict.footer.careOrderTracking }}
-                </RouterLink>
-              </li>
-              <li>
-                <a href="#warranty" class="static-link">
-                  {{ localeStore.dict.footer.careWarranty }}
+                <a href="#about">
+                  {{ localeStore.dict.footer.aboutKarizma }}
                 </a>
               </li>
               <li>
-                <a href="#faq" class="static-link">
-                  {{ localeStore.dict.footer.careFaq }}
+                <a href="#careers">
+                  {{ localeStore.dict.footer.careers }}
                 </a>
               </li>
               <li>
-                <a
-                  href="https://wa.me/966500000000"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  class="static-link"
-                >
-                  {{ localeStore.dict.footer.careContact }}
+                <a href="#contact">
+                  {{ localeStore.dict.footer.contactUs }}
+                </a>
+              </li>
+              <li>
+                <RouterLink to="/categories">
+                  {{ localeStore.dict.footer.ourStores }}
+                </RouterLink>
+              </li>
+              <li>
+                <a href="#faq">
+                  {{ localeStore.dict.footer.faq }}
                 </a>
               </li>
             </ul>
           </div>
         </div>
 
-        <!-- 4. Compliance & Consumer Rights Accordion -->
+        <!-- 3. Corporate & Legal Accordion -->
         <div class="mobile-accordion-section">
           <button
             type="button"
             class="mobile-accordion-trigger"
-            :aria-expanded="openSections.compliance"
-            @click="toggleSection('compliance')"
+            :aria-expanded="openSections.legal"
+            @click="toggleSection('legal')"
           >
-            <span class="accordion-title">{{ localeStore.dict.footer.complianceTitle }}</span>
+            <span class="accordion-title">{{ localeStore.dict.footer.corporateLegalTitle }}</span>
             <svg
               class="accordion-icon-svg"
-              :class="{ 'is-expanded': openSections.compliance }"
+              :class="{ 'is-expanded': openSections.legal }"
               viewBox="0 0 24 24"
               width="18"
               height="18"
@@ -470,84 +523,76 @@ const toggleSection = (key) => {
               <line x1="5" y1="12" x2="19" y2="12" />
             </svg>
           </button>
-          <div v-show="openSections.compliance" class="mobile-accordion-body">
+          <div v-show="openSections.legal" class="mobile-accordion-body">
             <ul class="mobile-links-list">
-              <li class="compliance-item">
-                <svg
-                  class="check-svg"
-                  viewBox="0 0 24 24"
-                  width="16"
-                  height="16"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width="2.5"
-                  stroke-linecap="square"
-                  aria-hidden="true"
-                >
-                  <polyline points="20 6 9 17 4 12" />
-                </svg>
-                <span>{{ localeStore.dict.footer.complianceMoc }}</span>
+              <li>
+                <a href="#refund">
+                  {{ localeStore.dict.footer.refundPolicy }}
+                </a>
               </li>
-              <li class="compliance-item">
-                <svg
-                  class="check-svg"
-                  viewBox="0 0 24 24"
-                  width="16"
-                  height="16"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width="2.5"
-                  stroke-linecap="square"
-                  aria-hidden="true"
-                >
-                  <polyline points="20 6 9 17 4 12" />
-                </svg>
-                <span>{{ localeStore.dict.footer.complianceReturns }}</span>
+              <li>
+                <a href="#privacy">
+                  {{ localeStore.dict.footer.privacyPolicy }}
+                </a>
               </li>
-              <li class="compliance-item">
-                <svg
-                  class="check-svg"
-                  viewBox="0 0 24 24"
-                  width="16"
-                  height="16"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width="2.5"
-                  stroke-linecap="square"
-                  aria-hidden="true"
-                >
-                  <polyline points="20 6 9 17 4 12" />
-                </svg>
-                <span>{{ localeStore.dict.footer.complianceCr }}</span>
+              <li>
+                <a href="#terms">
+                  {{ localeStore.dict.footer.termsOfService }}
+                </a>
+              </li>
+              <li>
+                <a href="#shipping">
+                  {{ localeStore.dict.footer.shippingTerms }}
+                </a>
+              </li>
+              <li>
+                <a href="#vat-cert">
+                  {{ localeStore.dict.footer.vatCertificate }}
+                </a>
+              </li>
+              <li>
+                <a href="#cr-cert">
+                  {{ localeStore.dict.footer.crCertificate }}
+                </a>
               </li>
             </ul>
           </div>
-        </div>
-
-        <!-- Mobile Payment Badges -->
-        <div
-          class="mobile-payment-bar"
-          role="region"
-          :aria-label="localeStore.dict.footer.paymentMethodsAria"
-        >
-          <span class="payment-pill">{{ localeStore.dict.footer.mada }}</span>
-          <span class="payment-pill">{{ localeStore.dict.footer.applePay }}</span>
-          <span class="payment-pill">{{ localeStore.dict.footer.visa }}</span>
-          <span class="payment-pill">{{ localeStore.dict.footer.mastercard }}</span>
         </div>
       </div>
 
-      <!-- Bottom Copyright & Compliance Strip -->
+      <!-- Payment Gateways Strip -->
+      <div class="payment-badges-row">
+        <span class="payment-pill mada">مدى mada</span>
+        <span class="payment-pill visa">VISA</span>
+        <span class="payment-pill mastercard">Mastercard</span>
+        <span class="payment-pill applepay">Apple Pay</span>
+        <span class="payment-pill paypal">PayPal</span>
+        <span class="payment-pill tabby">tabby</span>
+        <span class="payment-pill tamara">tamara</span>
+      </div>
+
+      <!-- Bottom Copyright & Regulatory Strip -->
       <div class="footer-bottom">
-        <p class="copyright-text">
-          &copy; {{ new Date().getFullYear() }} {{ localeStore.dict.footer.allRightsReserved }}
-        </p>
+        <div class="bottom-inner">
+          <span class="copyright-text">
+            &copy; {{ new Date().getFullYear() }} {{ localeStore.dict.footer.allRightsReserved }}
+          </span>
+          <span class="reg-divider">•</span>
+          <span class="reg-meta-item">{{ localeStore.dict.footer.crNumber }}</span>
+        </div>
       </div>
     </div>
   </footer>
 </template>
 
 <style scoped>
+*,
+*::before,
+*::after {
+  border-radius: 0px !important;
+  box-sizing: border-box;
+}
+
 .footer-root {
   width: 100%;
   background-color: var(--kz-surface-white, #ffffff);
@@ -559,20 +604,24 @@ const toggleSection = (key) => {
 .footer-container {
   max-width: 1440px;
   margin: 0 auto;
-  padding: 3rem 1rem 1.5rem;
+  padding: 3.5rem 1.5rem 2rem 1.5rem;
 }
 
-/* ================= DESKTOP GRID ================= */
+/* Desktop Grid Layout */
 .footer-desktop-grid {
   display: grid;
-  grid-template-columns: 1.8fr 1.2fr 1.2fr 1.5fr;
-  gap: 2.5rem;
-  margin-bottom: 2.5rem;
+  grid-template-columns: 2fr 1fr 1fr 1fr;
+  gap: 3rem;
+  padding-bottom: 2.5rem;
 }
 
 .footer-col {
   display: flex;
   flex-direction: column;
+}
+
+.brand-col {
+  padding-inline-end: 1.5rem;
 }
 
 .footer-brand-link {
@@ -581,196 +630,298 @@ const toggleSection = (key) => {
 }
 
 .footer-logo {
-  height: 2.85rem;
+  height: 50px;
   width: auto;
-  aspect-ratio: 2182 / 802;
+  max-width: 100%;
   object-fit: contain;
-  display: block;
 }
 
-.brand-text {
-  font-size: 0.85rem;
-  line-height: 1.5;
-  color: var(--kz-text-secondary, #5c554e);
+.brand-bio-text {
+  font-size: 0.8125rem;
+  line-height: 1.6;
+  color: #5c554e;
+  max-width: 360px;
   margin-bottom: 1.25rem;
+  font-weight: 400;
 }
 
-.legal-meta {
+.physical-address {
   display: flex;
-  flex-direction: column;
+  align-items: center;
   gap: 0.5rem;
-  font-size: 0.75rem;
-  color: var(--kz-text-muted, #8c827a);
-  margin-bottom: 1.25rem;
+  font-size: 0.775rem;
+  color: #7f766a;
+  margin-bottom: 1.5rem;
 }
 
-.meta-row {
-  display: flex;
-  align-items: flex-start;
-  gap: 0.5rem;
-}
-
-.meta-svg {
-  color: var(--kz-gold, #c5a880);
+.address-pin-svg {
   flex-shrink: 0;
-  margin-top: 0.15rem;
+  color: var(--kz-gold, #c5a880);
+}
+
+/* Social Circular Icons */
+.social-links-row {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.social-circle-btn {
+  width: 36px;
+  height: 36px;
+  border: 1px solid #e5e0dc;
+  border-radius: 9999px !important;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #121110;
+  background-color: #ffffff;
+  transition: all 0.2s ease;
+  text-decoration: none;
+}
+
+.social-circle-btn:hover {
+  border-color: #121110;
+  color: var(--kz-gold, #c5a880);
+  transform: translateY(-1px);
+}
+
+.social-svg {
   display: block;
 }
 
-.payment-methods {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.4rem;
-}
-
-.payment-pill {
-  padding: 0.2rem 0.5rem;
-  font-size: 0.7rem;
-  font-weight: 700;
-  color: var(--kz-obsidian, #121110);
-  background-color: var(--kz-surface-stone, #f5f2ed);
-  border: 1px solid var(--kz-border, #e5e0dc);
-  border-radius: 0px !important;
-}
-
+/* Column Headings & Links */
 .col-heading {
-  font-size: 0.85rem;
+  font-size: 0.75rem;
   font-weight: 700;
   text-transform: uppercase;
-  letter-spacing: 0.08em;
-  color: var(--kz-obsidian, #121110);
-  margin-bottom: 1rem;
-  position: relative;
-  padding-bottom: 0.4rem;
-  border-bottom: 2px solid var(--kz-gold, #c5a880);
-  display: inline-block;
+  letter-spacing: 0.15em;
+  color: #121110;
+  margin-bottom: 1.25rem;
 }
 
 .footer-links {
   list-style: none;
+  padding: 0;
+  margin: 0;
   display: flex;
   flex-direction: column;
-  gap: 0.65rem;
-  font-size: 0.85rem;
+  gap: 0.75rem;
 }
 
-.footer-links a,
-.static-link {
-  color: var(--kz-text-secondary, #5c554e);
+.footer-links a {
+  font-size: 0.8125rem;
+  color: #5c554e;
   text-decoration: none;
-  transition: color 0.2s;
+  transition: color 0.15s ease;
 }
 
-.footer-links a:hover,
-.static-link:hover {
+.footer-links a:hover {
   color: var(--kz-gold, #c5a880);
 }
 
-.compliance-item {
-  display: flex;
-  align-items: flex-start;
+.contact-link {
+  font-weight: 500;
+  display: inline-flex;
+  align-items: center;
   gap: 0.5rem;
-  font-size: 0.8rem;
-  line-height: 1.4;
-  color: var(--kz-text-secondary, #5c554e);
+  color: #5c554e;
+  text-decoration: none;
+  transition: color 0.15s ease;
 }
 
-.check-svg {
+.contact-link:hover {
   color: var(--kz-gold, #c5a880);
-  flex-shrink: 0;
-  margin-top: 0.15rem;
-  display: block;
 }
 
-/* ================= MOBILE ACCORDIONS ================= */
+.contact-icon-svg {
+  flex-shrink: 0;
+  color: var(--kz-gold, #c5a880);
+}
+
+.contact-text-ltr {
+  direction: ltr;
+  unicode-bidi: isolate;
+}
+
+.contact-hours-note {
+  font-size: 0.75rem;
+  color: #8c827a;
+  line-height: 1.5;
+  margin-top: 0.35rem;
+}
+
+.hours-days {
+  display: block;
+  color: #5c554e;
+  margin-bottom: 0.15rem;
+}
+
+.hours-time {
+  display: block;
+  white-space: nowrap;
+}
+
+.static-link {
+  cursor: pointer;
+}
+
+/* Mobile Accordions */
 .footer-mobile-accordion {
   display: none;
-  flex-direction: column;
-  border-top: 1px solid var(--kz-border, #e5e0dc);
-  margin-bottom: 1.5rem;
 }
 
-.mobile-accordion-section {
-  border-bottom: 1px solid var(--kz-border, #e5e0dc);
-}
-
-.mobile-accordion-trigger {
-  width: 100%;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 1rem 0.5rem;
-  font-size: 0.9rem;
-  font-weight: 700;
-  color: var(--kz-obsidian, #121110);
-  background: transparent;
-  border: none;
-  cursor: pointer;
-  transition: all 0.2s;
-  border-radius: 0px !important;
-}
-
-.mobile-accordion-trigger:hover {
-  color: var(--kz-gold, #c5a880);
-}
-
-.accordion-title {
-  text-align: inherit;
-}
-
-.accordion-icon-svg {
-  color: var(--kz-gold, #c5a880);
-  flex-shrink: 0;
-  transition: transform 0.2s ease;
-}
-
-.accordion-icon-svg.is-expanded .accordion-v-line {
-  display: none;
-}
-
-.mobile-accordion-body {
-  padding: 0 0.5rem 1rem;
-}
-
-.mobile-links-list {
-  list-style: none;
-  display: flex;
-  flex-direction: column;
-  gap: 0.65rem;
-  font-size: 0.85rem;
-}
-
-.mobile-links-list a {
-  color: var(--kz-text-secondary, #5c554e);
-  text-decoration: none;
-}
-
-.mobile-payment-bar {
-  display: flex;
-  justify-content: center;
-  gap: 0.4rem;
-  padding: 1.25rem 0 0.5rem;
-}
-
-/* ================= BOTTOM STRIP ================= */
-.footer-bottom {
-  padding-top: 1.5rem;
-  border-top: 1px solid var(--kz-border-hairline, rgba(18, 17, 16, 0.08));
-  text-align: center;
-  font-size: 0.75rem;
-  color: var(--kz-text-muted, #8c827a);
-}
-
-/* ================= RESPONSIVE TOGGLE ================= */
 @media (max-width: 768px) {
-  .footer-container {
-    padding: 1.5rem 0.75rem 1.25rem;
-  }
   .footer-desktop-grid {
     display: none;
   }
+
   .footer-mobile-accordion {
     display: flex;
+    flex-direction: column;
+    gap: 1.5rem;
+    padding-bottom: 2rem;
   }
+
+  .mobile-brand-block {
+    display: flex;
+    flex-direction: column;
+    padding-bottom: 1rem;
+    border-bottom: 1px solid #f0edec;
+  }
+
+  .mobile-accordion-section {
+    border-bottom: 1px solid #f0edec;
+  }
+
+  .mobile-accordion-trigger {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0.85rem 0;
+    font-size: 0.85rem;
+    font-weight: 700;
+    color: #121110;
+    text-align: inherit;
+    cursor: pointer;
+  }
+
+  .accordion-icon-svg {
+    transition: transform 0.2s ease;
+  }
+
+  .accordion-icon-svg.is-expanded .accordion-v-line {
+    display: none;
+  }
+
+  .mobile-accordion-body {
+    padding-bottom: 1rem;
+  }
+
+  .mobile-links-list {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+  }
+
+  .mobile-links-list a {
+    font-size: 0.825rem;
+    color: #5c554e;
+    text-decoration: none;
+  }
+}
+
+/* Payment Badges Strip */
+.payment-badges-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  padding: 1.25rem 0;
+  border-top: 1px solid rgba(18, 17, 16, 0.08);
+}
+
+@media (max-width: 768px) {
+  .payment-badges-row {
+    justify-content: center;
+  }
+}
+
+.payment-pill {
+  height: 28px;
+  padding: 0 10px;
+  background-color: #ffffff;
+  border: 1px solid #e5e0dc;
+  font-size: 0.6875rem;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: #121110;
+  letter-spacing: 0.02em;
+  user-select: none;
+}
+
+.payment-pill.mada {
+  color: #00754a;
+}
+
+.payment-pill.visa {
+  color: #1a1f71;
+  font-family: sans-serif;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+}
+
+.payment-pill.mastercard {
+  color: #eb001b;
+}
+
+.payment-pill.applepay {
+  color: #000000;
+}
+
+.payment-pill.paypal {
+  color: #003087;
+}
+
+.payment-pill.tabby {
+  color: #3ef2a5;
+  background-color: #121110;
+}
+
+.payment-pill.tamara {
+  color: #ff5a36;
+}
+
+/* Bottom Strip */
+.footer-bottom {
+  padding-top: 1.25rem;
+  border-top: 1px solid rgba(18, 17, 16, 0.05);
+}
+
+.bottom-inner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  font-size: 0.75rem;
+  color: #7f766a;
+  text-align: center;
+}
+
+.reg-divider {
+  color: #d1c5b8;
+}
+
+.reg-meta-item {
+  font-family: var(--kz-font-mono, monospace);
+  font-size: 0.725rem;
 }
 </style>

@@ -1,20 +1,66 @@
-import express from 'express'
+/**
+ * @file productRoutes.js
+ * @description Express routes for lighting catalog discovery, live typeahead search,
+ * and staff product specification / inventory matrix management.
+ */
 
-import {imageUpload} from "../middlewares/handleImageUpload.js";
-import { createProduct, deleteProduct, readProduct, readProducts, updateProduct, readFilteredProductsByCategory, readFilteredProductsByBrand } from '../controllers/productController.js'
+import express from 'express';
+import { mediaUpload, processProductMediaMiddleware } from '../middlewares/handleImageUpload.js';
+import {
+  readProducts,
+  searchProducts,
+  readProduct,
+  createProduct,
+  updateProduct,
+  quickUpdateProduct,
+  deleteProduct
+} from '../controllers/productController.js';
+import { optionalAuth, requireAuth, requireStaff } from '../src/middlewares/authMiddleware.ts';
 
 const router = express.Router();
 
-// Create and Update endpoints using Multer middleware to handle image uploads before moving to controllers
-router.post('/create-product', imageUpload.single('image'), createProduct)
-router.put('/update-product/:productId', imageUpload.single('image'), updateProduct)
+const uploadFields = mediaUpload.fields([
+  { name: 'image', maxCount: 1 },
+  { name: 'hoverImage', maxCount: 1 },
+  { name: 'galleryFiles', maxCount: 30 },
+  { name: 'pdf', maxCount: 1 },
+  { name: 'specSheet', maxCount: 1 }
+]);
 
-router.delete('/delete-product/:productId', deleteProduct)
-router.get('/read-products', readProducts)
-router.get('/:productId', readProduct)
+// Public catalog routes (optionalAuth exposes draft/archived statuses for staff requests)
+router.get('/search', searchProducts);
+router.get('/', optionalAuth, readProducts);
+router.get('/read-products', optionalAuth, readProducts); // Legacy route
+router.get('/:idOrSlug', optionalAuth, readProduct);
 
-// Getting products based on a specific category or brand
-router.get('/categories/:productId', readFilteredProductsByCategory)
-router.get('/brands/:productId', readFilteredProductsByBrand)
+// Category & Brand legacy filters redirecting to readProducts query
+router.get('/categories/:categoryId', (req, res, next) => {
+  req.query.category = req.params.categoryId;
+  return readProducts(req, res, next);
+});
+router.get('/brands/:brandId', (req, res, next) => {
+  req.query.brand = req.params.brandId;
+  return readProducts(req, res, next);
+});
+
+// Staff/Admin CRUD routes
+router.post('/', requireAuth, requireStaff, uploadFields, processProductMediaMiddleware, createProduct);
+router.post('/create-product', requireAuth, requireStaff, uploadFields, processProductMediaMiddleware, createProduct);
+
+router.put('/:id', requireAuth, requireStaff, uploadFields, processProductMediaMiddleware, updateProduct);
+router.put(
+  '/update-product/:productId',
+  requireAuth,
+  requireStaff,
+  uploadFields,
+  processProductMediaMiddleware,
+  updateProduct
+);
+
+// Quick price/inventory update route for Admin Products table
+router.patch('/:id/quick-edit', requireAuth, requireStaff, quickUpdateProduct);
+
+router.delete('/:id', requireAuth, requireStaff, deleteProduct);
+router.delete('/delete-product/:productId', requireAuth, requireStaff, deleteProduct);
 
 export default router;

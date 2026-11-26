@@ -75,6 +75,22 @@ export function requireAuth(req: Request, res: Response, next: NextFunction): vo
 }
 
 /**
+ * Middleware: optionalAuth
+ * Populates req.user when a valid JWT token is present without rejecting unauthenticated callers.
+ */
+export function optionalAuth(req: Request, _res: Response, next: NextFunction): void {
+  const token = extractToken(req);
+  if (token) {
+    try {
+      req.user = verifyJwtToken(token);
+    } catch (_error) {
+      // Ignore invalid or expired optional tokens cleanly
+    }
+  }
+  next();
+}
+
+/**
  * Middleware: requireStaff
  * Requires authenticated user with 'employee', 'manager', or 'admin' role.
  */

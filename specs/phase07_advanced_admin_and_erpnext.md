@@ -8,8 +8,8 @@
 ## 1. Goal & Technical Scope
 
 The goal of Phase 07 is to deliver the executive command center, commercial promotional capabilities, staff access controls, and enterprise integration contracts for Karizma Middle East, adhering to **The Abyat Model** (grounded roles, zero pretentious corporate titles, strict 90° edges, and future-proof ERPNext decoupling):
-1. **Master Admin Dashboard (`AdminDashboardView.vue`)**: Rebuild the blank `AdminView.vue` into Stitch `6fdc0c2a...` featuring gross SAR sales, order count, Average Order Value (AOV), fulfillment action counters (Orders to Pack, Open Returns, New Inquiries), low-stock warnings ($\le 5$ units), and time-range filters (Today, 7D, 30D, All).
-2. **Promotions & Coupon Engine (`AdminPromotionsView.vue`)**: Rebuild into Stitch `93c8040f...` allowing staff to create discount codes (Percentage or Fixed Amount in SAR) with minimum cart spend rules and expiration dates. Evaluates discounts strictly according to ZATCA tax rules (subtracting discount before computing 15% VAT).
+1. **Master Admin Dashboard (`AdminDashboardView.vue`)**: Rebuild `AdminView.vue` into Stitch `6fdc0c2a...` featuring gross SAR sales (aggregated from immutable `Order` snapshots across any historical tax rates), order count, Average Order Value (AOV), fulfillment action counters (Orders to Pack, Open Returns, New Inquiries), low-stock warnings ($\le 5$ units across active warehouses), and time-range filters (Today, 7D, 30D, All).
+2. **Promotions & Coupon Engine (`AdminPromotionsView.vue`)**: Rebuild into Stitch `93c8040f...` allowing staff to create discount codes (Percentage or Fixed Amount in SAR) with minimum cart spend rules and expiration dates. Under Option B (VAT-inclusive pricing), coupon discounts reduce the payable product total first, and included ZATCA VAT is extracted from the discounted total using live `StorefrontSettings.taxSettings.taxRatePercent` (`vatAmount = discountedTotal * (rate / (100 + rate))`).
 3. **Grounded Staff Roles & Permissions (`AdminTeamView.vue`)**: Rebuild into Stitch `ee8293fd...` enforcing strict role boundaries per `GEMINI.md` 2.7 (`manager` with full settings/team access vs `employee` with operational orders/catalog/inquiry access; zero inflated corporate titles).
 4. **Future-Proof ERPNext Integration Contracts**:
    * Inbound Webhook Listener: `POST /api/webhooks/erpnext/inventory` with HMAC secret validation (`x-erpnext-signature`) updating warehouse inventory in real time.
@@ -26,27 +26,27 @@ The goal of Phase 07 is to deliver the executive command center, commercial prom
 
 ### User Story 1: Store Manager / Executive Dashboard & Inventory Alerts
 > **As a** store manager,  
-> **I want** to see today's sales, active orders, and low-stock fixtures upon logging into `/admin`,  
-> **So that** I immediately know which orders need packing and which fixtures require re-ordering from suppliers.
+> **I want** to see today's sales, active orders, and low-stock products upon logging into `/admin`,  
+> **So that** I immediately know which orders need packing and which products require re-ordering from suppliers.
 
 * **Scenario 1.1 (Dashboard Metrics & Low-Stock Alerts):**
   * **Given** a manager logs into `http://localhost:5173/admin`,
   * **When** the dashboard renders,
-  * **Then** metric cards display Gross Sales (SAR), Total Orders, and the Low-Stock Warning Table lists all luminaires with $\le 5$ units in Riyadh or Jeddah.
+  * **Then** metric cards display Gross Sales (SAR), Total Orders, and the Low-Stock Warning Table lists all products with $\le 5$ units across configured warehouses.
 
 ### User Story 2: Store Manager / Creating a ZATCA-Compliant Promotional Voucher
 > **As a** store manager,  
 > **I want** to create a promotional coupon code `WELCOME10` (10% off for orders above 500 SAR),  
-> **So that** customers receive a discount while 15% ZATCA VAT is computed accurately on the net amount.
+> **So that** customers receive a discount while ZATCA VAT is computed dynamically from the store's configured `taxRatePercent`.
 
 * **Scenario 2.1 (Coupon Creation in Admin):**
   * **Given** a manager navigates to `/admin/promotions`,
   * **When** they create code `WELCOME10` with type `percentage`, value `10`, min spend `500 SAR`,
   * **Then** the coupon is saved in MongoDB (`coupons` collection) and active immediately.
 * **Scenario 2.2 (Customer Applying Coupon in Cart):**
-  * **Given** a shopper has 1,000 SAR of fixtures in their cart and applies `WELCOME10`,
+  * **Given** a shopper has 1,150 SAR (VAT-inclusive) of products in their cart (with configured `taxRatePercent = 15`) and applies `WELCOME10`,
   * **When** the cart recalculates totals,
-  * **Then** the taxable subtotal is reduced by 100 SAR (net 900 SAR), 15% VAT is calculated on 900 SAR (`135.00 SAR`), and the final total is `1,035.00 SAR` (saving 115 SAR total).
+  * **Then** the payable product total decreases by 10% (net `1,035.00 SAR`), and extracted ZATCA VAT displays cleanly using current `taxRatePercent` (`1,035 * 15 / 115 = 135.00 SAR` included VAT).
 
 ### User Story 3: Enterprise Integration / Future-Proof ERPNext Stock Sync
 > **As a** system administrator or ERPNext webhook sender,  
@@ -54,9 +54,9 @@ The goal of Phase 07 is to deliver the executive command center, commercial prom
 > **So that** warehouse stock in the online store synchronizes automatically with the central ERP.
 
 * **Scenario 3.1 (Inbound ERPNext Stock Update Webhook):**
-  * **Given** an external ERP sends a signed `POST /api/webhooks/erpnext/inventory` with payload `{ sku: 'KZ-HYL-10W-WHT-30K', stockRiyadh: 50, stockJeddah: 25 }`,
+  * **Given** an external ERP sends a signed `POST /api/webhooks/erpnext/inventory` with payload `{ sku: 'KZ-HYL-10W-WHT-30K', warehouseStock: [{ code: 'jeddah1', quantity: 75 }] }`,
   * **When** the webhook verifies the HMAC signature,
-  * **Then** the luminaire variant's warehouse stock in MongoDB updates immediately with status 200 OK.
+  * **Then** the product variant's warehouse stock in MongoDB updates immediately with status 200 OK.
 
 ---
 
@@ -91,7 +91,7 @@ The goal of Phase 07 is to deliver the executive command center, commercial prom
 | :--- | :--- |
 | `frontend/src/views/admin/AdminView.vue` | Replaced by `AdminDashboardView.vue`. Legacy route `/admin` permanently points to `AdminDashboardView.vue`. |
 | `backend/index.js` | Mount `adminDashboardRoutes`, `couponRoutes`, `erpnextWebhookRoutes`, `teamRoutes`. |
-| `frontend/src/stores/cartStore.ts` | Wire `applyCoupon(code)` and `removeCoupon()` to calculate discount and 15% ZATCA VAT reactively. |
+| `frontend/src/stores/cartStore.ts` | Wire `applyCoupon(code)` and `removeCoupon()` to compute discounts and extract included VAT dynamically from live `taxRatePercent`. |
 | `frontend/src/router/index.js` | Register `/admin`, `/admin/promotions`, `/admin/users`, `/admin/inquiries`, `/admin/returns`, `/admin/settings`, `/admin/settings/team`, with `requireManager` guard on settings and team. |
 
 ### C. Files to Delete:
@@ -116,7 +116,7 @@ The goal of Phase 07 is to deliver the executive command center, commercial prom
 ### Step 2: Decoupled ERPNext Integration Service & Webhooks
 1. Create `backend/src/services/erpnext/ErpnextSyncService.ts`:
    * `verifySignature(payload, signature)`: Validates HMAC-SHA256 signature using `ERPNEXT_WEBHOOK_SECRET`.
-   * `handleInventorySync(items)`: Loops through SKU items, updates `stockRiyadh` and `stockJeddah` on matching luminaire variants in MongoDB.
+   * `handleInventorySync(items)`: Loops through SKU items and updates matching active `warehouseStock` entries on product variants in MongoDB.
    * `buildSalesOrderPayload(order)`: Serializes order into ERPNext Sales Order format.
    * `testConnection()`: Pings ERPNext endpoint; returns status without failing server.
 2. Create `backend/controllers/erpnextWebhookController.js` and mount `backend/routes/erpnextWebhookRoutes.js`.
@@ -178,11 +178,11 @@ npm test --prefix backend
 1. **Master Admin Dashboard**:
    * Open `http://localhost:5173/admin` as a manager.
    * Verify metric cards (Gross Sales in SAR, Total Orders) reflect completed test purchases.
-   * Confirm low-stock table lists fixtures with $\le 5$ units.
+   * Confirm low-stock table lists products with $\le 5$ units.
 2. **Promotions & ZATCA Coupon Math**:
    * In `/admin/promotions`, create coupon `SPECIAL10` (10% off, min spend 200 SAR).
-   * Open `/cart` with 1,000 SAR of fixtures, apply `SPECIAL10`.
-   * Confirm subtotal discounts to 900 SAR, and 15% VAT recalculates to 135.00 SAR (Total: 1,035.00 SAR).
+   * Open `/cart` with 1,150 SAR (VAT-inclusive) of products, apply `SPECIAL10`.
+   * Confirm payable total discounts by 10% to `1,035.00 SAR`, and included VAT updates dynamically using live `taxRatePercent`.
 3. **ERPNext Inbound Webhook**:
    * Send test POST request to `/api/webhooks/erpnext/inventory` with updated stock counts.
    * Confirm product variant inventory reflects the new stock without server reload.

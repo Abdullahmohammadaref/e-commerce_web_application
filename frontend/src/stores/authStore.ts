@@ -180,6 +180,56 @@ export const useAuthStore = defineStore('auth', () => {
   }
 
   /**
+   * Refreshes authenticated user profile from backend
+   */
+  async function fetchCurrentUser(): Promise<AuthUser | null> {
+    if (!token.value) return null
+    try {
+      const response = await fetch(`${API_BASE}/api/auth/me`, {
+        headers: {
+          Authorization: `Bearer ${token.value}`,
+        },
+      })
+      if (!response.ok) return null
+      const data = await response.json()
+      if (data.user) {
+        user.value = data.user
+        localStorage.setItem('user', JSON.stringify(data.user))
+        return data.user as AuthUser
+      }
+    } catch {
+      // Keep cached user if network unavailable
+    }
+    return user.value
+  }
+
+  /**
+   * Updates authenticated user bilingual display name
+   */
+  async function updateProfile(payload: { name: string; nameAr?: string }): Promise<AuthUser> {
+    if (!token.value) {
+      throw new Error('Authentication required')
+    }
+    const response = await fetch(`${API_BASE}/api/auth/profile`, {
+      method: 'PUT',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${token.value}`,
+      },
+      body: JSON.stringify(payload),
+    })
+    const data = await response.json()
+    if (!response.ok) {
+      throw new Error(data.message || 'Failed to update profile')
+    }
+    if (data.user) {
+      user.value = data.user
+      localStorage.setItem('user', JSON.stringify(data.user))
+    }
+    return data.user as AuthUser
+  }
+
+  /**
    * Sign out
    */
   function logout() {
@@ -204,6 +254,8 @@ export const useAuthStore = defineStore('auth', () => {
     adminLogin,
     initGuestSession,
     setPassword,
+    fetchCurrentUser,
+    updateProfile,
     logout,
   }
 })

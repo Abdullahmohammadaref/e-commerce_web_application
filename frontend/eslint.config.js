@@ -24,6 +24,15 @@ export default defineConfig([
   js.configs.recommended,
   ...pluginVue.configs['flat/essential'],
 
+  {
+    files: ['**/*.vue'],
+    languageOptions: {
+      parserOptions: {
+        parser: false,
+      },
+    },
+  },
+
   ...pluginOxlint.configs['flat/recommended'],
 
   skipFormatting,

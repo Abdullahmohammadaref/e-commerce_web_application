@@ -6,7 +6,7 @@
 * **Database**: MongoDB Atlas in development; easily portable to a self-hosted MongoDB instance (Oracle Cloud / AWS) via `.env` connection string.
 * **Language Strategy**: Gradual TypeScript Migration.
   - `tsconfig.json` maintains `"allowJs": true`. Existing working JavaScript files remain valid.
-  - All new modules, API contracts, payment payloads, and store interfaces MUST be strictly typed in TypeScript (`.ts`).
+  - All new modules, API contracts, payment payloads, and store interfaces MUST be strictly typed in TypeScript (`.ts`). Specifically, **all new backend modules** (controllers, models, routes, services, middlewares, types) MUST be created as `.ts` files inside `backend/src/`—never create new `.js` files in legacy folders (`backend/controllers/`, `backend/models/`, `backend/routes/`).
   - Strict type checking enabled (`strict: true`). Zero `any`, `@ts-ignore`, or lint disables allowed.
 * **Styling**: **Native Scoped CSS (`<style scoped>`) + Global CSS Variables (`src/assets/main.css`)**.
   - **Zero Tailwind CSS**: Tailwind is strictly omitted. Styling is component-scoped, modular, and semantic.

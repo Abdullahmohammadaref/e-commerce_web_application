@@ -1,8 +1,15 @@
+<!--
+  @component SideBar
+  @description Mobile navigation touch drawer with 2-tier dynamic taxonomy accordion,
+  search typeahead trigger, bilingual toggle, and staff portal links.
+-->
+
 <script setup lang="ts">
-import { computed } from 'vue'
-import { RouterLink } from 'vue-router'
+import { computed, ref, onMounted } from 'vue'
+import { RouterLink, useRouter } from 'vue-router'
 import { useLocaleStore } from '@/stores/locale'
 import { useAuthStore } from '@/stores/authStore'
+import { useCatalogStore } from '@/stores/catalogStore'
 
 defineProps({
   isShown: {
@@ -13,29 +20,37 @@ defineProps({
 
 const emit = defineEmits(['closeSidebar'])
 
+const router = useRouter()
 const localeStore = useLocaleStore()
 const authStore = useAuthStore()
+const catalogStore = useCatalogStore()
+
+const expandedDepts = ref<Record<string, boolean>>({})
+
+onMounted(async () => {
+  if (catalogStore.categoriesTree.length === 0) {
+    await catalogStore.fetchCategoriesTree()
+  }
+})
+
+const toggleDept = (deptId: string) => {
+  expandedDepts.value[deptId] = !expandedDepts.value[deptId]
+}
 
 const close = () => {
   emit('closeSidebar')
+}
+
+const handleSearchClick = () => {
+  close()
+  catalogStore.toggleSearchModal(true)
 }
 
 const handleLocaleToggle = () => {
   localeStore.toggleLocale()
 }
 
-const navItems = computed(() => [
-  { name: localeStore.dict.nav.home, route: 'home' },
-  { name: localeStore.dict.nav.catalogue, route: 'categories' },
-  { name: localeStore.dict.nav.stores, route: 'brands' },
-])
-
-const categories = computed(() => [
-  { name: localeStore.dict.drawer.indoor, hash: '#indoor' },
-  { name: localeStore.dict.drawer.magnetic, hash: '#magnetic' },
-  { name: localeStore.dict.drawer.outdoor, hash: '#outdoor' },
-  { name: localeStore.dict.drawer.profiles, hash: '#profiles' },
-])
+const navItems = computed(() => [{ name: localeStore.dict.nav.home, route: 'home' }])
 </script>
 
 <template>
@@ -96,16 +111,15 @@ const categories = computed(() => [
         </button>
       </div>
 
-      <!-- Search Field (Placeholder for Phase 03 Typeahead) -->
+      <!-- Search Field (Activates Live SearchModal) -->
       <div class="drawer-search-container" role="search">
-        <div class="drawer-search-box">
+        <div class="drawer-search-box" @click="handleSearchClick">
           <input
             type="search"
             class="drawer-search-input"
             :placeholder="localeStore.dict.nav.searchPlaceholder"
             :aria-label="localeStore.dict.nav.searchAria"
             readonly
-            @click="close"
           />
           <svg
             class="search-icon-svg"
@@ -126,7 +140,6 @@ const categories = computed(() => [
 
       <!-- Primary Navigation -->
       <nav class="drawer-nav-section" :aria-label="localeStore.dict.nav.menu">
-        <div class="section-label">{{ localeStore.dict.drawer.categoriesTitle }}</div>
         <ul class="drawer-nav-list">
           <li v-for="item in navItems" :key="item.route" class="nav-item">
             <RouterLink :to="{ name: item.route }" class="nav-link" @click="close">
@@ -146,20 +159,72 @@ const categories = computed(() => [
               </svg>
             </RouterLink>
           </li>
+          <li v-if="authStore.isStaff" class="nav-item">
+            <RouterLink
+              :to="{ path: '/admin/products' }"
+              class="nav-link staff-link"
+              @click="close"
+            >
+              <span>{{
+                localeStore.currentLocale === 'ar' ? 'لوحة تحكم الإدارة' : 'Admin Operations'
+              }}</span>
+              <span class="staff-badge">STAFF</span>
+            </RouterLink>
+          </li>
         </ul>
 
-        <!-- Taxonomy Stubs for Phase 03 -->
-        <div class="category-pills">
-          <RouterLink
-            v-for="cat in categories"
-            :key="cat.name"
-            :to="{ name: 'categories' }"
-            class="category-pill"
-            @click="close"
-          >
-            <span class="pill-dot"></span>
-            <span>{{ cat.name }}</span>
-          </RouterLink>
+        <!-- Dynamic 2-Tier Category Taxonomy Accordion -->
+        <div class="sidebar-taxonomy-section">
+          <div class="section-label">
+            {{ localeStore.currentLocale === 'ar' ? 'خيارات الكتالوج' : 'Catalogue Options' }}
+          </div>
+
+          <div class="taxonomy-accordion-list">
+            <div
+              v-for="dept in catalogStore.categoriesTree"
+              :key="dept._id"
+              class="dept-accordion-item"
+            >
+              <button type="button" class="dept-accordion-header" @click="toggleDept(dept._id)">
+                <span class="dept-name">{{
+                  localeStore.localize(dept?.name, 'Catalogue Option')
+                }}</span>
+                <span class="accordion-icon">{{ expandedDepts[dept._id] ? '−' : '+' }}</span>
+              </button>
+
+              <div v-if="expandedDepts[dept._id]" class="subcat-accordion-content">
+                <RouterLink
+                  :to="`/categories/${dept.slug}`"
+                  class="subcat-link dept-all-link"
+                  @click="close"
+                >
+                  ↳ {{ localeStore.currentLocale === 'ar' ? 'تصفح الكل' : 'Browse All' }}
+                </RouterLink>
+
+                <div v-for="cat in dept.children" :key="cat._id" class="cat-accordion-group">
+                  <RouterLink
+                    :to="`/categories/${dept.slug}/${cat.slug}`"
+                    class="subcat-link"
+                    @click="close"
+                  >
+                    <span>{{ localeStore.localize(cat?.name, 'Category') }}</span>
+                  </RouterLink>
+
+                  <div v-if="cat.children && cat.children.length > 0" class="sub-subcat-list">
+                    <RouterLink
+                      v-for="sub in cat.children"
+                      :key="sub._id"
+                      :to="`/categories/${cat.slug}/${sub.slug}`"
+                      class="sub-subcat-link"
+                      @click="close"
+                    >
+                      • {{ localeStore.localize(sub?.name, 'Category') }}
+                    </RouterLink>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
         </div>
       </nav>
 
@@ -215,7 +280,7 @@ const categories = computed(() => [
             <span>{{ localeStore.dict.nav.account }}</span>
           </RouterLink>
 
-          <!-- Bilingual / Currency Switcher Pill -->
+          <!-- Bilingual Language Toggle -->
           <button
             type="button"
             class="drawer-locale-pill"
@@ -227,8 +292,6 @@ const categories = computed(() => [
             @click="handleLocaleToggle"
           >
             <span class="pill-lang">{{ localeStore.dict.drawer.languageToggle }}</span>
-            <span class="pill-sep">|</span>
-            <span class="pill-cur">{{ localeStore.dict.nav.currency }}</span>
           </button>
         </div>
       </div>
@@ -520,8 +583,108 @@ const categories = computed(() => [
   color: var(--kz-gold, #c5a880);
 }
 
-.pill-sep {
-  color: var(--kz-text-muted, #8c827a);
+.sidebar-taxonomy-section {
+  margin-top: 1.5rem;
+}
+
+.taxonomy-accordion-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.dept-accordion-item {
+  border: 1px solid var(--kz-border, #e5e0dc);
+  background: var(--kz-surface-white, #ffffff);
+}
+
+.dept-accordion-header {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.75rem 1rem;
+  background: transparent;
+  border: none;
+  font-family: var(--kz-font-sans);
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--kz-text-primary, #121110);
+  cursor: pointer;
+  text-align: start;
+}
+
+.dept-accordion-header:hover {
+  background: #fbf9f6;
+  color: var(--kz-gold, #c5a880);
+}
+
+.accordion-icon {
+  font-family: var(--kz-font-mono);
+  font-size: 1rem;
+  color: var(--kz-gold, #c5a880);
+}
+
+.subcat-accordion-content {
+  padding: 0.5rem 1rem 0.75rem;
+  background: #faf8f5;
+  border-top: 1px solid var(--kz-border, #e5e0dc);
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.subcat-link {
+  display: block;
+  font-size: 0.8125rem;
+  color: var(--kz-text-primary, #121110);
+  text-decoration: none;
+  padding: 0.25rem 0;
+  transition: color 0.2s;
+}
+
+.subcat-link:hover {
+  color: var(--kz-gold, #c5a880);
+}
+
+.dept-all-link {
+  font-weight: 600;
+  color: var(--kz-gold, #c5a880);
+  margin-bottom: 0.25rem;
+}
+
+.cat-accordion-group {
+  margin-top: 0.25rem;
+}
+
+.sub-subcat-list {
+  margin-inline-start: 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  margin-top: 0.2rem;
+}
+
+.sub-subcat-link {
   font-size: 0.75rem;
+  color: var(--kz-text-muted, #8c827a);
+  text-decoration: none;
+}
+
+.sub-subcat-link:hover {
+  color: var(--kz-gold, #c5a880);
+}
+
+.staff-link {
+  color: var(--kz-gold, #c5a880) !important;
+  font-weight: 700;
+}
+
+.staff-badge {
+  font-family: var(--kz-font-mono);
+  font-size: 0.625rem;
+  background: var(--kz-gold, #c5a880);
+  color: var(--kz-obsidian, #121110);
+  padding: 0.15rem 0.35rem;
 }
 </style>

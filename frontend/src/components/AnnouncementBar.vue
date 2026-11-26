@@ -1,11 +1,84 @@
 <script setup lang="ts">
+import { computed, onMounted } from 'vue'
+import { RouterLink, useRoute } from 'vue-router'
 import { useLocaleStore } from '@/stores/locale'
+import { useCatalogStore } from '@/stores/catalogStore'
+import { useAuthStore } from '@/stores/authStore'
 
+const route = useRoute()
 const localeStore = useLocaleStore()
+const catalogStore = useCatalogStore()
+const authStore = useAuthStore()
+
+onMounted(() => {
+  if (!catalogStore.storefrontSettings) {
+    const isPreview = route.query.preview === 'true' && authStore.isStaff
+    catalogStore.fetchStorefrontSettings(isPreview)
+  }
+})
+
+const isEnabled = computed(() => {
+  const bar = catalogStore.storefrontSettings?.announcementBar
+  if (bar && typeof bar.enabled === 'boolean') {
+    return bar.enabled
+  }
+  return true
+})
+
+const message = computed(() => {
+  const bar = catalogStore.storefrontSettings?.announcementBar
+  if (bar?.message) {
+    const loc = localeStore.currentLocale
+    if (typeof bar.message === 'object') {
+      const val =
+        (bar.message as Record<string, string>)[loc] ||
+        (bar.message as Record<string, string>).en ||
+        (bar.message as Record<string, string>).ar
+      if (val && val.trim()) return val
+    } else if (typeof bar.message === 'string' && bar.message.trim()) {
+      return bar.message
+    }
+  }
+  return localeStore.dict.announcement.freeShipping
+})
+
+const taxRatePercent = computed<number>(() => {
+  const raw = catalogStore.storefrontSettings?.taxSettings?.taxRatePercent
+  return typeof raw === 'number' && Number.isFinite(raw) ? raw : 15
+})
+
+const vatNoticeText = computed(() => {
+  const rate = taxRatePercent.value
+  return localeStore.currentLocale === 'ar'
+    ? `جميع الأسعار تشمل ضريبة القيمة المضافة ${rate}%`
+    : `All prices include ${rate}% ZATCA VAT`
+})
+
+const linkText = computed(() => {
+  const bar = catalogStore.storefrontSettings?.announcementBar
+  if (bar?.linkText) {
+    const loc = localeStore.currentLocale
+    if (typeof bar.linkText === 'object') {
+      const val =
+        (bar.linkText as Record<string, string>)[loc] ||
+        (bar.linkText as Record<string, string>).en ||
+        (bar.linkText as Record<string, string>).ar
+      if (val && val.trim()) return val
+    } else if (typeof bar.linkText === 'string' && bar.linkText.trim()) {
+      return bar.linkText
+    }
+  }
+  return ''
+})
+
+const linkUrl = computed(() => {
+  return catalogStore.storefrontSettings?.announcementBar?.linkUrl || ''
+})
 </script>
 
 <template>
   <aside
+    v-if="isEnabled"
     class="announcement-bar"
     role="region"
     :aria-label="localeStore.dict.announcement.regionAria"
@@ -23,12 +96,15 @@ const localeStore = useLocaleStore()
         >
           <path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z" />
         </svg>
-        <span class="announcement-text">{{ localeStore.dict.announcement.freeShipping }}</span>
+        <span class="announcement-text">{{ message }}</span>
+        <RouterLink v-if="linkUrl && linkText" :to="linkUrl" class="announcement-cta-link">
+          {{ linkText }} →
+        </RouterLink>
       </div>
 
-      <div class="announcement-item announcement-vat">
+      <div v-if="taxRatePercent > 0" class="announcement-item announcement-vat">
         <span class="vat-badge">ZATCA</span>
-        <span class="announcement-text">{{ localeStore.dict.announcement.vatNotice }}</span>
+        <span class="announcement-text">{{ vatNoticeText }}</span>
       </div>
 
       <div class="announcement-item announcement-care">
@@ -92,6 +168,19 @@ const localeStore = useLocaleStore()
 
 .announcement-primary {
   font-weight: 600;
+  color: var(--kz-gold, #c5a880);
+}
+
+.announcement-cta-link {
+  margin-inline-start: 0.5rem;
+  color: #ffffff;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  font-weight: 700;
+  transition: color 0.2s ease;
+}
+
+.announcement-cta-link:hover {
   color: var(--kz-gold, #c5a880);
 }
 

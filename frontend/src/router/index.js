@@ -1,24 +1,62 @@
+/**
+ * @file router/index.js
+ * @description Central Vue Router configuration managing customer storefront discovery routes,
+ * authentication redirects, and role-guarded staff admin console routes.
+ */
+
 import { createRouter, createWebHistory } from 'vue-router'
 import { useAuthStore } from '@/stores/authStore'
 
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
   routes: [
-    // Public routes
+    // Public Storefront Discovery Routes
     {
       path: '/',
       name: 'home',
       component: () => import('@/views/HomeView.vue'),
     },
     {
-      path: '/categories',
-      name: 'categories',
-      component: () => import('@/views/CategoriesView.vue'),
+      path: '/catalogue',
+      name: 'catalogue',
+      component: () => import('@/views/CatalogueView.vue'),
+      meta: { pageMode: 'catalogue' },
     },
     {
-      path: '/categories/:categoryId',
+      path: '/catalogue/:categorySlug',
+      name: 'catalogue-category',
+      component: () => import('@/views/CatalogueView.vue'),
+      meta: { pageMode: 'category-group' },
+    },
+    {
+      path: '/catalogue/:categorySlug/:subCategorySlug',
+      name: 'catalogue-subcategory',
+      component: () => import('@/views/CatalogueView.vue'),
+      meta: { pageMode: 'category-leaf' },
+    },
+    {
+      path: '/categories',
+      name: 'categories',
+      component: () => import('@/views/CategoriesHubView.vue'),
+      meta: { pageMode: 'categories-all' },
+    },
+    {
+      path: '/categories/:categorySlug',
       name: 'category-products',
-      component: () => import('@/views/CategoryProductsView.vue'),
+      component: () => import('@/views/CatalogueView.vue'),
+      meta: { pageMode: 'category-group' },
+    },
+    {
+      path: '/categories/:categorySlug/:subCategorySlug',
+      name: 'subcategory-products',
+      component: () => import('@/views/CatalogueView.vue'),
+      meta: { pageMode: 'category-leaf' },
+    },
+    {
+      path: '/products',
+      name: 'products',
+      component: () => import('@/views/CatalogueView.vue'),
+      meta: { pageMode: 'products' },
     },
     {
       path: '/product/:productId',
@@ -28,18 +66,21 @@ const router = createRouter({
     {
       path: '/brands',
       name: 'brands',
-      component: () => import('@/views/BrandsView.vue'),
+      component: () => import('@/views/BrandsHubView.vue'),
+      meta: { pageMode: 'brands-index' },
     },
     {
-      path: '/products',
-      name: 'products',
-      component: () => import('@/views/ProductsView.vue'),
-    },
-    {
-      path: '/brands/:brandId',
+      path: '/brands/:brandSlug',
       name: 'brand-products',
-      component: () => import('@/views/BrandProductsView.vue'),
+      component: () => import('@/views/CatalogueView.vue'),
+      meta: { pageMode: 'brand-detail' },
     },
+    {
+      path: '/search',
+      name: 'search',
+      component: () => import('@/views/SearchView.vue'),
+    },
+
     // Authentication pages routes
     {
       path: '/login',
@@ -51,13 +92,15 @@ const router = createRouter({
       name: 'register',
       component: () => import('@/views/RegisterView.vue'),
     },
+
     // Dedicated Admin Login Portal
     {
       path: '/admin/login',
       name: 'adminLogin',
       component: () => import('@/views/admin/AdminLoginView.vue'),
     },
-    // Admin routes
+
+    // Staff Administrative Routes (Protected by requiresStaff)
     {
       path: '/admin',
       name: 'admin',
@@ -67,57 +110,9 @@ const router = createRouter({
       },
     },
     {
-      path: '/admin/categories',
-      name: 'categoriesAdmin',
-      component: () => import('@/views/admin/categories/CategoriesAdminView.vue'),
-      meta: {
-        requiresStaff: true,
-      },
-    },
-    {
-      path: '/admin/categories/new',
-      name: 'newCategoryAdmin',
-      component: () => import('@/views/admin/categories/NewCategoryView.vue'),
-      meta: {
-        requiresStaff: true,
-      },
-    },
-    {
-      path: '/admin/categories/:categoryId',
-      name: 'categoryAdmin',
-      component: () => import('@/views/admin/categories/CategoryView.vue'),
-      meta: {
-        requiresStaff: true,
-      },
-    },
-    {
-      path: '/admin/brands',
-      name: 'brandsAdmin',
-      component: () => import('@/views/admin/brands/BrandsAdminView.vue'),
-      meta: {
-        requiresStaff: true,
-      },
-    },
-    {
-      path: '/admin/brands/new',
-      name: 'newBrandAdmin',
-      component: () => import('@/views/admin/brands/NewBrandView.vue'),
-      meta: {
-        requiresStaff: true,
-      },
-    },
-    {
-      path: '/admin/brands/:brandId',
-      name: 'brandAdmin',
-      component: () => import('@/views/admin/brands/BrandView.vue'),
-      meta: {
-        requiresStaff: true,
-      },
-    },
-    {
       path: '/admin/products',
       name: 'productsAdmin',
-      component: () => import('@/views/admin/products/ProductsAdminView.vue'),
+      component: () => import('@/views/admin/AdminProductsView.vue'),
       meta: {
         requiresStaff: true,
       },
@@ -125,7 +120,7 @@ const router = createRouter({
     {
       path: '/admin/products/new',
       name: 'newProductAdmin',
-      component: () => import('@/views/admin/products/NewProductView.vue'),
+      component: () => import('@/views/admin/AdminProductEditView.vue'),
       meta: {
         requiresStaff: true,
       },
@@ -133,11 +128,36 @@ const router = createRouter({
     {
       path: '/admin/products/:productId',
       name: 'productAdmin',
-      component: () => import('@/views/admin/products/ProductView.vue'),
+      component: () => import('@/views/admin/AdminProductEditView.vue'),
       meta: {
         requiresStaff: true,
       },
     },
+    {
+      path: '/admin/categories',
+      name: 'categoriesAdmin',
+      component: () => import('@/views/admin/AdminCategoriesView.vue'),
+      meta: {
+        requiresStaff: true,
+      },
+    },
+    {
+      path: '/admin/settings/storefront',
+      name: 'storefrontSettingsAdmin',
+      component: () => import('@/views/admin/AdminStorefrontCmsView.vue'),
+      meta: {
+        requiresStaff: true,
+      },
+    },
+    {
+      path: '/admin/settings/business',
+      name: 'businessSettingsAdmin',
+      component: () => import('@/views/admin/AdminBusinessSettingsView.vue'),
+      meta: {
+        requiresStaff: true,
+      },
+    },
+
     // Shopping Cart: Guest Checkout Invariant allows unauthenticated access
     {
       path: '/cart',

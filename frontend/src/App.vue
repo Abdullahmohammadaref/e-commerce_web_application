@@ -1,31 +1,50 @@
 <script setup lang="ts">
-import { ref } from 'vue'
-import { RouterView } from 'vue-router'
+import { ref, computed, onMounted } from 'vue'
+import { RouterView, useRoute } from 'vue-router'
 import { useLocaleStore } from '@/stores/locale'
+import { useCatalogStore } from '@/stores/catalogStore'
+import { useAuthStore } from '@/stores/authStore'
 
 import AnnouncementBar from '@/components/AnnouncementBar.vue'
 import NavBar from '@/components/NavBar.vue'
 import SideBar from '@/components/SideBar.vue'
 import SiteFooter from '@/components/SiteFooter.vue'
 
+const route = useRoute()
 const localeStore = useLocaleStore()
+const catalogStore = useCatalogStore()
+const authStore = useAuthStore()
 
 const isSidebarShown = ref(false)
 
 const toggleSidebar = () => {
   isSidebarShown.value = !isSidebarShown.value
 }
+
+const isAdminRoute = computed(() => Boolean(route.path && route.path.startsWith('/admin')))
+const isAuthRoute = computed(() => {
+  const p = route.path || ''
+  return p === '/login' || p === '/register'
+})
+const isMinimalLayout = computed(() => isAdminRoute.value || isAuthRoute.value)
+
+onMounted(() => {
+  if (!catalogStore.storefrontSettings) {
+    const isPreview = route.query.preview === 'true' && authStore.isStaff
+    catalogStore.fetchStorefrontSettings(isPreview)
+  }
+})
 </script>
 
 <template>
   <div id="appContainer" :dir="localeStore.isRtl ? 'rtl' : 'ltr'">
-    <AnnouncementBar />
-    <NavBar @toggleSidebar="toggleSidebar" :isShown="isSidebarShown" />
-    <SideBar @closeSidebar="toggleSidebar" :isShown="isSidebarShown" />
-    <main id="main-content">
-      <RouterView />
+    <AnnouncementBar v-if="!isMinimalLayout" />
+    <NavBar v-if="!isMinimalLayout" @toggleSidebar="toggleSidebar" :isShown="isSidebarShown" />
+    <SideBar v-if="!isMinimalLayout" @closeSidebar="toggleSidebar" :isShown="isSidebarShown" />
+    <main id="main-content" :class="{ 'admin-mode': isAdminRoute, 'auth-mode': isAuthRoute }">
+      <RouterView :key="$route.path" />
     </main>
-    <SiteFooter />
+    <SiteFooter v-if="!isMinimalLayout" />
   </div>
 </template>
 
@@ -41,5 +60,12 @@ const toggleSidebar = () => {
 #main-content {
   position: relative;
   flex-grow: 1;
+}
+
+#main-content.admin-mode {
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
 }
 </style>

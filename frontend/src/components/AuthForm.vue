@@ -1,3 +1,8 @@
+<!--
+  @component AuthForm.vue
+  @description Customer sign-in and account registration form with RTL/LTR bilingual support,
+  selectable international phone dial codes, and live password strength feedback.
+-->
 <script setup lang="ts">
 import { ref, computed, watch } from 'vue'
 import { useRouter, useRoute, RouterLink } from 'vue-router'
@@ -16,7 +21,7 @@ const route = useRoute()
 const authStore = useAuthStore()
 const localeStore = useLocaleStore()
 
-const activeTab = ref(props.action === 'register' ? 'register' : 'login')
+const activeTab = ref<'login' | 'register'>(props.action === 'register' ? 'register' : 'login')
 
 watch(
   () => props.action,
@@ -25,9 +30,28 @@ watch(
   },
 )
 
-const name = ref('')
+const COUNTRY_CODES: ReadonlyArray<{ code: string; label: string }> = [
+  { code: '+966', label: 'SA +966' },
+  { code: '+971', label: 'AE +971' },
+  { code: '+965', label: 'KW +965' },
+  { code: '+973', label: 'BH +973' },
+  { code: '+974', label: 'QA +974' },
+  { code: '+968', label: 'OM +968' },
+  { code: '+962', label: 'JO +962' },
+  { code: '+20', label: 'EG +20' },
+  { code: '+961', label: 'LB +961' },
+  { code: '+212', label: 'MA +212' },
+  { code: '+44', label: 'UK +44' },
+  { code: '+1', label: 'US +1' },
+  { code: '+90', label: 'TR +90' },
+  { code: '+91', label: 'IN +91' },
+  { code: '+92', label: 'PK +92' },
+  { code: '+63', label: 'PH +63' },
+]
+
 const email = ref('')
 const password = ref('')
+const countryCode = ref('+966')
 const phone = ref('')
 const showPassword = ref(false)
 const errorMessage = ref('')
@@ -50,19 +74,27 @@ const strengthTier = computed(() => {
   return score
 })
 
+const strengthLevel = computed<'empty' | 'weak' | 'fair' | 'strong' | 'very-strong'>(() => {
+  if (!password.value) return 'empty'
+  if (strengthTier.value <= 1) return 'weak'
+  if (strengthTier.value === 2) return 'fair'
+  if (strengthTier.value === 3) return 'strong'
+  return 'very-strong'
+})
+
 const strengthLabel = computed(() => {
   const d = localeStore.dict.auth
-  switch (strengthTier.value) {
-    case 1:
+  switch (strengthLevel.value) {
+    case 'weak':
       return d.strengthWeak
-    case 2:
+    case 'fair':
       return d.strengthMedium
-    case 3:
+    case 'strong':
       return d.strengthStrong
-    case 4:
+    case 'very-strong':
       return d.strengthVeryStrong
     default:
-      return ''
+      return '—'
   }
 })
 
@@ -70,13 +102,13 @@ const isPasswordValid = computed(() => {
   return hasMinLength.value && hasUpper.value && hasLower.value && hasDigit.value && hasSymbol.value
 })
 
-const switchTab = (tab) => {
+const switchTab = (tab: 'login' | 'register') => {
   activeTab.value = tab
-  errorMessage.value = null
+  errorMessage.value = ''
 }
 
 const handleSubmit = async () => {
-  errorMessage.value = null
+  errorMessage.value = ''
   isLoading.value = true
 
   try {
@@ -88,11 +120,17 @@ const handleSubmit = async () => {
             : 'Password must satisfy all complexity criteria',
         )
       }
+      const trimmedPhone = phone.value.trim()
+      const formattedPhone = trimmedPhone
+        ? trimmedPhone.startsWith('+')
+          ? trimmedPhone
+          : `${countryCode.value}${trimmedPhone.replace(/^0+/, '')}`
+        : undefined
+
       await authStore.register({
-        name: name.value.trim(),
         email: email.value.trim(),
         password: password.value,
-        phone: phone.value.trim() || undefined,
+        phone: formattedPhone,
       })
     } else {
       await authStore.login({
@@ -114,44 +152,61 @@ const handleSubmit = async () => {
 
 <template>
   <div class="auth-page-root" :dir="localeStore.isRtl ? 'rtl' : 'ltr'">
+    <!-- Minimal Distraction-Free Top Bar (Stitch Specification) -->
+    <header class="auth-minimal-header">
+      <RouterLink to="/" class="minimal-brand-link">
+        <img
+          src="@/assets/images/karizma_logo.svg"
+          alt="Karizma Middle East"
+          class="minimal-logo"
+        />
+      </RouterLink>
+
+      <div class="minimal-header-actions">
+        <RouterLink to="/" class="minimal-return-link">
+          <svg
+            class="return-arrow-svg"
+            viewBox="0 0 24 24"
+            width="16"
+            height="16"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="square"
+          >
+            <path v-if="localeStore.isRtl" d="M5 12h14M12 5l7 7-7 7" />
+            <path v-else d="M19 12H5M12 19l-7-7 7-7" />
+          </svg>
+          <span>{{ localeStore.dict.auth.returnToStore }}</span>
+        </RouterLink>
+
+        <div class="minimal-divider"></div>
+
+        <button type="button" class="minimal-lang-btn" @click="localeStore.toggleLocale()">
+          {{ localeStore.currentLocale === 'ar' ? 'English' : 'العربية' }}
+        </button>
+      </div>
+    </header>
+
     <div class="auth-split-layout">
       <!-- LEFT EDITORIAL SHOWCASE (Desktop) -->
       <section class="auth-showcase-panel">
         <div class="showcase-backdrop-image"></div>
         <div class="showcase-gradient-overlay"></div>
         <div class="showcase-content">
-          <div class="showcase-brand-tag">
-            <span class="gold-pill-dot"></span>
-            <span>KARIZMA MIDDLE EAST</span>
-          </div>
           <h1 class="showcase-title">
             {{
               localeStore.isRtl
-                ? 'إضاءة دقيقة للمساحات الهندسية والمنازل الحديثة.'
-                : 'Precision Light for Distinctive Spaces.'
+                ? 'إضاءة عصرية وموثوقة لكل منزل ومساحة.'
+                : 'Modern, Reliable Lighting for Every Space.'
             }}
           </h1>
-          <p class="showcase-subtitle">
-            {{
-              localeStore.isRtl
-                ? 'تصفح تشكيلة الإنارة المعمارية، وتتبع طلبات التوصيل السريع وضمان ZATCA المعتمد في المملكة.'
-                : 'Access saved fixtures, track express delivery across KSA, and manage verified ZATCA tax invoices.'
-            }}
-          </p>
         </div>
       </section>
 
       <!-- RIGHT FORM CONTAINER -->
       <section class="auth-form-panel">
         <div class="auth-form-card">
-          <!-- Top Return Link -->
-          <div class="form-top-bar">
-            <RouterLink to="/" class="back-to-store-link">
-              <span class="back-arrow">{{ localeStore.isRtl ? '→' : '←' }}</span>
-              <span>{{ localeStore.dict.auth.returnToStore }}</span>
-            </RouterLink>
-          </div>
-
           <!-- Header Titles -->
           <div class="form-header">
             <h2 class="form-title">{{ localeStore.dict.auth.welcomeTitle }}</h2>
@@ -202,22 +257,6 @@ const handleSubmit = async () => {
 
           <!-- Form Fields -->
           <form class="auth-form" @submit.prevent="handleSubmit">
-            <!-- Full Name (Register Only) -->
-            <div v-if="activeTab === 'register'" class="form-group">
-              <label for="auth-name" class="form-label">
-                {{ localeStore.dict.auth.nameLabel }} *
-              </label>
-              <input
-                id="auth-name"
-                v-model="name"
-                type="text"
-                class="form-input"
-                :placeholder="localeStore.dict.auth.namePlaceholder"
-                required
-                autocomplete="name"
-              />
-            </div>
-
             <!-- Email Address -->
             <div class="form-group">
               <label for="auth-email" class="form-label">
@@ -239,15 +278,28 @@ const handleSubmit = async () => {
               <label for="auth-phone" class="form-label">
                 {{ localeStore.dict.auth.phoneLabel }}
               </label>
-              <div class="phone-input-wrapper">
-                <span class="phone-prefix">+966</span>
+              <div class="phone-input-wrapper" dir="ltr">
+                <select
+                  id="auth-phone-code"
+                  v-model="countryCode"
+                  class="phone-country-select"
+                  :aria-label="localeStore.isRtl ? 'رمز الدولة' : 'Country dial code'"
+                >
+                  <option
+                    v-for="country in COUNTRY_CODES"
+                    :key="country.code"
+                    :value="country.code"
+                  >
+                    {{ country.label }}
+                  </option>
+                </select>
                 <input
                   id="auth-phone"
                   v-model="phone"
                   type="tel"
                   class="form-input phone-field"
                   placeholder="5XXXXXXXX"
-                  autocomplete="tel"
+                  autocomplete="tel-national"
                 />
               </div>
             </div>
@@ -312,18 +364,31 @@ const handleSubmit = async () => {
             >
               <div class="strength-header">
                 <span class="strength-title">
-                  {{ localeStore.dict.auth.strengthLabel }}:
-                  <strong>{{ strengthLabel }}</strong>
+                  {{ localeStore.dict.auth.strengthLabel }}
                 </span>
-                <span class="strength-tier-count">Tier {{ strengthTier }} / 4</span>
+                <span class="strength-status-badge" :class="`level-${strengthLevel}`">
+                  {{ strengthLabel }}
+                </span>
               </div>
 
               <!-- 4 Sharp Segment Bars -->
               <div class="strength-bars-grid">
-                <div class="strength-bar-segment" :class="{ 'is-filled': strengthTier >= 1 }"></div>
-                <div class="strength-bar-segment" :class="{ 'is-filled': strengthTier >= 2 }"></div>
-                <div class="strength-bar-segment" :class="{ 'is-filled': strengthTier >= 3 }"></div>
-                <div class="strength-bar-segment" :class="{ 'is-filled': strengthTier >= 4 }"></div>
+                <div
+                  class="strength-bar-segment"
+                  :class="[`level-${strengthLevel}`, { 'is-filled': password.length > 0 }]"
+                ></div>
+                <div
+                  class="strength-bar-segment"
+                  :class="[`level-${strengthLevel}`, { 'is-filled': strengthTier >= 2 }]"
+                ></div>
+                <div
+                  class="strength-bar-segment"
+                  :class="[`level-${strengthLevel}`, { 'is-filled': strengthTier >= 3 }]"
+                ></div>
+                <div
+                  class="strength-bar-segment"
+                  :class="[`level-${strengthLevel}`, { 'is-filled': strengthTier >= 4 }]"
+                ></div>
               </div>
 
               <!-- Checklist Requirements Grid -->
@@ -366,13 +431,6 @@ const handleSubmit = async () => {
               {{ localeStore.dict.auth.continueAsGuest }}
             </RouterLink>
           </div>
-
-          <!-- Discrete Staff Login Portal Link -->
-          <div class="staff-portal-footer">
-            <RouterLink to="/admin/login" class="staff-link">
-              {{ localeStore.dict.auth.adminPortalTitle }} →
-            </RouterLink>
-          </div>
         </div>
       </section>
     </div>
@@ -389,7 +447,9 @@ const handleSubmit = async () => {
 }
 
 .auth-page-root {
-  min-height: calc(100vh - 70px);
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
   background-color: var(--kz-canvas-white, #ffffff);
   color: var(--kz-obsidian, #121110);
   font-family:
@@ -399,10 +459,95 @@ const handleSubmit = async () => {
     sans-serif;
 }
 
+/* Minimal Distraction-Free Header */
+.auth-minimal-header {
+  height: 64px;
+  background-color: #ffffff;
+  border-bottom: 1px solid #e5e0dc;
+  padding: 0 1.5rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  width: 100%;
+}
+
+@media (min-width: 1024px) {
+  .auth-minimal-header {
+    height: 72px;
+    padding: 0 3rem;
+  }
+}
+
+.minimal-brand-link {
+  display: flex;
+  align-items: center;
+}
+
+.minimal-logo {
+  height: 32px;
+  width: auto;
+  object-fit: contain;
+}
+
+@media (min-width: 1024px) {
+  .minimal-logo {
+    height: 36px;
+  }
+}
+
+.minimal-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+
+.minimal-return-link {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.775rem;
+  font-weight: 500;
+  color: #7f766a;
+  text-decoration: none;
+  transition: color 0.15s ease;
+}
+
+.minimal-return-link:hover {
+  color: #121110;
+}
+
+.return-arrow-svg {
+  flex-shrink: 0;
+}
+
+.minimal-divider {
+  width: 1px;
+  height: 16px;
+  background-color: #e5e0dc;
+}
+
+.minimal-lang-btn {
+  font-size: 0.775rem;
+  font-weight: 600;
+  color: #121110;
+  cursor: pointer;
+  background: none;
+  border: none;
+  padding: 0.25rem 0.5rem;
+  transition: color 0.15s ease;
+}
+
+.minimal-lang-btn:hover {
+  color: var(--kz-gold, #c5a880);
+}
+
 .auth-split-layout {
   display: flex;
   flex-direction: column;
-  min-height: calc(100vh - 70px);
+  flex: 1;
 }
 
 @media (min-width: 1024px) {
@@ -433,7 +578,7 @@ const handleSubmit = async () => {
 .showcase-backdrop-image {
   position: absolute;
   inset: 0;
-  background-image: url('https://lh3.googleusercontent.com/aida/AEtjO1XiaK0iu9sPdi7YIkZdjUCkp3gIfDEuuaBXe63AJwM7i5H1ohoYIOF4-6BJEn9QcRHPtYfOfx5Tb7fDrX2KTXU03B9PVJCquGC1iS2lX5Cp8D9HPM6IhR5-TE9obNsjGtWvb-bMKTueDu9uNlPfmcmEmM44t50qYSjoNH6-mpjMfrtezFG6kj1DbZsRlHyWG8DshcyRJOPo745FoUHzeSqq_OioJW9gaXggwDGG012hJgQdEgLzm2J-2ms');
+  background-image: url('@/assets/images/HomeView/PhotosSection/image2.png');
   background-size: cover;
   background-position: center;
   opacity: 0.85;
@@ -463,30 +608,12 @@ const handleSubmit = async () => {
   }
 }
 
-.showcase-brand-tag {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.5rem;
-  font-size: 0.65rem;
-  letter-spacing: 0.2em;
-  font-weight: 700;
-  text-transform: uppercase;
-  color: var(--kz-gold, #c5a880);
-  margin-bottom: 1rem;
-}
-
-.gold-pill-dot {
-  width: 6px;
-  height: 6px;
-  background-color: var(--kz-gold, #c5a880);
-}
-
 .showcase-title {
   font-size: 1.85rem;
   font-weight: 400;
   line-height: 1.25;
   color: #ffffff;
-  margin-bottom: 1rem;
+  margin-bottom: 0;
   font-family: 'Playfair Display', serif, sans-serif;
 }
 
@@ -494,14 +621,6 @@ const handleSubmit = async () => {
   .showcase-title {
     font-size: 2.5rem;
   }
-}
-
-.showcase-subtitle {
-  font-size: 0.85rem;
-  color: #dcd9d9;
-  line-height: 1.6;
-  max-width: 440px;
-  font-weight: 300;
 }
 
 /* RIGHT FORM PANEL */
@@ -660,24 +779,34 @@ const handleSubmit = async () => {
 
 .phone-input-wrapper {
   display: flex;
+  align-items: stretch;
   border: 1px solid #e5e0dc;
   background-color: #f6f3f2;
 }
 
-.phone-prefix {
-  display: flex;
-  align-items: center;
-  padding: 0 0.75rem;
-  font-size: 0.8rem;
+.phone-country-select {
+  height: 2.75rem;
+  padding: 0 0.65rem;
+  font-size: 0.78rem;
   font-weight: 700;
   color: var(--kz-obsidian, #121110);
   background-color: #ebe7e4;
-  border-inline-end: 1px solid #e5e0dc;
-  user-select: none;
+  border: none;
+  border-right: 1px solid #e5e0dc;
+  outline: none;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background-color 0.15s ease;
+}
+
+.phone-country-select:focus {
+  background-color: #ffffff;
 }
 
 .phone-field {
   border: none !important;
+  flex: 1;
+  min-width: 0;
 }
 
 .password-input-wrapper {
@@ -726,18 +855,29 @@ const handleSubmit = async () => {
 
 .strength-title {
   color: #5e5852;
+  font-weight: 500;
 }
 
-.strength-title strong {
-  color: var(--kz-obsidian, #121110);
-}
-
-.strength-tier-count {
-  font-size: 0.65rem;
+.strength-status-badge {
+  font-size: 0.72rem;
   font-weight: 700;
-  text-transform: uppercase;
-  color: var(--kz-gold, #c5a880);
-  font-family: monospace;
+  color: #7f766a;
+}
+
+.strength-status-badge.level-weak {
+  color: #ba1a1a;
+}
+
+.strength-status-badge.level-fair {
+  color: #b45309;
+}
+
+.strength-status-badge.level-strong {
+  color: #2e7d32;
+}
+
+.strength-status-badge.level-very-strong {
+  color: #15803d;
 }
 
 .strength-bars-grid {
@@ -753,8 +893,20 @@ const handleSubmit = async () => {
   transition: background-color 0.2s ease;
 }
 
-.strength-bar-segment.is-filled {
-  background-color: var(--kz-gold, #c5a880);
+.strength-bar-segment.is-filled.level-weak {
+  background-color: #ba1a1a;
+}
+
+.strength-bar-segment.is-filled.level-fair {
+  background-color: #d97706;
+}
+
+.strength-bar-segment.is-filled.level-strong {
+  background-color: #2e7d32;
+}
+
+.strength-bar-segment.is-filled.level-very-strong {
+  background-color: #15803d;
 }
 
 .strength-criteria-grid {
@@ -828,25 +980,6 @@ const handleSubmit = async () => {
 }
 
 .guest-bypass-link:hover {
-  text-decoration: underline;
-}
-
-/* STAFF PORTAL FOOTER */
-.staff-portal-footer {
-  border-top: 1px solid #e5e0dc;
-  padding-top: 1rem;
-  text-align: center;
-}
-
-.staff-link {
-  font-size: 0.7rem;
-  color: #7f766a;
-  text-decoration: none;
-  font-weight: 500;
-}
-
-.staff-link:hover {
-  color: var(--kz-obsidian, #121110);
   text-decoration: underline;
 }
 </style>

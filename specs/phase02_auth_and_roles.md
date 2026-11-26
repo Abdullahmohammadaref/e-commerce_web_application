@@ -39,7 +39,7 @@ The goal of Phase 02 is to establish unified, dependable identity management and
 > **So that** I don't lose the fixtures and optical configurations I spent time selecting.
 
 * **Scenario 2.1 (Cart Merging on Login):**
-  * **Given** an unauthenticated visitor has 3 luminaires in their guest cart,
+  * **Given** an unauthenticated visitor has 3 lighting products in their guest cart,
   * **When** they navigate to `/login` and successfully authenticate,
   * **Then** the guest cart items are merged directly into their user account, and they are redirected back to their cart or shopping session without data loss.
 

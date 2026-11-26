@@ -62,47 +62,21 @@ const handleAdminLogin = async () => {
     <main class="admin-login-container">
       <!-- Brand Header -->
       <header class="admin-header">
-        <div class="emblem-wrapper">
-          <span class="emblem-gold-k">K</span>
+        <div class="logo-wrapper">
+          <img
+            src="@/assets/images/karizma_logo.svg"
+            alt="Karizma Middle East"
+            class="admin-logo-img"
+          />
         </div>
-        <span class="admin-suite-badge">
-          {{ localeStore.dict.auth.adminPortalTitle }}
-        </span>
         <h1 class="admin-title">
           {{ localeStore.dict.auth.adminPortalNotice }}
         </h1>
-        <p class="admin-subtitle">
-          {{
-            localeStore.isRtl
-              ? 'بوابة الدخول المشفرة لإدارة المخزون، الطلبات، والعمليات اللوجستية.'
-              : 'Secure encrypted portal for store telemetry, inventory control, and fulfillment.'
-          }}
-        </p>
       </header>
 
       <!-- Credentials Card -->
       <div class="admin-card">
         <div class="gold-top-accent"></div>
-
-        <!-- Security Protocol Banner -->
-        <div class="security-protocol-banner">
-          <div class="protocol-left">
-            <svg
-              class="lock-icon"
-              viewBox="0 0 24 24"
-              width="14"
-              height="14"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="2"
-            >
-              <rect x="3" y="11" width="18" height="11" rx="0" ry="0" />
-              <path d="M7 11V7a5 5 0 0 1 10 0v4" />
-            </svg>
-            <span class="protocol-text">ENCRYPTED 256-BIT TLS SESSION</span>
-          </div>
-          <span class="secure-node-tag">SECURE NODE</span>
-        </div>
 
         <!-- Error Alert -->
         <div v-if="errorMessage" class="admin-error-banner" role="alert">
@@ -124,13 +98,12 @@ const handleAdminLogin = async () => {
 
         <!-- Staff Login Form -->
         <form class="admin-form" @submit.prevent="handleAdminLogin">
-          <!-- Work Email / Staff ID -->
+          <!-- Email Field -->
           <div class="admin-form-group">
             <div class="admin-label-row">
               <label for="admin-email" class="admin-label">
-                {{ localeStore.dict.auth.adminIdLabel }}
+                {{ localeStore.isRtl ? 'البريد الإلكتروني' : 'EMAIL' }}
               </label>
-              <span class="sso-chip">Staff ID</span>
             </div>
             <div class="admin-input-wrapper">
               <input
@@ -206,29 +179,30 @@ const handleAdminLogin = async () => {
         </form>
       </div>
 
-      <!-- Live Operations Status Strip -->
-      <div class="status-strip">
-        <div class="status-grid">
-          <div class="status-item">
-            <span class="status-indicator"></span>
-            <span class="status-label">ERP / DB: <strong>ONLINE</strong></span>
-          </div>
-          <div class="status-item">
-            <span class="status-indicator"></span>
-            <span class="status-label">SMSA LOGISTICS: <strong>OPERATIONAL</strong></span>
-          </div>
-          <div class="status-item">
-            <span class="status-indicator"></span>
-            <span class="status-label">STOREFRONT CDN: <strong>SYNCED</strong></span>
-          </div>
-        </div>
-      </div>
-
       <!-- Compliance Notice & Storefront Return -->
       <footer class="admin-footer">
-        <p class="compliance-text">Karizma Middle East • Operations Security Gateway</p>
+        <p class="compliance-text">
+          {{
+            localeStore.isRtl
+              ? 'كاريزما الشرق الأوسط • لوحة إدارة المتجر'
+              : 'Karizma Middle East • Store Management Console'
+          }}
+        </p>
         <RouterLink to="/" class="return-store-link">
-          {{ localeStore.dict.auth.returnToStore }}
+          <svg
+            viewBox="0 0 24 24"
+            width="14"
+            height="14"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="square"
+            aria-hidden="true"
+          >
+            <path v-if="localeStore.isRtl" d="M5 12h14M12 5l7 7-7 7" />
+            <path v-else d="M19 12H5M12 19l-7-7 7-7" />
+          </svg>
+          <span>{{ localeStore.dict.auth.returnToStore }}</span>
         </RouterLink>
       </footer>
     </main>
@@ -309,49 +283,31 @@ const handleAdminLogin = async () => {
   align-items: center;
 }
 
-.emblem-wrapper {
-  width: 48px;
-  height: 48px;
-  border: 1px solid var(--kz-gold, #c5a880);
-  background-color: rgba(18, 17, 16, 0.9);
+.logo-wrapper {
   display: flex;
   align-items: center;
   justify-content: center;
-  margin-bottom: 1rem;
-  box-shadow: 0 0 16px rgba(197, 168, 128, 0.2);
+  margin-bottom: 1.25rem;
 }
 
-.emblem-gold-k {
-  color: var(--kz-gold, #c5a880);
-  font-family: 'Playfair Display', serif;
-  font-size: 1.5rem;
-  font-weight: 700;
-}
-
-.admin-suite-badge {
-  display: block;
-  font-size: 0.65rem;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.25em;
-  color: var(--kz-gold, #c5a880);
-  margin-bottom: 0.5rem;
+.admin-logo-img {
+  height: 48px;
+  width: auto;
+  object-fit: contain;
+  filter: drop-shadow(0 2px 10px rgba(197, 168, 128, 0.25));
 }
 
 .admin-title {
   font-size: 1.65rem;
-  font-weight: 400;
+  font-weight: 500;
   color: #ffffff;
-  font-family: 'Playfair Display', serif;
+  font-family:
+    'Inter',
+    system-ui,
+    -apple-system,
+    sans-serif;
+  letter-spacing: -0.02em;
   margin: 0 0 0.5rem 0;
-}
-
-.admin-subtitle {
-  font-size: 0.75rem;
-  color: #a8a199;
-  line-height: 1.5;
-  max-width: 360px;
-  margin: 0;
 }
 
 /* Card */
@@ -535,48 +491,6 @@ const handleAdminLogin = async () => {
   cursor: not-allowed;
 }
 
-/* Status Strip */
-.status-strip {
-  width: 100%;
-  background-color: #1a1816;
-  border: 1px solid #2b2724;
-  padding: 0.85rem 1rem;
-}
-
-.status-grid {
-  display: grid;
-  grid-template-columns: 1fr;
-  gap: 0.6rem;
-}
-
-@media (min-width: 640px) {
-  .status-grid {
-    grid-template-columns: repeat(3, 1fr);
-  }
-}
-
-.status-item {
-  display: flex;
-  align-items: center;
-  gap: 0.45rem;
-}
-
-.status-indicator {
-  width: 6px;
-  height: 6px;
-  background-color: #10b981;
-}
-
-.status-label {
-  font-size: 0.65rem;
-  font-family: monospace;
-  color: #dcd9d9;
-}
-
-.status-label strong {
-  color: #10b981;
-}
-
 /* Footer */
 .admin-footer {
   text-align: center;
@@ -592,6 +506,10 @@ const handleAdminLogin = async () => {
 }
 
 .return-store-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
   font-size: 0.72rem;
   color: var(--kz-gold, #c5a880);
   text-decoration: none;

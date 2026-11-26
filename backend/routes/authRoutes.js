@@ -11,6 +11,7 @@ import {
   adminLogin,
   setPassword,
   getCurrentUser,
+  updateProfile,
 } from '../controllers/authController.js';
 import { requireAuth } from '../src/middlewares/authMiddleware.ts';
 
@@ -21,5 +22,6 @@ router.post('/login', loginUser);
 router.post('/admin-login', adminLogin);
 router.post('/set-password', requireAuth, setPassword);
 router.get('/me', requireAuth, getCurrentUser);
+router.put('/profile', requireAuth, updateProfile);
 
 export default router;

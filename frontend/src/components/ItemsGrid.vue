@@ -1,200 +1,174 @@
+<!--
+  @component ItemsGrid
+  @description Responsive CSS grid container (4-col desktop, 2-col tablet, 1-col mobile)
+  with 1px hairline framing, loading skeletons, and empty state fallback.
+-->
+
 <script setup lang="ts">
 import ItemCard from '@/components/ItemCard.vue'
-import { ref, onMounted, computed } from 'vue'
-import { useRouter, useRoute } from 'vue-router'
-import { useAuthStore } from '@/stores/authStore'
-import ButtonOne from '@/components/ButtonOne.vue'
+import { useLocaleStore } from '@/stores/localeStore'
 
-const authStore = useAuthStore()
+defineProps<{
+  items: any[]
+  contentType?: 'product' | 'category' | 'brand'
+  isLoading?: boolean
+}>()
 
-const router = useRouter()
-const route = useRoute()
+defineEmits<{
+  (e: 'quickAdd', item: any): void
+}>()
 
-const props = defineProps({
-  contentType: {
-    type: String,
-    required: true,
-  },
-  filterBy: {
-    type: String,
-    required: false,
-    default: null,
-  },
-})
-
-const title = ref('')
-
-const items = ref([])
-const searchBarValue = ref('')
-
-// fetch correct items(objects) when component is first loaded
-onMounted(async () => {
-  let response
-  if (props.contentType === 'product') {
-    if (props.filterBy === 'brand') {
-      response = await fetch(
-        `${import.meta.env.VITE_BACKEND_LOCAL_HOST || ''}/product/brands/${route.params.brandId}`,
-        { method: 'GET' },
-      )
-    } else if (props.filterBy === 'category') {
-      response = await fetch(
-        `${import.meta.env.VITE_BACKEND_LOCAL_HOST || ''}/product/categories/${route.params.categoryId}`,
-        { method: 'GET' },
-      )
-    } else {
-      response = await fetch(
-        `${import.meta.env.VITE_BACKEND_LOCAL_HOST || ''}/product/read-products`,
-        { method: 'GET' },
-      )
-    }
-  } else if (props.contentType === 'category') {
-    response = await fetch(
-      `${import.meta.env.VITE_BACKEND_LOCAL_HOST || ''}/category/read-categories`,
-      { method: 'GET' },
-    )
-  } else if (props.contentType === 'brand') {
-    response = await fetch(`${import.meta.env.VITE_BACKEND_LOCAL_HOST || ''}/brand/read-brands`, {
-      method: 'GET',
-    })
-  }
-  if (!response.ok) {
-    await router.push({ name: '404' })
-    return
-  }
-  items.value = await response.json()
-  if (props.contentType === 'product') {
-    if (props.filterBy === 'brand') {
-      response = await fetch(
-        `${import.meta.env.VITE_BACKEND_LOCAL_HOST || ''}/brand/${route.params.brandId}`,
-        { method: 'GET' },
-      )
-      const brand = await response.json()
-      title.value = `${brand.name} products`
-    } else if (props.filterBy === 'category') {
-      response = await fetch(
-        `${import.meta.env.VITE_BACKEND_LOCAL_HOST || ''}/category/${route.params.categoryId}`,
-        { method: 'GET' },
-      )
-      const category = await response.json()
-      title.value = `${category.name} products`
-    } else {
-      title.value = 'Products'
-    }
-  } else if (props.contentType === 'category') {
-    title.value = 'Categories'
-  } else if (props.contentType === 'brand') {
-    title.value = 'Brands'
-  }
-})
-
-// filter items in real time by name based on search bar value
-const filteredItems = computed(() => {
-  return items.value.filter((item) =>
-    item.name.toLowerCase().includes(searchBarValue.value.toLowerCase()),
-  )
-})
+const localeStore = useLocaleStore()
 </script>
 
 <template>
-  <h1>{{ title }}</h1>
-  <div class="container1">
-    <input type="text" v-model="searchBarValue" placeholder="Search by name" />
-    <ButtonOne
-      class="buttonOne"
-      v-if="authStore.isManager && props.contentType === 'category'"
-      :to="{ name: 'newCategoryAdmin' }"
-      >Add new category</ButtonOne
-    >
-    <ButtonOne
-      class="buttonOne"
-      v-if="authStore.isManager && props.contentType === 'brand'"
-      :to="{ name: 'newBrandAdmin' }"
-      >Add new brand</ButtonOne
-    >
+  <div class="kz-items-grid-wrapper">
+    <!-- Loading Skeleton Grid -->
+    <div v-if="isLoading" class="kz-items-grid kz-items-grid--loading">
+      <div v-for="n in 8" :key="n" class="kz-skeleton-card">
+        <div class="kz-skeleton-media" />
+        <div class="kz-skeleton-body">
+          <div class="kz-skeleton-line kz-skeleton-line--short" />
+          <div class="kz-skeleton-line" />
+          <div class="kz-skeleton-line kz-skeleton-line--half" />
+        </div>
+      </div>
+    </div>
 
-    <ButtonOne
-      class="buttonOne"
-      v-if="authStore.isManager && props.contentType === 'product'"
-      :to="{ name: 'newProductAdmin' }"
-      >Add new product</ButtonOne
-    >
-    <ButtonOne
-      class="buttonOne"
-      v-if="authStore.isManager && props.contentType === 'product' && props.filterBy === 'category'"
-      :to="{ name: 'categoryAdmin', params: { categoryId: route.params.categoryId } }"
-      >Edit category</ButtonOne
-    >
-    <ButtonOne
-      class="buttonOne"
-      v-if="authStore.isManager && props.contentType === 'product' && props.filterBy === 'brand'"
-      :to="{ name: 'brandAdmin', params: { brandId: route.params.brandId } }"
-      >Edit brand</ButtonOne
-    >
+    <!-- Active Products Grid -->
+    <div v-else-if="items && items.length > 0" class="kz-items-grid">
+      <ItemCard
+        v-for="item in items"
+        :key="item._id"
+        :item="item"
+        :content-type="contentType || 'product'"
+        @quick-add="$emit('quickAdd', $event)"
+      />
+    </div>
+
+    <!-- Empty State Fallback -->
+    <div v-else class="kz-grid-empty">
+      <div class="kz-empty-symbol">💡</div>
+      <h4 class="kz-empty-title">
+        {{ localeStore.currentLocale === 'ar' ? 'لا توجد منتجات مطابقة' : 'No products found' }}
+      </h4>
+      <p class="kz-empty-text">
+        {{
+          localeStore.currentLocale === 'ar'
+            ? 'جرّب تعديل الفلاتر أو البحث بكلمات عامة'
+            : 'Try adjusting your filters or resetting selections'
+        }}
+      </p>
+    </div>
   </div>
-  <section id="itemsCards">
-    <ItemCard
-      v-for="item in filteredItems"
-      :key="item._id"
-      :item="item"
-      :contentType="contentType"
-    />
-  </section>
 </template>
 
 <style scoped>
-.container1 {
-  display: flex;
-  flex-direction: row;
-  justify-content: space-between;
-  align-items: center;
+.kz-items-grid-wrapper {
+  width: 100%;
 }
-.buttonOne {
-  margin-right: 3rem;
-  margin-top: 2rem;
-}
-h1 {
-  margin-left: 3rem;
-}
-#itemsCards {
+
+.kz-items-grid {
   display: grid;
-  padding: 3rem;
-  justify-items: center;
-  grid-gap: 2rem;
-}
-input {
-  height: 2rem;
-  width: 20%;
-  padding-left: 1rem;
-  margin-top: 2rem;
-  margin-left: 3rem;
-  border-radius: 0.5rem;
-  border: none;
-  color: black;
-  transition: background-color 0.2s ease-in-out;
-}
-input:focus {
-  outline: none;
-  border: #01bbf1 3px solid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 1.25rem;
 }
 
-input::placeholder {
-  color: #0f172a;
-  opacity: 0.7;
-}
-
-@media screen and (min-width: 0px) and (max-width: 480px) {
-  #itemsCards {
-    grid-template-columns: repeat(1, 1fr);
-  }
-}
-@media screen and (min-width: 481px) and (max-width: 768px) {
-  #itemsCards {
-    grid-template-columns: repeat(2, 1fr);
-  }
-}
-@media screen and (min-width: 769px) {
-  #itemsCards {
+@media (max-width: 1100px) {
+  .kz-items-grid {
     grid-template-columns: repeat(3, 1fr);
   }
+}
+
+@media (max-width: 768px) {
+  .kz-items-grid {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 0.75rem;
+  }
+}
+
+@media (max-width: 480px) {
+  .kz-items-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Skeleton Loading */
+.kz-skeleton-card {
+  border: 1px solid var(--kz-color-border-hairline);
+  background: var(--kz-color-surface-white);
+  padding: 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.kz-skeleton-media {
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  background: #f0ebe7;
+  animation: pulse 1.5s infinite ease-in-out;
+}
+
+.kz-skeleton-body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.kz-skeleton-line {
+  height: 12px;
+  background: #f0ebe7;
+  animation: pulse 1.5s infinite ease-in-out;
+}
+
+.kz-skeleton-line--short {
+  width: 40%;
+}
+
+.kz-skeleton-line--half {
+  width: 60%;
+}
+
+@keyframes pulse {
+  0% {
+    opacity: 0.6;
+  }
+  50% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0.6;
+  }
+}
+
+/* Empty State */
+.kz-grid-empty {
+  padding: 4rem 2rem;
+  text-align: center;
+  border: 1px dashed var(--kz-color-border-hairline);
+  background: #faf8f5;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+
+.kz-empty-symbol {
+  font-size: 2.5rem;
+  margin-bottom: 1rem;
+}
+
+.kz-empty-title {
+  font-family: var(--kz-font-serif);
+  font-size: 1.25rem;
+  color: var(--kz-color-text-primary);
+  margin-bottom: 0.5rem;
+}
+
+.kz-empty-text {
+  font-size: 0.875rem;
+  color: var(--kz-color-text-muted);
+  max-width: 400px;
 }
 </style>
