@@ -23,3 +23,6 @@ Thumbs.db
 
 # Tool & Analysis Outputs
 graphify-out/
+
+# Runtime User/Admin Uploads (Images, PDFs, Inquiries)
+backend/uploads/

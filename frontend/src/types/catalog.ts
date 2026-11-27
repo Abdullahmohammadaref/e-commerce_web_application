@@ -124,6 +124,7 @@ export interface Product {
   brand: Brand | string
   basePrice: number
   effectiveMinPrice?: number
+  price?: number
   image?: string
   thumbnail?: string
   hoverImage?: string

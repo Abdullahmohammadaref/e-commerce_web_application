@@ -5,9 +5,10 @@
 -->
 
 <script setup lang="ts">
-import { ref, computed } from 'vue'
+import { computed } from 'vue'
 import { RouterLink } from 'vue-router'
 import { useLocaleStore } from '@/stores/localeStore'
+import { useWishlistStore } from '@/stores/wishlistStore'
 
 const props = defineProps<{
   item: any
@@ -19,7 +20,11 @@ const emit = defineEmits<{
 }>()
 
 const localeStore = useLocaleStore()
-const isWishlisted = ref(false)
+const wishlistStore = useWishlistStore()
+const isWishlisted = computed(() => {
+  const id = props.item?._id ? String(props.item._id) : ''
+  return id ? wishlistStore.isInWishlist(id) : false
+})
 
 const isProduct = computed(() => !props.contentType || props.contentType === 'product')
 
@@ -72,10 +77,12 @@ const priceSAR = computed(() => {
   return Number(p).toFixed(2)
 })
 
-function handleToggleWishlist(e: Event) {
+async function handleToggleWishlist(e: Event) {
   e.preventDefault()
   e.stopPropagation()
-  isWishlisted.value = !isWishlisted.value
+  if ((props.contentType === 'product' || !props.contentType) && props.item?._id) {
+    await wishlistStore.toggleItem(props.item)
+  }
   emit('toggleWishlist', props.item)
 }
 </script>

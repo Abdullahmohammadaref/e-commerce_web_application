@@ -215,12 +215,17 @@ async function loadDynamicColumn3(dept: Category | undefined, sub: Category | nu
 
 watch(
   [currentCategory, hoveredSubcategory],
-  ([cat, sub]) => {
+  ([cat, sub], prev) => {
     if (previewTimer) clearTimeout(previewTimer)
     const token = ++previewRequestToken
+    const delay = prev ? 50 : 0
+    if (delay === 0) {
+      void loadDynamicColumn3(cat, sub, token)
+      return
+    }
     previewTimer = setTimeout(() => {
       void loadDynamicColumn3(cat, sub, token)
-    }, 60)
+    }, delay)
   },
   { immediate: true },
 )
@@ -231,7 +236,8 @@ function resolveAsset(src?: string): string {
   }
   if (src.startsWith('http') || src.startsWith('data:')) return src
   const base = import.meta.env.VITE_BACKEND_LOCAL_HOST || ''
-  return `${base}${src}`
+  const normalized = src.startsWith('/') ? src : `/${src}`
+  return `${base}${normalized}`
 }
 
 function selectTopCategory(idx: number) {
@@ -349,7 +355,11 @@ function navigateToAll() {
               </button>
             </div>
 
-            <div v-if="featuredProducts.length > 0" class="kz-featured-grid">
+            <div
+              v-if="featuredProducts.length > 0"
+              class="kz-featured-grid"
+              :class="{ 'is-loading-preview': isLoadingPreview }"
+            >
               <div
                 v-for="prod in featuredProducts"
                 :key="prod._id"
@@ -413,10 +423,20 @@ function navigateToAll() {
 
 .kz-mega-menu-band {
   width: 100%;
+  min-height: 290px;
   background: #ffffff;
   border-top: 1px solid var(--kz-border, #e5e0dc);
   border-bottom: 1px solid var(--kz-border, #e5e0dc);
   box-shadow: 0 12px 28px rgba(18, 17, 16, 0.08);
+}
+
+.kz-featured-grid.is-loading-preview {
+  opacity: 0.55;
+  transition: opacity 0.2s ease;
+}
+
+.kz-featured-grid {
+  transition: opacity 0.2s ease;
 }
 
 .kz-mega-menu-container {

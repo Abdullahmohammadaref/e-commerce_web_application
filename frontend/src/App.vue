@@ -1,19 +1,27 @@
 <script setup lang="ts">
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed, onMounted, watch } from 'vue'
 import { RouterView, useRoute } from 'vue-router'
 import { useLocaleStore } from '@/stores/locale'
 import { useCatalogStore } from '@/stores/catalogStore'
 import { useAuthStore } from '@/stores/authStore'
+import { useCartStore } from '@/stores/cartStore'
+import { useWishlistStore } from '@/stores/wishlistStore'
 
 import AnnouncementBar from '@/components/AnnouncementBar.vue'
 import NavBar from '@/components/NavBar.vue'
 import SideBar from '@/components/SideBar.vue'
 import SiteFooter from '@/components/SiteFooter.vue'
+import CartDrawer from '@/components/cart/CartDrawer.vue'
+import WishlistDrawer from '@/components/wishlist/WishlistDrawer.vue'
+import ShareModal from '@/components/wishlist/ShareModal.vue'
+import ToastNotification from '@/components/ui/ToastNotification.vue'
 
 const route = useRoute()
 const localeStore = useLocaleStore()
 const catalogStore = useCatalogStore()
 const authStore = useAuthStore()
+const cartStore = useCartStore()
+const wishlistStore = useWishlistStore()
 
 const isSidebarShown = ref(false)
 
@@ -33,7 +41,22 @@ onMounted(() => {
     const isPreview = route.query.preview === 'true' && authStore.isStaff
     catalogStore.fetchStorefrontSettings(isPreview)
   }
+  cartStore.initCart()
+  wishlistStore.initWishlist()
 })
+
+watch(
+  () => authStore.token,
+  (newToken, oldToken) => {
+    if (newToken && !oldToken) {
+      cartStore.syncCart()
+      wishlistStore.syncWishlist()
+    } else if (!newToken && oldToken) {
+      cartStore.reset()
+      wishlistStore.fetchWishlist()
+    }
+  },
+)
 </script>
 
 <template>
@@ -45,6 +68,10 @@ onMounted(() => {
       <RouterView :key="$route.path" />
     </main>
     <SiteFooter v-if="!isMinimalLayout" />
+    <CartDrawer />
+    <WishlistDrawer />
+    <ShareModal />
+    <ToastNotification />
   </div>
 </template>
 

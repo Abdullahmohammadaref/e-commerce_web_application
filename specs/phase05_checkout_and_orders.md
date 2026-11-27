@@ -10,7 +10,7 @@
 The goal of Phase 05 is to complete the transactional and fulfillment lifecycle of Karizma Middle East, connecting the customer checkout funnel with Saudi payment rails, carrier logistics, and the staff management console:
 1. **Enclosed 3-Step Checkout Funnel (`CheckoutView.vue`)**: Rebuild into Stitch `checkout_page` (`62a8bd7c...`):
    * **Step 1 (Customer & Delivery Address)**: Smart Hybrid KSA Address Form. City dropdown, District, Street description, Full Name, Email, and Mobile Number (accepting `05xxxxxxxx` or `+9665xxxxxxxx`). Includes a 1-click shortcut for shoppers with an SPL Short Code (e.g. `JDBE7843`) to auto-fill City and District. Zero friction, 100% carrier API compliant.
-   * **Step 2 (Fulfillment Method)**: Choice between Express Delivery (reads configurable `StorefrontSettings.shippingSettings`: `freeShippingEnabled`, `freeShippingThreshold`, `flatShippingFee`) and Store Pickup (Store Branch, 0 SAR).
+   * **Step 2 (Fulfillment Method)**: Choice between Express Delivery (reads configurable `StorefrontSettings.shippingSettings`: `freeShippingEnabled`, `freeShippingThreshold`, `flatShippingFee`) and Store Pickup (dynamically populated from active `Warehouse` records via `GET /api/settings/warehouses?activeOnly=true`, 0 SAR).
    * **Step 3 (Payment Rails)**: Moyasar Saudi rails (Mada, Apple Pay, Visa/Mastercard) and Pay at Store on Pickup (for store pickup).
 2. **Pluggable Payment Service (Adapter Pattern)**: Implementing `PaymentProvider` interface from `GEMINI.md` 2.1:
    * `MoyasarAdapter`: Production/Sandbox integration with Moyasar API.
@@ -50,7 +50,7 @@ The goal of Phase 05 is to complete the transactional and fulfillment lifecycle 
 > **So that** I can pick up my order today from the store counter.
 
 * **Scenario 2.1 (Store Pickup Flow):**
-  * **Given** a customer selects *"Store Pickup (Jeddah Store Branch)"* in Step 2,
+  * **Given** a customer selects *"Store Pickup"* and chooses an active Store Branch (e.g., `Jeddah1` from active `Warehouse` records) in Step 2,
   * **When** they proceed to Step 3,
   * **Then** shipping fee is 0 SAR, and the payment options include *"Pay at Store Counter on Pickup"*. Confirming places the order with status `confirmed`.
 
@@ -93,13 +93,13 @@ The goal of Phase 05 is to complete the transactional and fulfillment lifecycle 
 | `backend/src/services/payment/PaymentService.ts` | Unified payment dispatcher routing requests to the configured adapter. |
 | `backend/src/services/shipping/ShippingService.ts` | Rule-based KSA shipping engine reading `StorefrontSettings.shippingSettings` (`freeShippingEnabled`, `freeShippingThreshold`, `flatShippingFee`) plus 0 SAR store pickup. |
 | `backend/src/services/invoice/ZatcaInvoiceService.ts` | TLV Base64 QR code generator and ZATCA tax invoice data builder strictly reading the order's frozen `pricing` tax snapshot. |
-| `backend/models/order.model.js` | Full Mongoose Order schema (orderNumber, user ref, guestEmail, guestPhone, address, items with price/tax snapshots, `pricing` with `taxRatePercent`, `priceIncludesVat`, `subtotalBeforeTax`, `vatAmount`, `shippingFee`, `total`, status, paymentDetails, trackingNumber, trackingToken). |
-| `backend/controllers/orderController.js` | Endpoints: Create order, verify payment, get customer orders, get order by ID/tracking token, admin update status/tracking. |
-| `backend/routes/orderRoutes.js` | Routes for `/api/orders/*`. |
-| `backend/tests/order.test.ts` | Automated in-memory test suite verifying order creation, mock payment execution, stock deduction, shipping rules, and ZATCA QR code generation using `backend/tests/setup.ts`. |
+| `backend/src/models/order.model.ts` | Strict TypeScript Mongoose Order schema inside `backend/src/` (`orderNumber`, `user` ref, `guestEmail`, `guestPhone`, `address`, `pickupWarehouseId`, `items` with price/tax/warehouse snapshots, `pricing` with `taxRatePercent`, `priceIncludesVat`, `subtotalBeforeTax`, `vatAmount`, `shippingFee`, `total`, `status`, `payment`, `shipping`, `trackingToken`). |
+| `backend/src/controllers/orderController.ts` | Strict TypeScript controller (`createOrder` reusing `cartPricingService.ts`, `getOrderByTrackingToken`, `getOrderById`, `adminListOrders`, `adminUpdateStatus`). |
+| `backend/src/routes/orderRoutes.ts` | Strict TypeScript Express router for `/api/orders/*`. |
+| `backend/tests/order.test.ts` | Automated in-memory test suite verifying order creation, mock payment execution, stock deduction, shipping rule math, and ZATCA QR code generation using `backend/tests/setup.ts`. |
 | `frontend/src/types/order.ts` | Client-side TypeScript contracts for Checkout Form, Address, Order, and Payment Payload. |
-| `frontend/src/views/CheckoutView.vue` | Enclosed 3-Step Checkout View matching Stitch `62a8bd7c...`. |
-| `frontend/src/views/OrderSuccessView.vue` | Order confirmation view matching Stitch `a40f0e45...` with ZATCA invoice download and password claiming. |
+| `frontend/src/views/CheckoutView.vue` | Enclosed 3-Step Checkout View matching Stitch `62a8bd7c...` (replaces Phase 04 `CheckoutPlaceholderView.vue`). |
+| `frontend/src/views/OrderSuccessView.vue` | Order confirmation view matching Stitch `a40f0e45...` with ZATCA invoice download and password claiming via `POST /api/auth/set-password`. |
 | `frontend/src/views/OrderFailedView.vue` | Payment unsuccessful & recovery view matching Stitch `19a7a57af878...`. |
 | `frontend/src/views/OrderDetailView.vue` | 4-step live fulfillment tracking view matching Stitch `7d627e52...` accessible via account or secure tracking token. |
 | `frontend/src/views/admin/AdminOrdersView.vue` | Orders & Logistics Hub matching Stitch `4e50f5d2...` with status filter tabs and search. |
@@ -108,14 +108,16 @@ The goal of Phase 05 is to complete the transactional and fulfillment lifecycle 
 ### B. Files to Modify (Upgrades to Existing Assets):
 | File Path | Changes Required |
 | :--- | :--- |
-| `backend/models/purchase.model.js` | Replaced by `order.model.js`. Deprecated schema re-exports `Order` model to ensure backwards compatibility. |
-| `backend/controllers/purchaseController.js` | Refactored to delegate to `orderController.js` using `PaymentService`. |
-| `backend/routes/purchaseRoutes.js` | Mounts clean order endpoints `/api/orders`. |
-| `backend/index.js` | Mounts `/api/orders` routes. |
-| `frontend/src/router/index.js` | Register `/checkout`, `/checkout/success`, `/checkout/failed`, `/orders/track`, `/account/orders/:orderId`, `/admin/orders`, `/admin/orders/:orderId`. |
+| `backend/models/purchase.model.js` | Replaced by `backend/src/models/order.model.ts`. Deprecated schema re-exports `OrderModel` to ensure backwards compatibility. |
+| `backend/controllers/purchaseController.js` | Refactored to delegate to `backend/src/controllers/orderController.ts` using `PaymentService`. |
+| `backend/routes/purchaseRoutes.js` | Mounts/forwards clean order endpoints `/api/orders`. |
+| `backend/index.js` | Mounts `/api/orders` (`backend/src/routes/orderRoutes.ts`). |
+| `frontend/src/App.vue` | Add `/checkout*` routes to `isMinimalLayout` so checkout uses enclosed layout without storefront navbar/footer chrome. |
+| `frontend/src/stores/cartStore.ts` | Expose helper / clear state cleanly on order completion (`clearCart` / localStorage reset). |
+| `frontend/src/router/index.js` | Replace `CheckoutPlaceholderView.vue` on `/checkout` with `CheckoutView.vue`; register `/checkout/success`, `/checkout/failed`, `/orders/track`, `/account/orders/:orderId`, `/admin/orders`, `/admin/orders/:orderId`. |
 
 ### C. Files to Delete:
-* **None**. Existing files are upgraded in-place with legacy aliases.
+* `frontend/src/views/CheckoutPlaceholderView.vue` (temporary Phase 04 placeholder replaced by `CheckoutView.vue`).
 
 ---
 
@@ -123,12 +125,12 @@ The goal of Phase 05 is to complete the transactional and fulfillment lifecycle 
 
 ### Step 1: Strict TypeScript Contracts & Order Data Model
 1. Create `backend/src/types/order.ts` and `frontend/src/types/order.ts`.
-2. Create `backend/models/order.model.js`:
+2. Create `backend/src/models/order.model.ts`:
    * `orderNumber`: String (e.g. `KZ-94821`), unique indexed.
    * `user`: ObjectId ref `'User'`, required.
    * `contact`: `{ name: String, email: String, phone: String }`.
-   * `fulfillment`: `{ type: 'express_delivery' | 'store_pickup', address: { city, district, street, splCode }, storeBranch: String }`.
-   * `items`: Array of ordered variant items with snapshot unit price (VAT-inclusive), SKU, title, chosen dynamic attributes, line VAT snapshot, and warehouse source.
+   * `fulfillment`: `{ type: 'express_delivery' | 'store_pickup', address: { city, district, street, splCode }, warehouseId: ObjectId, warehouseName: BilingualText }`.
+   * `items`: Array of ordered variant items with snapshot unit price (VAT-inclusive), SKU, title, chosen dynamic attributes (`selectedSpecDisplays`), line VAT snapshot, and decremented warehouse source.
    * `pricing`: `{ taxRatePercent: Number, priceIncludesVat: Boolean, subtotalBeforeTax: Number, vatAmount: Number, shippingFee: Number, total: Number }` — **immutable snapshot frozen at checkout time** (calculated at order creation via live `StorefrontSettings.taxSettings.taxRatePercent` as `vatAmount = itemsTotal * (rate / (100 + rate))`). Never recalculated when global VAT settings later change.
    * `status`: Enum `['confirmed', 'processing', 'shipped', 'delivered', 'cancelled']`, default `'confirmed'`.
    * `payment`: `{ provider: 'moyasar' | 'store_pickup_pay' | 'mock', transactionId: String, method: String, paidAt: Date }`.
@@ -151,18 +153,18 @@ The goal of Phase 05 is to complete the transactional and fulfillment lifecycle 
    * Implements standard Tag-Length-Value (TLV) Base64 QR code encoding strictly from the persisted Order's `pricing.total` and `pricing.vatAmount` snapshot (Seller: "كاريزما الشرق الأوسط", VAT: `310123456700003`, Timestamp, Total, VAT).
 
 ### Step 3: Backend Order Controller, Routes & Automated Tests
-1. Create `backend/controllers/orderController.js`:
-   * `createOrder`: Validates active-warehouse stock (`variants[].warehouseStock` across active `Warehouse` records), reads live `StorefrontSettings.taxSettings.taxRatePercent` and `shippingSettings`, snapshots extracted VAT and totals immutably onto `order.pricing`, creates customer user if not existing (`isPasswordSet: false`), executes payment via `PaymentService`, decrements warehouse inventory, clears cart, and generates tracking token.
+1. Create `backend/src/controllers/orderController.ts`:
+   * `createOrder`: Reuses `cartPricingService.ts` helpers to validate active-warehouse stock (`variants[].warehouseStock` matching active `Warehouse` records) and read live `StorefrontSettings.taxSettings.taxRatePercent` + `shippingSettings`, snapshots extracted VAT and totals immutably onto `order.pricing`, creates/resolves customer user (`isPasswordSet: false`) + returns claim session JWT when needed for post-purchase `POST /api/auth/set-password`, executes payment via `PaymentService`, decrements matching active `Warehouse` `variants[].warehouseStock[].quantity` & recalculates `product.stock`, clears `CartModel` (matching `userId` and/or `req.guestId`), and generates `trackingToken`.
    * `getOrderByTrackingToken`: Returns order details and invoice data for direct email links without requiring authentication.
    * `getOrderById`: Returns order for authenticated customer or admin.
    * `adminListOrders`: Returns paginated orders with status filters.
    * `adminUpdateStatus`: Updates fulfillment status (`processing`, `shipped`, `delivered`) and assigns carrier tracking number.
-2. Mount in `backend/routes/orderRoutes.js`.
+2. Mount in `backend/src/routes/orderRoutes.ts` (and `backend/index.js`).
 3. Create `backend/tests/order.test.ts`:
    * Tests: Order creation, mock payment execution, stock deduction, shipping rule math, guest account creation, and ZATCA QR code generation against `setup.ts`.
 
 ### Step 4: Enclosed 3-Step Checkout View (`CheckoutView.vue`)
-1. Create `frontend/src/views/CheckoutView.vue` matching Stitch `62a8bd7c...`:
+1. Update `frontend/src/App.vue` `isMinimalLayout` to include `/checkout*` routes and create `frontend/src/views/CheckoutView.vue` matching Stitch `62a8bd7c...` (deleting Phase 04's `CheckoutPlaceholderView.vue`):
    * Enclosed layout (header shows only Karizma logo + secure checkout lock icon, removing distracting navigation).
    * **Step 1 (Customer & Address)**:
      * Full Name, Email, Mobile Number (`+9665...`).
@@ -170,16 +172,16 @@ The goal of Phase 05 is to complete the transactional and fulfillment lifecycle 
      * City dropdown, District, and Street description inputs.
    * **Step 2 (Fulfillment)**:
      * Card 1: Express Delivery (KSA) — dynamically displays Free Threshold or Standard Fee from `shippingSettings`.
-     * Card 2: Store Pickup — Store Branch (0 SAR).
+     * Card 2: Store Pickup — dynamically lists active `Warehouse` store branches via `GET /api/settings/warehouses?activeOnly=true` (0 SAR).
    * **Step 3 (Payment)**:
      * Tabbed selector: Mada / Apple Pay / Credit Card (via Moyasar) vs. Pay at Store Counter.
-   * Sticky Order Summary on the side with live item count, extracted VAT (reading live `taxRatePercent`), shipping fee, and VAT-inclusive total in SAR.
+   * Sticky Order Summary on the side reading `cartStore` (live item count, extracted VAT via `taxRatePercent`, shipping fee, VAT-inclusive total in SAR), clearing `cartStore` cleanly upon successful order placement.
 
 ### Step 5: Order Confirmation & Live Tracking Views
 1. Create `frontend/src/views/OrderSuccessView.vue` matching Stitch `a40f0e45...`:
    * Order `#KZ-94821` confirmed banner.
    * ZATCA Phase 1 Tax Invoice preview with QR code and PDF download button.
-   * Post-purchase account claiming card: Set password with visual strength indicator to save address and order history.
+   * Post-purchase account claiming card: Set password with visual strength indicator calling Phase 02's existing `POST /api/auth/set-password`.
    * Link to live tracking.
 2. Create `frontend/src/views/OrderFailedView.vue` matching Stitch `19a7a57af878...`:
    * Clear decline reason and retry button.
@@ -217,7 +219,7 @@ npm test --prefix backend
 1. **Checkout Flow as Guest**:
    * Open `/cart` in an incognito window, click `CHECKOUT`.
    * Step 1: Enter Name, Mobile `0501234567`, SPL code `JDBE7843` $\rightarrow$ City/District auto-fill.
-   * Step 2: Select *Express Site Delivery*.
+   * Step 2: Select *Express Delivery*.
    * Step 3: Choose Mada (mock payment) $\rightarrow$ click `Pay Now`.
 2. **Order Success & Account Claiming**:
    * Page redirects to `/checkout/success` with Order `#KZ-94821`.
@@ -227,7 +229,7 @@ npm test --prefix backend
    * Copy the direct tracking link (`/orders/track?id=KZ-94821&token=...`) into a new incognito window.
    * Confirm order status renders cleanly without requesting login.
 4. **Admin Order Fulfillment**:
-   * Open `http://localhost:5173/admin/orders`.
+   * Open `http://localhost:5180/admin/orders`.
    * Find Order `#KZ-94821` $\rightarrow$ open detail $\rightarrow$ advance status to `shipped` with SMSA tracking number `SMSA-123456`.
    * Refresh the customer tracking window $\rightarrow$ confirms status displays *Shipped* with live SMSA link.
 

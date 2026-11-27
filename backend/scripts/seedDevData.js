@@ -6,7 +6,8 @@
  */
 
 import dotenv from 'dotenv';
-dotenv.config({ path: './backend/.env' });
+import { existsSync } from 'fs';
+dotenv.config({ path: existsSync('./backend/.env') ? './backend/.env' : './.env' });
 import mongoose from 'mongoose';
 import bcrypt from 'bcrypt';
 
@@ -981,9 +982,26 @@ async function seedDatabase() {
     ];
 
     for (const p of productsData) {
+      const firstImage =
+        p.image || p.thumbnail || (Array.isArray(p.images) ? p.images[0] : '') || '';
+      const gallery =
+        Array.isArray(p.gallery) && p.gallery.length > 0
+          ? p.gallery
+          : Array.isArray(p.images)
+            ? p.images
+            : firstImage
+              ? [firstImage]
+              : [];
+
       const existing = await Product.findOne({ slug: p.slug });
       const doc = existing || new Product();
-      doc.set(p);
+      doc.set({
+        ...p,
+        image: firstImage,
+        thumbnail: p.thumbnail || firstImage,
+        gallery,
+        price: p.price !== undefined ? p.price : p.basePrice || 0,
+      });
       await doc.save();
       console.log(`  ✓ Product seeded: ${p.name.ar} (${p.slug})`);
     }

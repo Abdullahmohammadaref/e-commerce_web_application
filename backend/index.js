@@ -19,7 +19,11 @@ import purchaseRoutes from './routes/purchaseRoutes.js';
 import authRoutes from './routes/authRoutes.js';
 import storefrontRoutes from './routes/storefrontRoutes.js';
 import warehouseRoutes from './src/routes/warehouseRoutes.ts';
+import cartRoutes from './src/routes/cartRoutes.ts';
+import wishlistRoutes from './src/routes/wishlistRoutes.ts';
 import './src/models/warehouse.model.ts';
+import './src/models/cart.model.ts';
+import './src/models/wishlist.model.ts';
 import AttributeDefinition from './models/attribute.model.js';
 import Product from './models/product.model.js';
 import { ensureDefaultAttributes, syncCatalogDerivedData } from './utils/catalogSpecs.js';
@@ -30,7 +34,7 @@ const __dirname = dirname(__filename);
 
 const app = express();
 
-app.use(cors());
+app.use(cors({ exposedHeaders: ['x-guest-session'] }));
 app.use(express.json());
 app.use(guestSession);
 
@@ -64,6 +68,10 @@ app.use('/purchase', purchaseRoutes);
 app.use('/api/settings/storefront', storefrontRoutes);
 app.use('/settings/storefront', storefrontRoutes);
 app.use('/api/settings/warehouses', warehouseRoutes);
+
+// Hybrid Guest/Authenticated Cart & Wishlist Engine Routes
+app.use('/api/cart', cartRoutes);
+app.use('/api/wishlist', wishlistRoutes);
 
 const port = process.env.PORT || 5025;
 

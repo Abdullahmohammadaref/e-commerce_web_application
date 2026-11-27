@@ -979,6 +979,19 @@ onMounted(() => {
                 <td class="col-actions">
                   <div class="action-cell">
                     <RouterLink
+                      :to="`/product/${prod.slug || prod._id}`"
+                      target="_blank"
+                      class="btn-table-action"
+                      :title="
+                        localeStore.currentLocale === 'ar'
+                          ? 'عرض صفحة المنتج في المتجر'
+                          : 'View Product in Store'
+                      "
+                      @click.stop
+                    >
+                      <span class="material-symbols-outlined icon-sm">open_in_new</span>
+                    </RouterLink>
+                    <RouterLink
                       :to="`/admin/products/${prod._id}`"
                       class="btn-table-action"
                       @click.stop

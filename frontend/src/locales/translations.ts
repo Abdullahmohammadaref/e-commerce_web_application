@@ -164,6 +164,113 @@ export interface LocaleDictionary {
     visa: string
     mastercard: string
   }
+  pdp: {
+    sku: string
+    selectOptions: string
+    inStockCount: string
+    outOfStock: string
+    warehouseAvailability: string
+    branchStockCount: string
+    branchOutOfStock: string
+    addToCart: string
+    saveToWishlist: string
+    savedInWishlist: string
+    downloadSpecSheet: string
+    specsHeading: string
+    relatedHeading: string
+    viewAllCategory: string
+    unavailableTitle: string
+    unavailableDesc: string
+    browseCategory: string
+    browseBrand: string
+    browseCatalogue: string
+    vatIncludedRate: string
+    installmentPrefix: string
+    installmentSuffix: string
+    freeShippingOver: string
+    flatShippingNotice: string
+    zoomHint: string
+    closeZoom: string
+    warrantyNote: string
+    returnsNote: string
+  }
+  cart: {
+    title: string
+    drawerTitle: string
+    itemsCount: string
+    continueShopping: string
+    clearCart: string
+    shareCart: string
+    moveToWishlist: string
+    remove: string
+    each: string
+    vatIncluded: string
+    orderSummary: string
+    subtotalExclVat: string
+    includedVat: string
+    shippingLabel: string
+    freeLabel: string
+    freeShippingUnlocked: string
+    addMoreForFreeShipping: string
+    standardDeliveryNotice: string
+    totalLabel: string
+    allTaxesIncluded: string
+    promoPlaceholder: string
+    applyPromo: string
+    proceedToCheckout: string
+    viewFullCart: string
+    emptyTitle: string
+    emptyDesc: string
+    exploreCatalogue: string
+    recommendedTitle: string
+    unavailableNotice: string
+    outOfStockNotice: string
+    clampedNotice: string
+    secureCheckoutBadge: string
+    warrantyBadge: string
+    returnsBadge: string
+    acceptedPayments: string
+  }
+  wishlist: {
+    title: string
+    drawerTitle: string
+    shareWishlist: string
+    addAllToCart: string
+    moveToCart: string
+    viewFullWishlist: string
+    emptyTitle: string
+    emptyDesc: string
+    exploreCatalogue: string
+    recommendedTitle: string
+    inStock: string
+    lowStock: string
+    outOfStock: string
+    unavailableNotice: string
+  }
+  share: {
+    shareWishlistTitle: string
+    shareCartTitle: string
+    shareWishlistSubtitle: string
+    shareCartSubtitle: string
+    directLinkLabel: string
+    copyLink: string
+    copied: string
+    quickChannels: string
+    whatsappChannel: string
+    emailChannel: string
+    validityNotice: string
+    close: string
+    sharedWishlistHeader: string
+    sharedCartHeader: string
+    copyAllToCart: string
+    addToMyCart: string
+    availableItemsLabel: string
+    unavailableItemNotice: string
+    invalidShareTitle: string
+    invalidShareDesc: string
+    whatsappWishlistText: string
+    whatsappCartText: string
+  }
 }
 
 export const translations: { ar: LocaleDictionary; en: LocaleDictionary } = {
@@ -337,6 +444,119 @@ export const translations: { ar: LocaleDictionary; en: LocaleDictionary } = {
       visa: 'فيزا',
       mastercard: 'ماستركارد',
     },
+    pdp: {
+      sku: 'رمز المنتج (SKU)',
+      selectOptions: 'اختر المواصفات المطلوبة',
+      inStockCount: 'متوفر في المخزون',
+      outOfStock: 'نفد من المخزون حالياً',
+      warehouseAvailability: 'التوفر حسب الفروع والمستودعات',
+      branchStockCount: 'متوفر',
+      branchOutOfStock: 'غير متوفر حالياً',
+      addToCart: 'إضافة إلى السلة',
+      saveToWishlist: 'حفظ في المفضلة',
+      savedInWishlist: 'محفوظ في المفضلة',
+      downloadSpecSheet: 'تحميل ورقة المواصفات الفنية PDF',
+      specsHeading: 'المواصفات الفنية للمنتج',
+      relatedHeading: 'منتجات ذات صلة من نفس القسم',
+      viewAllCategory: 'عرض جميع منتجات القسم',
+      unavailableTitle: 'هذا المنتج لم يعد متوفراً',
+      unavailableDesc:
+        'عذراً، هذا المنتج غير متاح للبيع حالياً أو تم إيقافه. يمكنك استعراض البدائل المتوفرة في نفس القسم أو العلامة التجارية.',
+      browseCategory: 'تصفح القسم',
+      browseBrand: 'تصفح العلامة التجارية',
+      browseCatalogue: 'تصفح الكتالوج',
+      vatIncludedRate: 'شامل ضريبة القيمة المضافة ({rate}%)',
+      installmentPrefix: 'أو قسّمها على 4 دفعات بدون فوائد بقيمة',
+      installmentSuffix: 'شهرياً',
+      freeShippingOver: 'توصيل مجاني للطلبات بقيمة {threshold} ⃁ فأكثر',
+      flatShippingNotice: 'رسوم التوصيل السريع الثابتة: {fee} ⃁',
+      zoomHint: 'اضغط للتكبير',
+      closeZoom: 'إغلاق التكبير',
+      warrantyNote: 'ضمان رسمي معتمد لمدة 5 سنوات',
+      returnsNote: 'استبدال واسترجاع خلال 14 يوماً',
+    },
+    cart: {
+      title: 'سلة المشتريات',
+      drawerTitle: 'سلة المشتريات',
+      itemsCount: 'منتجات',
+      continueShopping: 'متابعة التسوق',
+      clearCart: 'تفريغ السلة',
+      shareCart: 'مشاركة السلة',
+      moveToWishlist: 'نقل للمفضلة',
+      remove: 'حذف',
+      each: 'للقطعة',
+      vatIncluded: 'شامل الضريبة',
+      orderSummary: 'ملخص الطلب',
+      subtotalExclVat: 'المجموع الفرعي (قبل الضريبة)',
+      includedVat: 'ضريبة القيمة المضافة المشمولة ({rate}%)',
+      shippingLabel: 'رسوم التوصيل السريع',
+      freeLabel: 'مجاني',
+      freeShippingUnlocked: 'تم تفعيل الشحن السريع المجاني ✓',
+      addMoreForFreeShipping: 'أضف منتجات بقيمة {amount} ⃁ للحصول على توصيل مجاني',
+      standardDeliveryNotice: 'توصيل قياسي سريع لجميع مدن المملكة: {fee} ⃁',
+      totalLabel: 'الإجمالي النهائي',
+      allTaxesIncluded: 'شامل جميع الضرائب وضريبة القيمة المضافة',
+      promoPlaceholder: 'أدخل كود الخصم',
+      applyPromo: 'تطبيق',
+      proceedToCheckout: 'إتمام الطلب والدفع',
+      viewFullCart: 'عرض وتعديل السلة الكاملة',
+      emptyTitle: 'سلة المشتريات فارغة حالياً',
+      emptyDesc:
+        'لم تقم بإضافة أي منتجات إضاءة أو مفاتيح إلى سلتك بعد. تصفح مجموعتنا الكاملة وابدأ التسوق.',
+      exploreCatalogue: 'استكشف الكتالوج',
+      recommendedTitle: 'أكمل طلبك بمنتجات مختارة',
+      unavailableNotice: 'هذا المنتج لم يعد متوفراً',
+      outOfStockNotice: 'نفد من المخزون حالياً',
+      clampedNotice: 'تم تعديل الكمية تلقائياً حسب المتوفر في المخزون',
+      secureCheckoutBadge: 'دفع إلكتروني مشفر وآمن 100%',
+      warrantyBadge: 'ضمان رسمي 5 سنوات معتمد من ساسو',
+      returnsBadge: 'استرجاع مجاني خلال 14 يوماً للمنتجات غير المركبة',
+      acceptedPayments: 'طرق الدفع المقبولة',
+    },
+    wishlist: {
+      title: 'قائمة المفضلة',
+      drawerTitle: 'المفضلة',
+      shareWishlist: 'مشاركة المفضلة',
+      addAllToCart: 'إضافة الكل للسلة',
+      moveToCart: 'أضف إلى السلة',
+      viewFullWishlist: 'عرض صفحة المفضلة الكاملة',
+      emptyTitle: 'قائمة المفضلة فارغة حالياً',
+      emptyDesc:
+        'لم تقم بحفظ أي منتجات بعد. اضغط على أيقونة القلب لحفظ وحدات الإضاءة والعودة إليها لاحقاً أو مشاركتها.',
+      exploreCatalogue: 'تصفح المنتجات',
+      recommendedTitle: 'منتجات مقترحة قد تعجبك',
+      inStock: 'متوفر في المخزون',
+      lowStock: 'كمية محدودة',
+      outOfStock: 'نفد من المخزون',
+      unavailableNotice: 'هذا المنتج لم يعد متوفراً',
+    },
+    share: {
+      shareWishlistTitle: 'مشاركة قائمة المفضلة',
+      shareCartTitle: 'مشاركة سلة المشتريات',
+      shareWishlistSubtitle:
+        'شارك هذه القائمة عبر الرابط المباشر أو الواتساب دون الحاجة لإنشاء حساب.',
+      shareCartSubtitle:
+        'شارك محتويات سلتك كنسخة للقراءة فقط ليتمكن الطرف الآخر من إضافتها لسلته بضغطة واحدة.',
+      directLinkLabel: 'رابط المشاركة المباشر',
+      copyLink: 'نسخ الرابط',
+      copied: 'تم النسخ',
+      quickChannels: 'قنوات المشاركة السريعة',
+      whatsappChannel: 'مشاركة عبر واتساب',
+      emailChannel: 'إرسال بالبريد الإلكتروني',
+      validityNotice: 'رابط عام للقراءة فقط • يعرض التوفر الفعلي في المستودعات',
+      close: 'إغلاق',
+      sharedWishlistHeader: 'قائمة مفضلة مشاركة',
+      sharedCartHeader: 'سلة مشتريات مشاركة',
+      copyAllToCart: 'نسخ الكل إلى سلتي',
+      addToMyCart: 'إضافة إلى سلتي',
+      availableItemsLabel: 'منتجات متوفرة',
+      unavailableItemNotice: 'هذا المنتج لم يعد متوفراً',
+      invalidShareTitle: 'رابط المشاركة غير صالح أو منتهي الصلاحية',
+      invalidShareDesc:
+        'لم نتمكن من العثور على القائمة المطلوبة. يمكنك تصفح الكتالوج الكامل لمتجر كاريزما.',
+      whatsappWishlistText: 'تصفح قائمة المنتجات المحفوظة لدي من متجر كاريزما الشرق الأوسط:',
+      whatsappCartText: 'تصفح سلة المشتريات الخاصة بي من متجر كاريزما الشرق الأوسط:',
+    },
   },
   en: {
     announcement: {
@@ -507,6 +727,119 @@ export const translations: { ar: LocaleDictionary; en: LocaleDictionary } = {
       applePay: 'Apple Pay',
       visa: 'Visa',
       mastercard: 'Mastercard',
+    },
+    pdp: {
+      sku: 'SKU',
+      selectOptions: 'Select Product Options',
+      inStockCount: 'In Stock',
+      outOfStock: 'Currently Out of Stock',
+      warehouseAvailability: 'Branch & Warehouse Availability',
+      branchStockCount: 'available',
+      branchOutOfStock: 'Out of stock',
+      addToCart: 'Add to Cart',
+      saveToWishlist: 'Save to Wishlist',
+      savedInWishlist: 'Saved in Wishlist',
+      downloadSpecSheet: 'Download Technical Spec Sheet (PDF)',
+      specsHeading: 'Technical Specifications',
+      relatedHeading: 'Related Products in This Category',
+      viewAllCategory: 'View All in Category',
+      unavailableTitle: 'Product no longer available',
+      unavailableDesc:
+        'This product is currently unavailable or has been discontinued. You can explore available alternatives in the same category or brand.',
+      browseCategory: 'Browse Category',
+      browseBrand: 'Browse Brand',
+      browseCatalogue: 'Browse Catalogue',
+      vatIncludedRate: 'VAT Included ({rate}%)',
+      installmentPrefix: 'Or 4 interest-free payments of',
+      installmentSuffix: '',
+      freeShippingOver: 'Free express delivery on orders over {threshold} ⃁',
+      flatShippingNotice: 'Standard express delivery fee: {fee} ⃁',
+      zoomHint: 'Click to zoom',
+      closeZoom: 'Close zoom',
+      warrantyNote: '5-Year Official Warranty',
+      returnsNote: '14-Day Free Returns',
+    },
+    cart: {
+      title: 'Shopping Cart',
+      drawerTitle: 'Shopping Bag',
+      itemsCount: 'items',
+      continueShopping: 'Continue Shopping',
+      clearCart: 'Clear Cart',
+      shareCart: 'Share Cart',
+      moveToWishlist: 'Move to Wishlist',
+      remove: 'Remove',
+      each: 'each',
+      vatIncluded: 'VAT Included',
+      orderSummary: 'Order Summary',
+      subtotalExclVat: 'Subtotal (Excl. VAT)',
+      includedVat: 'Included ZATCA VAT ({rate}%)',
+      shippingLabel: 'Express KSA Delivery',
+      freeLabel: 'FREE',
+      freeShippingUnlocked: 'Free Express Delivery Unlocked ✓',
+      addMoreForFreeShipping: 'Add {amount} ⃁ more for Free Express Delivery',
+      standardDeliveryNotice: 'Standard KSA express delivery: {fee} ⃁',
+      totalLabel: 'Total',
+      allTaxesIncluded: 'All taxes & VAT included',
+      promoPlaceholder: 'Enter Promo Code',
+      applyPromo: 'Apply',
+      proceedToCheckout: 'Proceed to Checkout',
+      viewFullCart: 'View Full Cart',
+      emptyTitle: 'Your Cart is Currently Empty',
+      emptyDesc:
+        'You have not added any lighting products or switches to your cart yet. Browse our catalog to start shopping.',
+      exploreCatalogue: 'Explore Catalogue',
+      recommendedTitle: 'Complete Your Setup',
+      unavailableNotice: 'This product is no longer available',
+      outOfStockNotice: 'Currently out of stock',
+      clampedNotice: 'Quantity adjusted to match active warehouse stock',
+      secureCheckoutBadge: '100% Encrypted & Secure Checkout',
+      warrantyBadge: '5-Year Official SASO Warranty',
+      returnsBadge: '14-Day Free Returns on Uninstalled Products',
+      acceptedPayments: 'Accepted Payment Methods',
+    },
+    wishlist: {
+      title: 'My Wishlist',
+      drawerTitle: 'Wishlist',
+      shareWishlist: 'Share Wishlist',
+      addAllToCart: 'Add All to Cart',
+      moveToCart: 'Add to Cart',
+      viewFullWishlist: 'View Full Wishlist',
+      emptyTitle: 'Your Wishlist is Currently Empty',
+      emptyDesc:
+        'You have not saved any products yet. Tap the heart icon on any item to save it for later or share your list.',
+      exploreCatalogue: 'Explore Catalogue',
+      recommendedTitle: 'Recommended for You',
+      inStock: 'In Stock',
+      lowStock: 'Low Stock',
+      outOfStock: 'Out of Stock',
+      unavailableNotice: 'This product is no longer available',
+    },
+    share: {
+      shareWishlistTitle: 'Share Wishlist',
+      shareCartTitle: 'Share Cart',
+      shareWishlistSubtitle:
+        'Share your saved items via link or WhatsApp — no account required for recipients.',
+      shareCartSubtitle:
+        'Share a read-only copy of your cart so anyone can copy all active items into their own cart.',
+      directLinkLabel: 'Direct Share Link',
+      copyLink: 'Copy Link',
+      copied: 'Copied',
+      quickChannels: 'Quick Share Channels',
+      whatsappChannel: 'Share via WhatsApp',
+      emailChannel: 'Share via Email',
+      validityNotice: 'Public read-only link • Live stock & availability checked automatically',
+      close: 'Close',
+      sharedWishlistHeader: 'Shared Wishlist',
+      sharedCartHeader: 'Shared Shopping Cart',
+      copyAllToCart: 'Copy All to My Cart',
+      addToMyCart: 'Add to My Cart',
+      availableItemsLabel: 'available items',
+      unavailableItemNotice: 'This product is no longer available',
+      invalidShareTitle: 'Shared Link Not Found or Expired',
+      invalidShareDesc:
+        'We could not find this shared list. Feel free to browse our full lighting catalog.',
+      whatsappWishlistText: 'Check out my saved items from Karizma Middle East:',
+      whatsappCartText: 'Check out my shopping cart from Karizma Middle East:',
     },
   },
 }

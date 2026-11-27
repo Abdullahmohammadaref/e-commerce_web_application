@@ -11,11 +11,11 @@ import {
   updateWarehouse,
   deleteWarehouse,
 } from '../controllers/warehouseController.ts';
-import { requireAuth, requireStaff, requireManager } from '../middlewares/authMiddleware.ts';
+import { optionalAuth, requireAuth, requireManager } from '../middlewares/authMiddleware.ts';
 
 const router = express.Router();
 
-router.get('/', requireAuth, requireStaff, readWarehouses);
+router.get('/', optionalAuth, readWarehouses);
 router.post('/', requireAuth, requireManager, createWarehouse);
 router.put('/:warehouseId', requireAuth, requireManager, updateWarehouse);
 router.delete('/:warehouseId', requireAuth, requireManager, deleteWarehouse);

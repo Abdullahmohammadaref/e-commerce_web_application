@@ -498,7 +498,6 @@ onMounted(async () => {
         <div class="sections-col">
           <div class="sections-header">
             <h2 class="col-title">{{ isAr ? 'أقسام الصفحة الرئيسية' : 'Homepage Sections' }}</h2>
-            <span class="pill-count">{{ isAr ? '4 أقسام' : '4 Modules' }}</span>
           </div>
 
           <div class="sections-list">
@@ -1450,14 +1449,6 @@ onMounted(async () => {
   text-transform: uppercase;
   letter-spacing: 1px;
   color: #111111;
-}
-
-.pill-count {
-  font-size: 10px;
-  background-color: #f6f3f2;
-  border: 1px solid #e5e0dc;
-  padding: 2px 6px;
-  color: #777777;
 }
 
 .sections-list {

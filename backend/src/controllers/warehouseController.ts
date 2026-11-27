@@ -72,8 +72,21 @@ async function generateUniqueWarehouseCode(baseRaw: string): Promise<string> {
  */
 export async function readWarehouses(req: Request, res: Response): Promise<void> {
   try {
+    const isStaff = Boolean(req.user && ['employee', 'manager', 'admin'].includes(req.user.role));
+    const activeOnly = req.query.activeOnly === 'true';
+
+    // Public storefront callers may read active warehouses only; inactive/full list requires staff role
+    if (!isStaff && !activeOnly) {
+      if (!req.user) {
+        res.status(401).json({ message: 'Authentication required' });
+      } else {
+        res.status(403).json({ message: 'Access restricted to staff accounts' });
+      }
+      return;
+    }
+
     const filter: { isActive?: boolean } = {};
-    if (req.query.activeOnly === 'true') {
+    if (activeOnly || !isStaff) {
       filter.isActive = true;
     }
     const warehouses = await WarehouseModel.find(filter).sort({ sortOrder: 1, createdAt: 1 }).lean();

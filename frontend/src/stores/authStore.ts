@@ -229,6 +229,28 @@ export const useAuthStore = defineStore('auth', () => {
     return data.user as AuthUser
   }
 
+  function captureGuestSession(res: Response): void {
+    const headerToken = res.headers.get('x-guest-session')
+    if (headerToken && headerToken.includes('.')) {
+      guestId.value = headerToken
+      localStorage.setItem('kz_guest_id', headerToken)
+    }
+  }
+
+  function getSessionHeaders(includeJson = false): Record<string, string> {
+    const headers: Record<string, string> = {}
+    if (includeJson) {
+      headers['Content-Type'] = 'application/json'
+    }
+    if (token.value) {
+      headers['Authorization'] = `Bearer ${token.value}`
+    }
+    if (guestId.value && guestId.value.includes('.')) {
+      headers['x-guest-session'] = guestId.value
+    }
+    return headers
+  }
+
   /**
    * Sign out
    */
@@ -253,6 +275,8 @@ export const useAuthStore = defineStore('auth', () => {
     register,
     adminLogin,
     initGuestSession,
+    captureGuestSession,
+    getSessionHeaders,
     setPassword,
     fetchCurrentUser,
     updateProfile,

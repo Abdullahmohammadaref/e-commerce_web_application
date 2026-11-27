@@ -59,7 +59,7 @@ const router = createRouter({
       meta: { pageMode: 'products' },
     },
     {
-      path: '/product/:productId',
+      path: '/product/:idOrSlug',
       name: 'product',
       component: () => import('@/views/ProductView.vue'),
     },
@@ -163,6 +163,32 @@ const router = createRouter({
       path: '/cart',
       name: 'cart',
       component: () => import('@/views/CartView.vue'),
+    },
+    {
+      path: '/wishlist',
+      name: 'wishlist',
+      component: () => import('@/views/WishlistView.vue'),
+    },
+    {
+      path: '/wishlist/share/:token',
+      name: 'shared-wishlist',
+      component: () => import('@/views/SharedWishlistView.vue'),
+      meta: {
+        shareType: 'wishlist',
+      },
+    },
+    {
+      path: '/cart/share/:token',
+      name: 'shared-cart',
+      component: () => import('@/views/SharedWishlistView.vue'),
+      meta: {
+        shareType: 'cart',
+      },
+    },
+    {
+      path: '/checkout',
+      name: 'checkout',
+      component: () => import('@/views/CheckoutPlaceholderView.vue'),
     },
     // User Purchases & Orders (Requires authenticated account)
     {

@@ -6,7 +6,8 @@
 -->
 
 <script setup lang="ts">
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed, onMounted, watch } from 'vue'
+import { useRoute, RouterLink } from 'vue-router'
 import { useHead } from '@unhead/vue'
 import AdminLayout from '@/components/admin/AdminLayout.vue'
 import AdminSelect from '@/components/admin/AdminSelect.vue'
@@ -22,6 +23,7 @@ import type {
   CategorySpecTemplateItem,
 } from '@/types/catalog'
 
+const route = useRoute()
 const authStore = useAuthStore()
 const localeStore = useLocaleStore()
 const isAr = computed(() => localeStore.currentLocale === 'ar')
@@ -903,10 +905,39 @@ async function deleteAttribute(a: AttributeDefinition) {
   }
 }
 
-onMounted(() => {
-  loadCategories()
-  loadBrands()
-  loadAttributes()
+function applyDeepLinkEditFromQuery() {
+  const tab = route.query.tab
+  if (tab === 'brands' || tab === 'attributes' || tab === 'categories') {
+    activeTab.value = tab
+  }
+  const catId = typeof route.query.editCategory === 'string' ? route.query.editCategory : ''
+  if (catId && flatCategories.value.length > 0) {
+    const matchedCat = flatCategories.value.find((c) => c._id === catId || c.slug === catId)
+    if (matchedCat) {
+      activeTab.value = 'categories'
+      openEditCategoryDrawer(matchedCat)
+    }
+  }
+  const brandId = typeof route.query.editBrand === 'string' ? route.query.editBrand : ''
+  if (brandId && brands.value.length > 0) {
+    const matchedBrand = brands.value.find((b) => b._id === brandId || b.slug === brandId)
+    if (matchedBrand) {
+      activeTab.value = 'brands'
+      openEditBrandModal(matchedBrand)
+    }
+  }
+}
+
+watch(
+  () => route.query,
+  () => {
+    applyDeepLinkEditFromQuery()
+  },
+)
+
+onMounted(async () => {
+  await Promise.all([loadCategories(), loadBrands(), loadAttributes()])
+  applyDeepLinkEditFromQuery()
 })
 </script>
 
@@ -1080,6 +1111,16 @@ onMounted(() => {
                     </td>
                     <td class="text-right">
                       <div class="action-cell">
+                        <RouterLink
+                          v-if="dept.slug"
+                          :to="`/categories/${dept.slug}`"
+                          target="_blank"
+                          class="btn-table-action"
+                          :title="isAr ? 'عرض في المتجر' : 'View in Store'"
+                          @click.stop
+                        >
+                          <span class="material-symbols-outlined icon-xs">open_in_new</span>
+                        </RouterLink>
                         <button class="btn-table-action" @click.stop="openEditCategoryDrawer(dept)">
                           {{ isAr ? 'تعديل' : 'Edit' }}
                         </button>
@@ -1150,6 +1191,20 @@ onMounted(() => {
                       </td>
                       <td class="text-right">
                         <div class="action-cell">
+                          <RouterLink
+                            v-if="child.slug"
+                            :to="
+                              dept.slug
+                                ? `/categories/${dept.slug}/${child.slug}`
+                                : `/categories/${child.slug}`
+                            "
+                            target="_blank"
+                            class="btn-table-action"
+                            :title="isAr ? 'عرض في المتجر' : 'View in Store'"
+                            @click.stop
+                          >
+                            <span class="material-symbols-outlined icon-xs">open_in_new</span>
+                          </RouterLink>
                           <button
                             class="btn-table-action"
                             @click.stop="openEditCategoryDrawer(child)"
@@ -1249,6 +1304,16 @@ onMounted(() => {
                   </td>
                   <td class="text-right">
                     <div class="action-cell">
+                      <RouterLink
+                        v-if="b.slug"
+                        :to="`/brands/${b.slug}`"
+                        target="_blank"
+                        class="btn-table-action"
+                        :title="isAr ? 'عرض في المتجر' : 'View in Store'"
+                        @click.stop
+                      >
+                        <span class="material-symbols-outlined icon-xs">open_in_new</span>
+                      </RouterLink>
                       <button class="btn-table-action" @click.stop="openEditBrandModal(b)">
                         {{ isAr ? 'تعديل' : 'Edit' }}
                       </button>
@@ -1545,6 +1610,15 @@ onMounted(() => {
         </div>
 
         <div class="drawer-footer">
+          <RouterLink
+            v-if="isEditingCat && catForm.slug"
+            :to="`/categories/${catForm.slug}`"
+            target="_blank"
+            class="btn-secondary"
+          >
+            <span class="material-symbols-outlined icon-xs">open_in_new</span>
+            <span>{{ isAr ? 'عرض في المتجر' : 'View in Store' }}</span>
+          </RouterLink>
           <button class="btn-secondary" @click="closeCatDrawer">
             {{ isAr ? 'إلغاء' : 'Cancel' }}
           </button>
@@ -1668,6 +1742,15 @@ onMounted(() => {
         </div>
 
         <div class="modal-footer">
+          <RouterLink
+            v-if="isEditingBrand && brandForm.slug"
+            :to="`/brands/${brandForm.slug}`"
+            target="_blank"
+            class="btn-secondary"
+          >
+            <span class="material-symbols-outlined icon-xs">open_in_new</span>
+            <span>{{ isAr ? 'عرض في المتجر' : 'View in Store' }}</span>
+          </RouterLink>
           <button class="btn-secondary" @click="closeBrandModal">
             {{ isAr ? 'إلغاء' : 'Cancel' }}
           </button>

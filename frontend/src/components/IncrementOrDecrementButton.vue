@@ -1,29 +1,59 @@
-<script setup lang="ts"></script>
+<!--
+  @component IncrementOrDecrementButton
+  @description Tactile 90-degree square stepper control button used in PDP, CartDrawer, and CartView.
+-->
+
+<script setup lang="ts">
+defineProps<{
+  disabled?: boolean
+  ariaLabel?: string
+}>()
+</script>
 
 <template>
-  <button class="button" type="button">
+  <button class="qty-stepper-btn" type="button" :disabled="disabled" :aria-label="ariaLabel">
     <slot />
   </button>
 </template>
 
 <style scoped>
-.button {
-  background-color: #01bbf1;
-  padding: 0 1rem;
-  border-radius: 5rem;
-  color: black;
-  transition: all 0.2s ease-in-out;
-  height: 1.9rem;
-  text-align: center;
-  font-weight: bold;
+.qty-stepper-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 2.25rem;
+  height: 2.25rem;
+  padding: 0 0.5rem;
+  background-color: var(--kz-surface-white, #ffffff);
+  color: var(--kz-text-primary, #121212);
+  border: 1px solid var(--kz-border, #e5e2dc);
+  border-radius: 0px !important;
+  font-family: var(--kz-font-mono, monospace);
   font-size: 1rem;
-  overflow: hidden;
-  border: none;
-  display: inline-block;
+  font-weight: 600;
+  line-height: 1;
+  cursor: pointer;
+  transition:
+    background-color 0.15s ease,
+    color 0.15s ease,
+    border-color 0.15s ease;
+  user-select: none;
 }
 
-.button:hover {
-  background-color: #018cda;
-  transform: translateY(-0.1rem);
+.qty-stepper-btn:hover:not(:disabled) {
+  background-color: var(--kz-obsidian, #0a0a0a);
+  color: var(--kz-surface-white, #ffffff);
+  border-color: var(--kz-obsidian, #0a0a0a);
+}
+
+.qty-stepper-btn:focus-visible {
+  outline: 2px solid var(--kz-gold, #c5a059);
+  outline-offset: -2px;
+}
+
+.qty-stepper-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+  background-color: var(--kz-surface-stone, #f5f3ef);
 }
 </style>

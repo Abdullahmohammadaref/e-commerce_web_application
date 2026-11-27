@@ -7,10 +7,13 @@
 import multer from 'multer';
 import sharp from 'sharp';
 import fs from 'fs/promises';
-import path from 'path';
+import path, { dirname } from 'path';
+import { fileURLToPath } from 'url';
 import { existsSync, mkdirSync } from 'fs';
 
-const UPLOAD_ROOT = path.resolve(process.cwd(), 'uploads');
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = dirname(__filename);
+const UPLOAD_ROOT = path.resolve(__dirname, '../uploads');
 const TEMP_DIR = path.join(UPLOAD_ROOT, 'temp');
 const PRODUCTS_DIR = path.join(UPLOAD_ROOT, 'products');
 const DOCUMENTS_DIR = path.join(UPLOAD_ROOT, 'documents');

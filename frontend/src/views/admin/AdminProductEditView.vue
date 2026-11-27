@@ -465,6 +465,72 @@ function swapPrimaryAndSecondaryImages() {
   hoverImageFile.value = prevFile
 }
 
+function movePrimaryToGallery() {
+  if (!imagePreview.value && !form.value.imageUrl && !imageFile.value) return
+  galleryItems.value.unshift({
+    id: `gal-${++gallerySeq}`,
+    url: form.value.imageUrl,
+    preview: imagePreview.value || form.value.imageUrl,
+    file: imageFile.value,
+  })
+  form.value.imageUrl = ''
+  form.value.thumbnailUrl = ''
+  imagePreview.value = ''
+  imageFile.value = null
+}
+
+function moveSecondaryToGallery() {
+  if (!hoverImagePreview.value && !form.value.hoverImageUrl && !hoverImageFile.value) return
+  galleryItems.value.unshift({
+    id: `gal-${++gallerySeq}`,
+    url: form.value.hoverImageUrl,
+    preview: hoverImagePreview.value || form.value.hoverImageUrl,
+    file: hoverImageFile.value,
+  })
+  form.value.hoverImageUrl = ''
+  hoverImagePreview.value = ''
+  hoverImageFile.value = null
+}
+
+function setGalleryItemAsPrimary(index: number) {
+  const picked = galleryItems.value[index]
+  if (!picked) return
+  galleryItems.value.splice(index, 1)
+
+  if (imagePreview.value || form.value.imageUrl || imageFile.value) {
+    galleryItems.value.splice(index, 0, {
+      id: `gal-${++gallerySeq}`,
+      url: form.value.imageUrl,
+      preview: imagePreview.value || form.value.imageUrl,
+      file: imageFile.value,
+    })
+  }
+
+  form.value.imageUrl = picked.url
+  form.value.thumbnailUrl = picked.url
+  imagePreview.value = picked.preview
+  imageFile.value = picked.file
+}
+
+function setGalleryItemAsSecondary(index: number) {
+  const picked = galleryItems.value[index]
+  if (!picked) return
+  galleryItems.value.splice(index, 1)
+
+  if (hoverImagePreview.value || form.value.hoverImageUrl || hoverImageFile.value) {
+    galleryItems.value.splice(index, 0, {
+      id: `gal-${++gallerySeq}`,
+      url: form.value.hoverImageUrl,
+      preview: hoverImagePreview.value || form.value.hoverImageUrl,
+      file: hoverImageFile.value,
+    })
+  }
+
+  form.value.hoverImageUrl = picked.url
+  hoverImagePreview.value = picked.preview
+  hoverImageFile.value = picked.file
+}
+
 // File Handlers
 function onImageSelected(event: Event) {
   const target = event.target as HTMLInputElement
@@ -877,16 +943,29 @@ onMounted(async () => {
             {{
               isEditMode
                 ? isAr
-                  ? `تعديل المنتج: ${form.name.ar || form.name.en || 'المنتج'}`
-                  : `Edit Product: ${form.name.en || form.name.ar || 'Product'}`
+                  ? 'تعديل المنتج'
+                  : 'Edit Product'
                 : isAr
                   ? 'إضافة منتج جديد للكتالوج'
                   : 'New Product'
             }}
           </h1>
+          <p v-if="isEditMode && (form.name.en || form.name.ar)" class="page-product-subtitle">
+            {{ isAr ? form.name.ar || form.name.en : form.name.en || form.name.ar }}
+          </p>
         </div>
 
         <div class="header-actions">
+          <RouterLink
+            v-if="isEditMode && (form.slug || productId)"
+            :to="`/product/${form.slug || productId}`"
+            target="_blank"
+            class="btn-secondary"
+          >
+            <span class="material-symbols-outlined icon-sm">open_in_new</span>
+            <span>{{ isAr ? 'عرض في المتجر' : 'View in Store' }}</span>
+          </RouterLink>
+
           <RouterLink to="/admin/products" class="btn-secondary">
             <span class="material-symbols-outlined icon-sm">close</span>
             <span>{{ isAr ? 'تراجع' : 'Discard' }}</span>
@@ -1411,6 +1490,15 @@ onMounted(async () => {
                       <span class="material-symbols-outlined icon-xs">upload</span>
                       <span>{{ isAr ? 'اختيار صورة من الجهاز' : 'Upload Image File' }}</span>
                     </button>
+                    <button
+                      v-if="imagePreview || form.imageUrl"
+                      type="button"
+                      class="btn-upload-square"
+                      :title="isAr ? 'نقل إلى المعرض' : 'Move to Gallery'"
+                      @click="movePrimaryToGallery"
+                    >
+                      <span>{{ isAr ? 'إلى المعرض' : 'To Gallery' }}</span>
+                    </button>
                     <span v-if="imageFile" class="file-picked-name">{{ imageFile.name }}</span>
                   </div>
                 </div>
@@ -1492,6 +1580,15 @@ onMounted(async () => {
                       <span class="material-symbols-outlined icon-xs">upload</span>
                       <span>{{ isAr ? 'اختيار صورة من الجهاز' : 'Upload Hover Image' }}</span>
                     </button>
+                    <button
+                      v-if="hoverImagePreview || form.hoverImageUrl"
+                      type="button"
+                      class="btn-upload-square"
+                      :title="isAr ? 'نقل إلى المعرض' : 'Move to Gallery'"
+                      @click="moveSecondaryToGallery"
+                    >
+                      <span>{{ isAr ? 'إلى المعرض' : 'To Gallery' }}</span>
+                    </button>
                     <span v-if="hoverImageFile" class="file-picked-name">{{
                       hoverImageFile.name
                     }}</span>
@@ -1570,6 +1667,24 @@ onMounted(async () => {
                       <span class="gallery-index-badge">#{{ idx + 1 }}</span>
                     </div>
                     <div class="gallery-thumb-actions">
+                      <button
+                        type="button"
+                        class="btn-gal-step"
+                        :title="isAr ? 'تعيين كصورة رئيسية (الأولى)' : 'Set as Primary (1st)'"
+                        @click="setGalleryItemAsPrimary(idx)"
+                      >
+                        {{ isAr ? 'رئيسية' : '1st' }}
+                      </button>
+                      <button
+                        type="button"
+                        class="btn-gal-step"
+                        :title="
+                          isAr ? 'تعيين كصورة ثانوية (عند التمرير)' : 'Set as Secondary Hover'
+                        "
+                        @click="setGalleryItemAsSecondary(idx)"
+                      >
+                        {{ isAr ? 'ثانوية' : '2nd' }}
+                      </button>
                       <button
                         type="button"
                         class="btn-gal-step"
@@ -1844,6 +1959,14 @@ onMounted(async () => {
   font-weight: 600;
   color: #111111;
   letter-spacing: -0.5px;
+  margin: 0;
+}
+
+.page-product-subtitle {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 500;
+  color: #5c554e;
 }
 
 .page-desc {
@@ -2423,7 +2546,7 @@ onMounted(async () => {
 
 .gallery-thumb-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
   gap: 10px;
   margin-top: 8px;
 }

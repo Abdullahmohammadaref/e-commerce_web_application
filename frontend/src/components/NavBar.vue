@@ -10,6 +10,7 @@ import { RouterLink, useRouter } from 'vue-router'
 import { useLocaleStore } from '@/stores/locale'
 import { useAuthStore } from '@/stores/authStore'
 import { useCartStore } from '@/stores/cartStore'
+import { useWishlistStore } from '@/stores/wishlistStore'
 import { useCatalogStore } from '@/stores/catalogStore'
 import MegaMenu from '@/components/nav/MegaMenu.vue'
 import SearchModal from '@/components/search/SearchModal.vue'
@@ -27,6 +28,7 @@ const router = useRouter()
 const localeStore = useLocaleStore()
 const authStore = useAuthStore()
 const cartStore = useCartStore()
+const wishlistStore = useWishlistStore()
 const catalogStore = useCatalogStore()
 
 const isScrolled = ref(false)
@@ -34,16 +36,35 @@ const searchQuery = ref('')
 const isMegaMenuOpen = ref(false)
 const hoveredCategoryIndex = ref(0)
 let megaMenuTimer: ReturnType<typeof setTimeout> | null = null
+let megaMenuOpenIntentTimer: ReturnType<typeof setTimeout> | null = null
 
 const openMegaMenu = (categoryIndex?: number) => {
   if (megaMenuTimer) clearTimeout(megaMenuTimer)
-  if (typeof categoryIndex === 'number' && categoryIndex >= 0) {
-    hoveredCategoryIndex.value = categoryIndex
+  if (megaMenuOpenIntentTimer) clearTimeout(megaMenuOpenIntentTimer)
+
+  const delay = isMegaMenuOpen.value ? 0 : 280
+  if (delay === 0) {
+    if (typeof categoryIndex === 'number' && categoryIndex >= 0) {
+      hoveredCategoryIndex.value = categoryIndex
+    }
+    isMegaMenuOpen.value = true
+    return
   }
-  isMegaMenuOpen.value = true
+
+  megaMenuOpenIntentTimer = setTimeout(() => {
+    if (typeof categoryIndex === 'number' && categoryIndex >= 0) {
+      hoveredCategoryIndex.value = categoryIndex
+    }
+    isMegaMenuOpen.value = true
+    megaMenuOpenIntentTimer = null
+  }, delay)
 }
 
 const closeMegaMenuWithDelay = () => {
+  if (megaMenuOpenIntentTimer) {
+    clearTimeout(megaMenuOpenIntentTimer)
+    megaMenuOpenIntentTimer = null
+  }
   if (megaMenuTimer) clearTimeout(megaMenuTimer)
   megaMenuTimer = setTimeout(() => {
     isMegaMenuOpen.value = false
@@ -52,6 +73,14 @@ const closeMegaMenuWithDelay = () => {
 
 const cancelMegaMenuClose = () => {
   if (megaMenuTimer) clearTimeout(megaMenuTimer)
+}
+
+const handleCategoryClick = () => {
+  if (megaMenuOpenIntentTimer) {
+    clearTimeout(megaMenuOpenIntentTimer)
+    megaMenuOpenIntentTimer = null
+  }
+  isMegaMenuOpen.value = false
 }
 
 const openSearch = () => {
@@ -79,22 +108,24 @@ onUnmounted(() => {
     window.removeEventListener('scroll', handleScroll)
   }
   if (megaMenuTimer) clearTimeout(megaMenuTimer)
+  if (megaMenuOpenIntentTimer) clearTimeout(megaMenuOpenIntentTimer)
 })
 
-const cartCount = computed(() => {
-  if (!cartStore.products || !Array.isArray(cartStore.products)) return 0
-  return cartStore.products.reduce((acc, item) => acc + (item.quantity || 1), 0)
-})
+const cartCount = computed(() => cartStore.totalItems)
 
-// Stored or mock wishlist count for Phase 01 presentation
-const wishlistCount = ref(0)
+const wishlistCount = computed(() => wishlistStore.totalCount)
 
 const handleToggleSidebar = () => {
   emit('toggleSidebar')
 }
 
 const handleWishlistClick = () => {
+  wishlistStore.toggleDrawer(true)
   emit('open-wishlist')
+}
+
+const handleCartClick = () => {
+  cartStore.toggleDrawer(true)
 }
 
 const handleLocaleToggle = () => {
@@ -371,11 +402,12 @@ const promoLinkAttrs = computed(() => {
           </button>
 
           <!-- Shopping Cart Trigger -->
-          <RouterLink
-            :to="{ name: 'cart' }"
+          <button
+            type="button"
             class="action-icon-btn"
             :aria-label="localeStore.dict.nav.cart"
             :title="localeStore.dict.nav.cart"
+            @click="handleCartClick"
           >
             <svg
               class="action-svg"
@@ -394,7 +426,7 @@ const promoLinkAttrs = computed(() => {
               <path d="M16 10a4 4 0 0 1-8 0" />
             </svg>
             <span v-if="cartCount > 0" class="badge-count">{{ cartCount }}</span>
-          </RouterLink>
+          </button>
 
           <!-- High-Contrast Obsidian Action for Sign In / Account -->
           <RouterLink
@@ -460,7 +492,7 @@ const promoLinkAttrs = computed(() => {
             class="category-nav-item"
             @mouseenter="openMegaMenu(idx)"
           >
-            <RouterLink :to="cat.path" class="category-nav-link" @click="isMegaMenuOpen = false">
+            <RouterLink :to="cat.path" class="category-nav-link" @click="handleCategoryClick">
               {{ cat.name }}
             </RouterLink>
           </li>
@@ -487,13 +519,15 @@ const promoLinkAttrs = computed(() => {
     </aside>
 
     <!-- Desktop Cascading Mega Menu -->
-    <MegaMenu
-      v-if="isMegaMenuOpen"
-      :initial-category-index="hoveredCategoryIndex"
-      @close="isMegaMenuOpen = false"
-      @mouseenter="cancelMegaMenuClose"
-      @mouseleave="closeMegaMenuWithDelay"
-    />
+    <Transition name="kz-megamenu">
+      <MegaMenu
+        v-if="isMegaMenuOpen"
+        :initial-category-index="hoveredCategoryIndex"
+        @close="isMegaMenuOpen = false"
+        @mouseenter="cancelMegaMenuClose"
+        @mouseleave="closeMegaMenuWithDelay"
+      />
+    </Transition>
 
     <!-- Centered Typeahead Search Modal -->
     <SearchModal
@@ -796,22 +830,25 @@ const promoLinkAttrs = computed(() => {
   border-top: 1px solid var(--kz-border-hairline, rgba(18, 17, 16, 0.08));
   border-bottom: 1px solid var(--kz-border-hairline, rgba(18, 17, 16, 0.08));
   background-color: var(--kz-surface-container-low, #f7f5f0);
-  font-size: 0.8125rem;
+  font-size: 0.74rem;
 }
 
 .category-nav-container {
   max-width: 1440px;
   margin: 0 auto;
-  padding: 0.65rem 1.5rem;
+  padding: 0.5rem 1.5rem;
   display: flex;
   align-items: center;
+  justify-content: flex-start;
 }
 
 .category-nav-list {
   list-style: none;
   display: flex;
   align-items: center;
-  gap: 2.25rem;
+  justify-content: flex-start;
+  flex-wrap: wrap;
+  gap: 1.5rem;
   margin: 0;
   padding: 0;
 }
@@ -821,12 +858,13 @@ const promoLinkAttrs = computed(() => {
 }
 
 .category-nav-link {
+  font-size: 0.74rem;
   font-weight: 600;
   text-transform: uppercase;
-  letter-spacing: 0.05em;
+  letter-spacing: 0.04em;
   color: var(--kz-text-secondary, #5c554e);
   text-decoration: none;
-  padding-bottom: 0.25rem;
+  padding-bottom: 0.2rem;
   border-bottom: 2px solid transparent;
   transition: all 0.2s ease;
 }
@@ -896,6 +934,19 @@ const promoLinkAttrs = computed(() => {
 .promo-arrow {
   display: inline-block;
   font-weight: bold;
+}
+
+.kz-megamenu-enter-active,
+.kz-megamenu-leave-active {
+  transition:
+    opacity 0.28s cubic-bezier(0.16, 1, 0.3, 1),
+    transform 0.28s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.kz-megamenu-enter-from,
+.kz-megamenu-leave-to {
+  opacity: 0;
+  transform: translateY(-6px);
 }
 
 .mobile-search-btn {

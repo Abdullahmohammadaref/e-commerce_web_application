@@ -11,6 +11,7 @@ import { useRoute, useRouter, RouterLink } from 'vue-router'
 import { useHead } from '@unhead/vue'
 import { useCatalogStore } from '@/stores/catalogStore'
 import { useLocaleStore } from '@/stores/localeStore'
+import { useAuthStore } from '@/stores/authStore'
 import ItemsGrid from '@/components/ItemsGrid.vue'
 import DiscoveryCardStrip from '@/components/catalog/DiscoveryCardStrip.vue'
 import TriStateCategoryTree from '@/components/catalog/TriStateCategoryTree.vue'
@@ -36,6 +37,43 @@ const route = useRoute()
 const router = useRouter()
 const catalogStore = useCatalogStore()
 const localeStore = useLocaleStore()
+const authStore = useAuthStore()
+
+const staffAdminLink = computed<{ to: string; label: string } | null>(() => {
+  if (!authStore.isStaff) return null
+  const isAr = localeStore.currentLocale === 'ar'
+  if (
+    (resolvedMode.value === 'category-group' || resolvedMode.value === 'category-leaf') &&
+    currentCategory.value?._id
+  ) {
+    return {
+      to: `/admin/categories?editCategory=${encodeURIComponent(currentCategory.value._id)}`,
+      label: isAr ? 'تعديل القسم في لوحة الإدارة' : 'Edit Category in Admin',
+    }
+  }
+  if (resolvedMode.value === 'brand-detail' && currentBrand.value?._id) {
+    return {
+      to: `/admin/categories?tab=brands&editBrand=${encodeURIComponent(currentBrand.value._id)}`,
+      label: isAr ? 'تعديل الماركة في لوحة الإدارة' : 'Edit Brand in Admin',
+    }
+  }
+  if (resolvedMode.value === 'brands-index') {
+    return {
+      to: '/admin/categories?tab=brands',
+      label: isAr ? 'إدارة الماركات' : 'Manage Brands in Admin',
+    }
+  }
+  if (resolvedMode.value === 'categories-all') {
+    return {
+      to: '/admin/categories',
+      label: isAr ? 'إدارة الأقسام' : 'Manage Categories in Admin',
+    }
+  }
+  return {
+    to: '/admin/products',
+    label: isAr ? 'إدارة المنتجات' : 'Manage Products in Admin',
+  }
+})
 
 const isMobile = ref(false)
 const openQuickDropdown = ref<'categories' | 'brands' | 'finish' | 'price' | 'sort' | null>(null)
@@ -639,6 +677,10 @@ function loadMore() {
 
         <div class="kz-catalog-title-row">
           <h1 class="kz-catalog-h1">{{ pageTitle }}</h1>
+          <RouterLink v-if="staffAdminLink" :to="staffAdminLink.to" class="kz-staff-admin-btn">
+            <span aria-hidden="true">✎</span>
+            <span>{{ staffAdminLink.label }}</span>
+          </RouterLink>
         </div>
       </div>
     </section>
@@ -1029,8 +1071,31 @@ function loadMore() {
 
 .kz-catalog-title-row {
   display: flex;
-  align-items: baseline;
+  flex-wrap: wrap;
+  align-items: center;
   justify-content: space-between;
+  gap: 0.75rem 1.25rem;
+}
+
+.kz-staff-admin-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.45rem 0.9rem;
+  background: var(--kz-obsidian, #121110);
+  color: var(--kz-gold, #c5a880);
+  border: 1px solid var(--kz-obsidian, #121110);
+  font-size: 0.78rem;
+  font-weight: 700;
+  text-decoration: none;
+  border-radius: 0px;
+  transition: all 0.15s ease;
+}
+
+.kz-staff-admin-btn:hover {
+  background: var(--kz-gold, #c5a880);
+  border-color: var(--kz-gold, #c5a880);
+  color: var(--kz-obsidian, #121110);
 }
 
 .kz-catalog-h1 {
