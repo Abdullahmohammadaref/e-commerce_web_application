@@ -46,11 +46,15 @@ flowchart TD
     subgraph S3 ["2. The Conversion Tunnel (Strict Directed Acyclic Funnel)"]
         CART["Shopping Cart (/cart)"]
         CHECKOUT["Enclosed Checkout (/checkout)"]
-        STEP1["Step 1: Saudi National Address (SPL)"]
-        STEP2["Step 2: Shipping Method"]
-        STEP3["Step 3: Moyasar Payment (Mada/Apple Pay)"]
+        STEP1["Step 1: Details & Saudi National Address (SPL)"]
+        STEP2["Step 2: Express Delivery or Branch Pickup"]
+        STEP3["Step 3: Moyasar (Mada/Card/Apple Pay) or Pay at Store"]
+        CALLBACK["Payment Return & Verify (/checkout/callback)"]
         SUCCESS["Order Success & Tax Invoice (/checkout/success)"]
         FAIL["Payment Failed / Recovery (/checkout/failed)"]
+        INVOICE["Printable Tax Invoice / Credit Note (/orders/:orderNumber/invoice)"]
+        TRACK_TOKEN["Tracking via Email Link (/orders/track?order=&token=)"]
+        ACCOUNT_CLAIM["Set Password from Claim Link (/account/claim?token=)"]
 
         CART_DRAWER -->|"View Cart"| CART
         CART_DRAWER -->|"Express Checkout"| CHECKOUT
@@ -58,23 +62,32 @@ flowchart TD
         PDP -->|"Buy Now"| CHECKOUT
 
         CHECKOUT --> STEP1 --> STEP2 --> STEP3
-        STEP3 -->|"Payment Verified"| SUCCESS
-        STEP3 -->|"Payment Declined"| FAIL
-        FAIL -->|"Retry / Change Card"| CHECKOUT
+        STEP3 -->|"3-D Secure / Mock panel"| CALLBACK
+        STEP3 -->|"Pay at Store"| SUCCESS
+        CALLBACK -->|"Payment Verified"| SUCCESS
+        CALLBACK -->|"Payment Declined"| FAIL
+        FAIL -->|"Retry on same order"| FAIL
+        FAIL -->|"Other method / Start again"| CHECKOUT
+        SUCCESS --> INVOICE
+        SUCCESS --> TRACK_TOKEN
+        TRACK_TOKEN --> INVOICE
     end
 
     subgraph S4 ["3. Customer Account & Order Tracking Orbit"]
         AUTH["Login / Register (/login)"]
         ACCOUNT["Account Profile & SPL Addresses (/account)"]
         ORDERS["Orders History (/account/orders)"]
-        TRACKING["Live Tracking Stepper (/account/orders/:id)"]
+        TRACKING["Live Tracking Stepper (/account/orders/:orderNumber)"]
+        PURCHASES["My Orders (temporary, /purchases)"]
         CLAIM["14-Day Return / Warranty Claim (/account/orders/:id/return)"]
 
         USER_MENU --> AUTH
         USER_MENU --> ACCOUNT
         USER_MENU --> ORDERS
-        SUCCESS -->|"Track Order"| TRACKING
+        SUCCESS -->|"Track Order (logged in)"| TRACKING
         ORDERS --> TRACKING
+        PURCHASES --> TRACKING
+        ACCOUNT_CLAIM -->|"View my orders"| PURCHASES
         TRACKING --> CLAIM
     end
 
@@ -92,7 +105,7 @@ flowchart TD
         ADMIN_EDIT["Product Spec Editor (/admin/products/new, :id/edit)"]
         ADMIN_CAT["Categories & Brands Hub (/admin/categories)"]
         ADMIN_ORDERS["Orders & Logistics (/admin/orders)"]
-        ADMIN_FULFILL["Fulfillment & Air Waybill (/admin/orders/:id)"]
+        ADMIN_FULFILL["Fulfillment Detail (/admin/orders/:orderNumber)"]
         ADMIN_RETURNS["Disputes & Claims (/admin/returns)"]
         ADMIN_CMS["Storefront Hero Customizer (/admin/settings/storefront)"]
 
@@ -293,20 +306,20 @@ All storefront discovery and browsing pages inherit the **Master App Shell** (`A
   * *"Proceed to Checkout"* button in Mini-Cart Drawer.
   * *"Buy Now"* button on Product Detail Page.
 * **Step Progression (Internal Single-Page Stepper)**:
-  1. **Step 1: Address & Identification**:
-     * Guest email/phone OR authenticated user profile.
-     * Saudi National Address (SPL 4-letter + 4-digit code e.g. `RRRD2929`, City, District, Street).
+  1. **Step 1: Details & Address** (Phase 05):
+     * Name, email, Saudi mobile (`05XXXXXXXX` → stored `+9665XXXXXXXX`), prefilled for logged-in customers.
+     * Delivery / Store pickup toggle. Delivery requires the national short address (`RRRD2929`, lookup fills city/district/street when the SPL provider is on), city, district, street; building/postal/additional numbers, notes and a Leaflet map pin are optional.
      * Proceed $\rightarrow$ Moves to Step 2.
-  2. **Step 2: Shipping Method**:
-     * Express Architectural Site Delivery vs. Standard Courier vs. Showroom Collection (Jeddah/Riyadh).
+  2. **Step 2: Delivery**:
+     * Express delivery (free above the threshold, else the flat fee) vs. store pickup from an active branch; branches missing any item are disabled.
      * Proceed $\rightarrow$ Moves to Step 3.
-  3. **Step 3: Saudi Payment Rails (Moyasar)**:
-     * Payment method selection: Mada debit card, Apple Pay, Credit Card (Visa/Mastercard), or Bank Transfer.
+  3. **Step 3: Payment**:
+     * Mada / credit card (Moyasar form fulfilling a backend payment intent), Apple Pay (when enabled), or pay at the store (pickup only). Development shows a mock Approve / Decline panel.
 * **Outbound Exits**:
-  * **Payment Authorized & Verified**: $\rightarrow$ Navigates to `/checkout/success?order_id=KZ-94821`.
-  * **Payment Declined / Network Error**: $\rightarrow$ Navigates to `/checkout/failed?order_id=KZ-94821&reason=card_declined`.
-  * **"Return to Cart" Link**: $\rightarrow$ Back to `/cart`.
-  * **Minimal Header Logo**: $\rightarrow$ Prompt to confirm leaving $\rightarrow$ `/`.
+  * **Card payment**: Moyasar 3-D Secure (or mock panel) $\rightarrow$ `/checkout/callback?order=KZ-100001&id=<paymentId>` $\rightarrow$ server verification $\rightarrow$ `/checkout/success?order=KZ-100001` or `/checkout/failed?order=KZ-100001&reason=…`.
+  * **Pay at store**: order confirmed immediately $\rightarrow$ `/checkout/success?order=KZ-100001`.
+  * **"Back to cart" Link**: $\rightarrow$ `/cart`.
+  * **Minimal Header Logo**: $\rightarrow$ `/`.
 
 ---
 
@@ -314,16 +327,17 @@ All storefront discovery and browsing pages inherit the **Master App Shell** (`A
 * **Order Success (`views/OrderSuccessView.vue` · Route: `/checkout/success`)**:
   * **Inbound**: Successful payment completion from Moyasar webhook / verify endpoint.
   * **Outbound**:
-    * **"Track Your Order" Button**: $\rightarrow$ `/account/orders/:orderId` (Opens live SMSA fulfillment stepper).
-    * **"Download ZATCA Tax Invoice" Button**: Direct PDF generation and download.
-    * **"Continue Shopping" Button**: $\rightarrow$ `/catalogue`.
-    * **"Set Password to Save Account" (Guest flow)**: Opens `PasswordSetupModal.vue` without navigating away.
+    * **"Track order" Button**: $\rightarrow$ `/orders/track?order=&token=` (token link, no login) or `/account/orders/:orderNumber` for logged-in owners.
+    * **"Tax invoice" Button (with QR)**: $\rightarrow$ `/orders/:orderNumber/invoice?token=` (printable page; browser "Save as PDF").
+    * **"Continue shopping" Link**: $\rightarrow$ `/products`.
+    * **"Set your password" box** (only when this order created a new account): uses the single-use claim token in place; existing accounts see "log in to see this order" $\rightarrow$ `/login`.
+* **Email links**: confirmation email carries `/orders/track?order=&token=`, the invoice link, and (new accounts) `/account/claim?token=` (`views/AccountClaimView.vue`, valid 7 days, generic resend).
 * **Payment Unsuccessful / Order Recovery (`views/OrderFailedView.vue` · Route: `/checkout/failed`)**:
   * **Inbound**: Declined card, expired session, or 3D-Secure failure.
   * **Outbound**:
-    * **"Try Again with Same Order" Button**: $\rightarrow$ Returns directly to `/checkout` with cart and address preserved.
-    * **"Pay with Alternative Method (Apple Pay / Transfer)"**: $\rightarrow$ Re-opens payment step.
-    * **"Contact Concierge on WhatsApp"**: Direct WhatsApp deep-link with order reference.
+    * **"Try paying again" Button**: new payment session on the same order while its 30-minute stock hold is valid (payment form opens on the same page).
+    * **"Choose another payment method"**: $\rightarrow$ `/checkout` step 3 with a new attempt.
+    * **"Check out again"** (hold expired / late payment refunded): $\rightarrow$ `/checkout`.
 
 ---
 
@@ -410,4 +424,5 @@ All storefront discovery and browsing pages inherit the **Master App Shell** (`A
 * **Admin Orders Hub (`/admin/orders`)**:
   * Inbound: Admin sidebar.
   * Outbound:
-    * Order row click $\rightarrow$ `/admin/orders/:orderId` (Fulfillment console: generate SMSA air waybill, mark dispatched, issue refund).
+    * Status tabs with counts, fulfillment filter, search (order number / name / email / mobile).
+    * Order number click $\rightarrow$ `/admin/orders/:orderNumber` (Fulfillment detail: stock source per warehouse, next status, courier + tracking number, mark paid / collected, manager-only cancel with refund and credit note, links to the invoice and the order page).

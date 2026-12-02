@@ -1,125 +1,146 @@
+<!--
+  @view PurchasesView
+  @description Temporary "My orders" list for logged-in customers (GET /api/orders/mine) linking to each
+  order's tracking page. Replaced by OrdersView.vue in Phase 06.
+-->
+
 <script setup lang="ts">
-import { ref, onMounted, computed } from 'vue'
+import { ref, onMounted } from 'vue'
+import { RouterLink } from 'vue-router'
 import { useAuthStore } from '@/stores/authStore'
+import { useLocaleStore } from '@/stores/locale'
+import type { OrderSummary } from '@/types/order'
+
+const API_BASE = import.meta.env.VITE_BACKEND_LOCAL_HOST || ''
 
 const authStore = useAuthStore()
+const localeStore = useLocaleStore()
+const t = localeStore.t
 
-const purchases = ref([])
+const orders = ref<OrderSummary[]>([])
+const loading = ref(true)
 
-// fetch user purchases when page is first loaded
-onMounted(async () => {
-  if (!authStore.user?._id) return
-  const response = await fetch(
-    `${import.meta.env.VITE_BACKEND_LOCAL_HOST || ''}/purchase/read-purchases/${authStore.user._id}`,
-    { method: 'GET' },
-  )
-  purchases.value = await response.json()
-})
-
-// compute the total price for each purchase
-const computedPurchases = computed(() => {
-  return purchases.value.map((purchase) => {
-    let total = 0
-    for (const product of purchase.Products) {
-      total += product.price * product.quantity
-    }
-    return { ...purchase, total }
-  })
-})
-
-// construct url for image stored in backend
-function getImage(imageUrl) {
-  return `${import.meta.env.VITE_BACKEND_LOCAL_HOST || ''}${imageUrl}`
+function statusLabel(order: OrderSummary): string {
+  if (order.status === 'delivered' && order.fulfillmentType === 'pickup')
+    return t('orderStatus.collected')
+  return t(`orderStatus.${order.status}`)
 }
+
+function formatDate(iso: string): string {
+  return new Date(iso).toLocaleDateString(localeStore.currentLocale === 'ar' ? 'ar-SA' : 'en-GB', {
+    dateStyle: 'medium',
+  })
+}
+
+onMounted(async () => {
+  try {
+    const response = await fetch(`${API_BASE}/api/orders/mine`, {
+      headers: authStore.getSessionHeaders(),
+    })
+    if (response.ok) {
+      const data = (await response.json()) as { orders: OrderSummary[] }
+      orders.value = data.orders
+    }
+  } finally {
+    loading.value = false
+  }
+})
 </script>
 
 <template>
-  <section>
-    <h1>Purchases</h1>
-    <article v-for="purchase in computedPurchases" :key="purchase._id">
-      <ul>
-        <li v-for="product in purchase.Products" :key="product.productId">
-          <img v-if="product.image" :src="getImage(product.image)" :alt="product.name" />
-          <img v-else src="../assets/images/no-image.svg" :alt="product.name" />
-          {{ product.name }}
-          <p>€{{ product.price.toFixed(2) }} x {{ product.quantity }}</p>
-          <hr />
-        </li>
-      </ul>
-      <h2>Total: €{{ purchase.total.toFixed(2) }}</h2>
-    </article>
+  <section class="orders-page">
+    <h1 class="title">{{ t('orderCopy.myOrdersTitle') }}</h1>
+    <p v-if="loading" class="muted">{{ t('orderCopy.loading') }}</p>
+    <p v-else-if="orders.length === 0" class="muted">{{ t('orderCopy.myOrdersEmpty') }}</p>
+    <ul v-else class="order-list">
+      <li v-for="order in orders" :key="order.orderNumber" class="order-row">
+        <div>
+          <p class="order-number mono">{{ order.orderNumber }}</p>
+          <p class="muted">
+            {{ formatDate(order.createdAt) }} · {{ order.itemCount }} {{ t('checkout.items') }}
+          </p>
+        </div>
+        <span class="status">{{ statusLabel(order) }}</span>
+        <span class="mono total">{{ order.total.toFixed(2) }} ⃁</span>
+        <RouterLink
+          :to="{ name: 'account-order', params: { orderNumber: order.orderNumber } }"
+          class="view-link"
+        >
+          {{ t('orderCopy.viewOrder') }}
+        </RouterLink>
+      </li>
+    </ul>
   </section>
 </template>
 
 <style scoped>
-section {
+.orders-page {
+  max-width: 960px;
+  margin: 0 auto;
+  padding: 2.5rem clamp(1rem, 3vw, 2rem) 4rem;
   display: flex;
   flex-direction: column;
-  justify-content: flex-start;
-  gap: 3rem;
-  padding: 4rem;
+  gap: 1.25rem;
 }
-article {
-  display: flex;
-  flex-direction: row;
-  justify-content: space-between;
-  align-content: flex-start;
-  align-items: flex-start;
-  width: 100%;
-  background-color: #1e293b;
-  border-radius: 0.9rem;
-  padding: 2rem;
-  box-sizing: border-box;
-  gap: 2rem;
+
+.title {
+  font-family: var(--kz-font-serif);
+  font-size: 1.8rem;
 }
-ul {
+
+.muted {
+  color: var(--kz-text-secondary);
+  font-size: 0.85rem;
+}
+
+.mono {
+  font-family: var(--kz-font-mono);
+}
+
+.order-list {
+  list-style: none;
   display: flex;
   flex-direction: column;
-  gap: 1rem;
+  border: 1px solid var(--kz-border);
+  background: var(--kz-surface-white);
 }
-li {
-  display: flex;
-  flex-direction: row;
+
+.order-row {
+  display: grid;
+  grid-template-columns: 1fr auto auto auto;
   align-items: center;
-  gap: 1rem;
-  flex-wrap: wrap;
-}
-a {
-  display: flex;
-  flex-direction: row;
-  align-items: center;
-  gap: 1rem;
-  color: white;
-  text-decoration: none;
-  font-size: 1.5rem;
-  transition: color 0.2s ease-in-out;
-  font-weight: bold;
-  font-family: 'Arial', sans-serif;
-}
-a:hover {
-  color: #01bbf1;
+  gap: 1.25rem;
+  padding: 1rem 1.25rem;
 }
 
-a:hover img {
-  transform: scale(1.1);
-}
-img {
-  object-fit: contain;
-  width: 4rem;
-  height: 4rem;
-  transition: transform 0.3s ease-in-out;
+.order-row + .order-row {
+  border-top: 1px solid var(--kz-border);
 }
 
-hr {
-  flex-basis: 100%;
-  margin-top: 1rem;
-  border: 1.5px solid #0056c1;
-  border-radius: 1rem;
+.order-number {
+  font-weight: 700;
 }
 
-@media screen and (min-width: 0px) and (max-width: 768px) {
-  article {
-    flex-direction: column;
+.status {
+  font-size: 0.8rem;
+  font-weight: 600;
+  padding: 0.3rem 0.6rem;
+  border: 1px solid var(--kz-border);
+}
+
+.total {
+  font-weight: 600;
+}
+
+.view-link {
+  font-size: 0.85rem;
+  font-weight: 600;
+  text-decoration: underline;
+}
+
+@media (max-width: 640px) {
+  .order-row {
+    grid-template-columns: 1fr auto;
   }
 }
 </style>

@@ -14,7 +14,7 @@ This table maps every screen and state across your Stitch canvas into its implem
 | **Phase 02** | **Authentication & Role Security** *(Completed)* | `Login_or_register_page`, `account password missing state`, `Admin Portal Login` (`/admin/login`), Guest Checkout Session Engine. |
 | **Phase 03** | **Catalog Taxonomy, Dynamic Specs & Product CRUD** *(Completed)* | `home_page`, `cataluge_page`, `all_products_page`, `category_products_page`, `catalouge_categories_page`, `all_categories_page`, `all_brands_page`, `specific_brand_page`, `browsing_bar_missing_state`, `responsive_browsing_sidebsar_with burger_for_phone_missing_state`, `live_searching_missing_state`, `search_match_found_page`, `no_search_match_found_page`, `all_filters_missing_state`, `all_filterss_missing_content_responsive_phone`, `filter_dropdown_missing_state`, `sorting_droptdown_missing_state`, `Taxonomy, Categories & Brands Hub` (`/admin/categories`), `Product Specification Editor` (`/admin/products/new`), `Products & Inventory Table` (`/admin/products`), Settings & Warehouses (`/admin/settings/business`), Bilingual Catalog SEO (`@unhead/vue`: canonical links & `BreadcrumbList` JSON-LD). |
 | **Phase 04** | **PDP, Cart & Wishlist Engine** *(Completed)* | `dedicated_porduct_page`, `shopping_cart_page`, `Empty Shopping Cart Page`, `quci_shopping_cart_view_missing_state`, `added_to_cart_missing_state`, `wichlist_page`, `Empty Wishlist Page`, `quick_witchlist_view_missing_state`, `added_to_wichlist_missing_state`, `Share Wishlist Modal State`, Product Rich Snippets (JSON-LD) & OpenGraph WhatsApp Preview. |
-| **Phase 05** | **Checkout, Moyasar Rails & Orders** | `checkout_page` (with Guest Checkout), `sucess_order_page`, `Payment Unsuccessful / Order Recovery Page`, `Orders & Logistics Hub` (`/admin/orders`), `Order Fulfillment Detail` (`/admin/orders/KZ-94821`). |
+| **Phase 05** | **Checkout, Moyasar Rails & Orders** *(Completed)* | `checkout_page` (with Guest Checkout), `sucess_order_page`, `Payment Unsuccessful / Order Recovery Page`, `Orders & Logistics Hub` (`/admin/orders`), `Order Fulfillment Detail` (`/admin/orders/KZ-94821`). |
 | **Phase 06** | **Customer Portal, Returns & Support** | `account_page`, `Karizma Middle East - Account Settings (Mobile)`, `my_profile_dropdowns_missing_state`, `sdd_or_edit_adddress_missing_state`, `orders_page`, `Empty Orders Page`, `Order Details & Live Tracking` (`/account/orders/KZ-94821`), `Return & Warranty Claim Page`, `contact_us_page`, `faq_page`, `faq_live_autosearch_complete_missing_state`, `legal_pages`, `404_page`. |
 | **Phase 07** | **Admin Operations, CMS & ERPNext** | `Master Admin Dashboard` (`/admin`), `Customer Directory & CRM` (`/admin/users`), `Customer Inquiries Desk` (`/admin/inquiries`), `Promotions & Coupon Hub` (`/admin/promotions`), `Returns & Warranty Portal` (`/admin/returns`), `Store Configuration & Integrations` (`/admin/settings/business`), `Administrative Staff & Permissions` (`/admin/settings/team`), `Storefront Visual Customizer` (`/admin/settings/storefront`), ERPNext Webhook Hooks, Dynamic XML Sitemap & Robots.txt Engine. |
 
@@ -77,20 +77,22 @@ This table maps every screen and state across your Stitch canvas into its implem
 
 ---
 
-### Phase 05: 3-Step Checkout, Moyasar Payment Rails & Admin Orders Pipeline
+### Phase 05: 3-Step Checkout, Moyasar Payment Rails & Admin Orders Pipeline (COMPLETE)
+* **Status**: Complete & Verified (`105` Vitest unit/integration tests passing across `9` isolated suites — new `order.test.ts` (15), `payment.test.ts` (15), `checkout_support.test.ts` (12) — frontend & backend `tsc --noEmit` clean (`.vue` files are not type-checked: `vue-tsc` is incompatible with TypeScript 7), Oxlint & ESLint 0 errors, Prettier clean, Vite production bundle clean). Spec: `specs/phase05_checkout_and_orders.md` (rev 2). Human acceptance script (spec §6) pending with the owner.
 * **Objective**: Complete the transaction lifecycle supporting Guest Checkout, Saudi National Address validation, Moyasar payment rails, and real-time admin order fulfillment.
 * **Backend Deliverables**:
-  * Pluggable `PaymentService` with `MoyasarAdapter` (Mada, Apple Pay, Credit Card) and `MockAdapter`.
-  * Shipping calculation engine consuming `StorefrontSettings.shippingSettings` (`freeShippingEnabled`, `freeShippingThreshold`, `flatShippingFee`) and KSA city dispatch matrix.
-  * Order creation endpoint (`POST /api/orders`) supporting both authenticated users and **Guest Checkout** (`guest_email`, `site_mobile`), snapshotting active `taxSettings.taxRatePercent`, `vatAmount`, and item prices immutably onto every Order & ZATCA invoice so future tax rate updates never alter past orders/invoices.
-  * Order status pipeline: `Pending Payment` $\rightarrow$ `Paid` $\rightarrow$ `Processing` $\rightarrow$ `Shipped` $\rightarrow$ `Delivered`.
-  * Admin order management endpoints: Listing orders, updating dispatch tracking, split fulfillment.
+  * Pluggable `PaymentService` with method routing: `MoyasarAdapter` (payment intents; Mada, Visa/Mastercard, Apple Pay), `MockPaymentAdapter` (dev/tests, never in production) and `StorePickupPayAdapter` (pay at the store); every adapter supports `refundPayment` and passes one shared contract suite. PayPal removed.
+  * `ShippingService` (pickup free, free above threshold, flat fee — VAT-inclusive) + `CarrierProvider` (`ManualCarrierAdapter`, `MockCarrierAdapter`); VAT is extracted from items + shipping by one shared totals function.
+  * Order creation endpoint (`POST /api/orders`) supporting both authenticated users and **Guest Checkout** without account takeover (single-use claim tokens; existing emails never get a token or JWT), idempotent `checkoutAttemptId`, atomic per-warehouse stock reservation (30-minute hold for card payments, swept every 5 minutes), and frozen pricing/VAT/invoice snapshots.
+  * Order status pipeline (spec §2.1): `pending_payment` $\rightarrow$ `confirmed` $\rightarrow$ `processing` $\rightarrow$ `shipped` / `ready_for_pickup` $\rightarrow$ `delivered` (shown as *Collected* for pickup), plus `cancelled` (manager-only after confirmation; refund through the recorded provider, stock release, credit note).
+  * Admin order management endpoints: listing with filters/search/counts, status transitions, carrier tracking, mark paid & collected, cancellation; Moyasar webhook; national address lookup with cache and rate limit; ZATCA Phase 1 TLV QR invoices; transactional email (SMTP / mock).
 * **Frontend Deliverables**:
   * Enclosed 3-Step Checkout (`views/CheckoutView.vue`):
     * **Step 1:** Saudi National Address (SPL short code input `RRRD2929`, building, street, access notes).
     * **Step 2:** Fulfillment method (Express Delivery vs. Store Branch Pickup).
-    * **Step 3:** Moyasar payment tab (Mada, Apple Pay, Credit Card, Bank Transfer) with auto-formatting.
-  * Order Success Page (`views/OrderSuccessView.vue`): Order `#KZ-94821`, ZATCA QR compliance notice, SMSA tracker link, tax invoice download.
+    * **Step 3:** Moyasar payment form (Mada, Apple Pay, credit card) or pay at the store; mock Approve/Decline panel in development.
+  * Payment return (`views/CheckoutCallbackView.vue`), tracking (`views/OrderDetailView.vue`), printable invoice / credit note (`views/InvoiceView.vue`), and account claim (`views/AccountClaimView.vue`).
+  * Order Success Page (`views/OrderSuccessView.vue`): sequential order number (`KZ-100001`), ZATCA QR invoice link, tracking link, set-password box for new accounts.
   * Payment Failed Page (`views/OrderFailedView.vue`): Decline reason, retry button, switch payment method.
   * Admin Orders Hub (`views/admin/AdminOrdersView.vue`) & Order Fulfillment Detail (`views/admin/AdminOrderDetailView.vue`).
 

@@ -1,12 +1,15 @@
 /**
  * @file storefrontController.js
  * @description Controller for dynamic homepage settings, hero slide carousel, announcement bar,
- * partner brand strip, and staff Draft/Publish workflow with private live preview.
+ * partner brand strip, staff Draft/Publish workflow with private live preview, and manager store
+ * operations (shipping, VAT, payment method toggles, ZATCA seller business info).
  */
 
 import StorefrontSettings, {
   defaultShippingSettings,
-  defaultTaxSettings
+  defaultTaxSettings,
+  defaultPaymentSettings,
+  defaultBusinessInfo
 } from '../models/storefront_settings.model.js';
 import { verifyJwtToken } from '../src/middlewares/authMiddleware.ts';
 
@@ -67,6 +70,46 @@ function normalizeShippingSettings(input, fallback = defaultShippingSettings) {
         : Boolean(base.freeShippingEnabled ?? true),
     freeShippingThreshold: Number.isFinite(nextThreshold) && nextThreshold >= 0 ? nextThreshold : 500,
     flatShippingFee: Number.isFinite(nextFee) && nextFee >= 0 ? nextFee : 25
+  };
+}
+
+// Phase 05: checkout payment method toggles (managers); the card provider itself is an .env switch
+function normalizePaymentSettings(input, fallback = defaultPaymentSettings) {
+  const base = fallback && typeof fallback === 'object' ? fallback : defaultPaymentSettings;
+  const source = input && typeof input === 'object' ? input : {};
+  const pick = (key) =>
+    source[key] !== undefined ? Boolean(source[key]) : Boolean(base[key] ?? defaultPaymentSettings[key]);
+  return {
+    cardEnabled: pick('cardEnabled'),
+    applePayEnabled: pick('applePayEnabled'),
+    payAtStoreEnabled: pick('payAtStoreEnabled')
+  };
+}
+
+const VAT_NUMBER_PATTERN = /^3\d{13}3$/;
+const CR_NUMBER_PATTERN = /^\d{10}$/;
+
+function cleanBilingual(input, fallback, max) {
+  const base = fallback && typeof fallback === 'object' ? fallback : { ar: '', en: '' };
+  const source = input && typeof input === 'object' ? input : {};
+  const read = (key) =>
+    typeof source[key] === 'string' ? source[key].trim().slice(0, max) : String(base[key] ?? '');
+  return { ar: read('ar'), en: read('en') };
+}
+
+// Phase 05: seller details printed on ZATCA simplified tax invoices
+function normalizeBusinessInfo(input, fallback = defaultBusinessInfo) {
+  const base = fallback && typeof fallback === 'object' ? fallback : defaultBusinessInfo;
+  const source = input && typeof input === 'object' ? input : {};
+  return {
+    legalName: cleanBilingual(source.legalName, base.legalName, 160),
+    vatNumber:
+      typeof source.vatNumber === 'string'
+        ? source.vatNumber.replace(/\s+/g, '')
+        : String(base.vatNumber ?? ''),
+    crNumber:
+      typeof source.crNumber === 'string' ? source.crNumber.replace(/\s+/g, '') : String(base.crNumber ?? ''),
+    address: cleanBilingual(source.address, base.address, 300)
   };
 }
 
@@ -358,6 +401,27 @@ export const updateStoreOperationsSettings = async (req, res) => {
       settings.showMultiWarehouseStock = Boolean(body.showMultiWarehouseStock);
     }
 
+    if (body.paymentSettings && typeof body.paymentSettings === 'object') {
+      settings.paymentSettings = normalizePaymentSettings(
+        body.paymentSettings,
+        settings.paymentSettings?.toObject ? settings.paymentSettings.toObject() : settings.paymentSettings
+      );
+    }
+
+    if (body.businessInfo && typeof body.businessInfo === 'object') {
+      const nextInfo = normalizeBusinessInfo(
+        body.businessInfo,
+        settings.businessInfo?.toObject ? settings.businessInfo.toObject() : settings.businessInfo
+      );
+      if (nextInfo.vatNumber && !VAT_NUMBER_PATTERN.test(nextInfo.vatNumber)) {
+        return res.status(400).json({ message: 'VAT number must be 15 digits starting and ending with 3' });
+      }
+      if (nextInfo.crNumber && !CR_NUMBER_PATTERN.test(nextInfo.crNumber)) {
+        return res.status(400).json({ message: 'Commercial registration number must be 10 digits' });
+      }
+      settings.businessInfo = nextInfo;
+    }
+
     if (settings.draft) {
       settings.draft.showMultiWarehouseStock = settings.showMultiWarehouseStock;
       settings.draft.shippingSettings = normalizeShippingSettings(settings.shippingSettings);
@@ -374,7 +438,9 @@ export const updateStoreOperationsSettings = async (req, res) => {
       message: 'Store settings updated successfully',
       showMultiWarehouseStock: settings.showMultiWarehouseStock,
       shippingSettings: normalizeShippingSettings(settings.shippingSettings),
-      taxSettings: normalizeTaxSettings(settings.taxSettings)
+      taxSettings: normalizeTaxSettings(settings.taxSettings),
+      paymentSettings: normalizePaymentSettings(settings.paymentSettings),
+      businessInfo: normalizeBusinessInfo(settings.businessInfo)
     });
   } catch (error) {
     res.status(500).json({ message: error.message });

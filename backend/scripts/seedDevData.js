@@ -1,8 +1,9 @@
 /**
  * @file backend/scripts/seedDevData.js
  * @description Comprehensive database seeder populating admin/staff credentials,
- * 2-tier lighting taxonomy, certified brand partners, active warehouse, storefront settings,
- * and sample lighting fixtures with dynamic optical specs and warehouseStock.
+ * 2-tier lighting taxonomy, certified brand partners, active warehouse, storefront settings
+ * (incl. payment toggles and sample invoice seller info), and sample lighting fixtures with
+ * dynamic optical specs and warehouseStock.
  */
 
 import dotenv from 'dotenv';
@@ -362,11 +363,21 @@ async function seedDatabase() {
           { brandId: brandOsram._id, featuredInStrip: true }
         ],
         showMultiWarehouseStock: false,
+        // Phase 05: checkout payment method toggles + SAMPLE seller info for dev invoices only.
+        // Replace with Karizma's real legal names, VAT and CR numbers in Business Settings.
+        paymentSettings: { cardEnabled: true, applePayEnabled: false, payAtStoreEnabled: true },
+        businessInfo: {
+          legalName: { ar: 'كاريزما الشرق الأوسط (بيانات تجريبية)', en: 'Karizma Middle East (SAMPLE DATA)' },
+          vatNumber: '399999999900003',
+          crNumber: '1010000000',
+          address: { ar: 'الرياض، المملكة العربية السعودية (عنوان تجريبي)', en: 'Riyadh, Saudi Arabia (sample address)' }
+        },
         publishedAt: new Date()
       },
       { upsert: true, new: true }
     );
     console.log('  ✓ Storefront settings published with 2 hero slides and announcement bar.');
+    console.log('  ✓ Sample seller VAT number 399999999900003 set for dev invoices (replace before going live).');
 
     // -----------------------------------------------------------------
     // 4b. Ensure Primary Active Warehouse Exists

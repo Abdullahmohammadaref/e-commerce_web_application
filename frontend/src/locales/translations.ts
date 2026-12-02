@@ -271,6 +271,281 @@ export interface LocaleDictionary {
     whatsappWishlistText: string
     whatsappCartText: string
   }
+  checkout: {
+    secureCheckout: string
+    backToCart: string
+    stepDetails: string
+    stepDelivery: string
+    stepPayment: string
+    contactTitle: string
+    fullName: string
+    email: string
+    emailHint: string
+    mobile: string
+    mobileHint: string
+    addressTitle: string
+    addressRequiredNote: string
+    shortCode: string
+    shortCodeHint: string
+    lookupButton: string
+    lookupFound: string
+    lookupNotFound: string
+    lookupUnavailable: string
+    lookupInvalid: string
+    lookupRateLimited: string
+    city: string
+    cityPlaceholder: string
+    district: string
+    street: string
+    buildingNumber: string
+    postCode: string
+    additionalNumber: string
+    notes: string
+    optional: string
+    mapTitle: string
+    useMyLocation: string
+    locating: string
+    locationSaved: string
+    locationDenied: string
+    removePin: string
+    mapHint: string
+    continue: string
+    back: string
+    edit: string
+    deliveryTitle: string
+    expressDelivery: string
+    freeExpressDelivery: string
+    expressDeliveryDesc: string
+    storePickup: string
+    storePickupDesc: string
+    chooseBranch: string
+    branchHasItems: string
+    branchMissingItems: string
+    noBranches: string
+    free: string
+    paymentTitle: string
+    payByCard: string
+    payByCardDesc: string
+    applePay: string
+    applePayDesc: string
+    payAtStore: string
+    payAtStoreDesc: string
+    payNow: string
+    placeOrder: string
+    processing: string
+    reservationNote: string
+    cardFormTitle: string
+    cardFormLoading: string
+    cardFormError: string
+    cardDataNote: string
+    mockPanelTitle: string
+    mockPanelDesc: string
+    approve: string
+    decline: string
+    summaryTitle: string
+    items: string
+    subtotalExclVat: string
+    vat: string
+    shipping: string
+    pickupFee: string
+    total: string
+    vatIncludedNote: string
+    priceChangedNotice: string
+    cartChangedNotice: string
+    reviewCart: string
+    emptyCart: string
+    loadingQuote: string
+    errorName: string
+    errorEmail: string
+    errorPhone: string
+    errorShortCode: string
+    errorCity: string
+    errorDistrict: string
+    errorStreet: string
+    errorBranch: string
+    errorGeneric: string
+    errorPriceChanged: string
+    errorStockChanged: string
+    errorPaymentProvider: string
+    errorMethodDisabled: string
+  }
+  orderCopy: {
+    verifyingTitle: string
+    verifyingDesc: string
+    verifyStillPending: string
+    successTitle: string
+    successPickupTitle: string
+    orderNumber: string
+    emailSent: string
+    viewInvoice: string
+    trackOrder: string
+    continueShopping: string
+    invoiceQrNote: string
+    claimTitle: string
+    claimDesc: string
+    claimEmailedNotice: string
+    existingAccountNotice: string
+    logIn: string
+    pickupNextSteps: string
+    deliveryNextSteps: string
+    payOnCollectionNote: string
+    failedTitle: string
+    failedSubtitle: string
+    failedReason: string
+    retryPayment: string
+    reservationExpired: string
+    lateRefunded: string
+    startAgain: string
+    otherMethod: string
+    needHelp: string
+    trackingTitle: string
+    trackingNotFound: string
+    placedOn: string
+    deliverTo: string
+    collectFrom: string
+    phone: string
+    carrier: string
+    trackingNumber: string
+    trackWithCarrier: string
+    itemsTitle: string
+    paymentLabel: string
+    timelineTitle: string
+    qty: string
+    cancelledNotice: string
+    creditNoteAvailable: string
+    myOrdersTitle: string
+    myOrdersEmpty: string
+    viewOrder: string
+    loading: string
+  }
+  orderStatus: {
+    pending_payment: string
+    confirmed: string
+    processing: string
+    ready_for_pickup: string
+    shipped: string
+    delivered: string
+    collected: string
+    cancelled: string
+  }
+  paymentStatus: {
+    pending: string
+    paid: string
+    failed: string
+    pay_on_collection: string
+    refunded: string
+    cancelled: string
+  }
+  paymentMethod: {
+    card: string
+    applepay: string
+    pay_at_store: string
+  }
+  invoice: {
+    title: string
+    creditNoteTitle: string
+    invoiceNumber: string
+    creditNoteNumber: string
+    issueDate: string
+    orderNumber: string
+    seller: string
+    vatNumber: string
+    crNumber: string
+    buyer: string
+    description: string
+    qty: string
+    unitPrice: string
+    lineTotal: string
+    shipping: string
+    subtotalExclVat: string
+    vatAt: string
+    totalInclVat: string
+    creditAmount: string
+    creditNoteFor: string
+    print: string
+    showInvoice: string
+    showCreditNote: string
+    notConfirmed: string
+    missingVat: string
+    notFound: string
+    qrNote: string
+  }
+  claim: {
+    title: string
+    subtitle: string
+    password: string
+    confirmPassword: string
+    passwordRules: string
+    passwordMismatch: string
+    submit: string
+    success: string
+    invalidLink: string
+    missingToken: string
+    resendTitle: string
+    resendButton: string
+    resendSent: string
+    goToOrders: string
+  }
+  adminOrders: {
+    title: string
+    subtitle: string
+    hubCardDesc: string
+    searchPlaceholder: string
+    all: string
+    allFulfillment: string
+    delivery: string
+    pickup: string
+    colOrder: string
+    colCustomer: string
+    colDate: string
+    colItems: string
+    colTotal: string
+    colPayment: string
+    colStatus: string
+    colFulfillment: string
+    empty: string
+    loadError: string
+    prev: string
+    next: string
+    pageOf: string
+    backToOrders: string
+    customerTitle: string
+    guestCheckout: string
+    newAccount: string
+    addressTitle: string
+    mapLink: string
+    pickupBranch: string
+    itemsTitle: string
+    paymentTitle: string
+    provider: string
+    transaction: string
+    refund: string
+    timeline: string
+    system: string
+    actionsTitle: string
+    moveTo: string
+    note: string
+    carrier: string
+    trackingNumber: string
+    saveTracking: string
+    markPaid: string
+    markPaidCollect: string
+    cancelOrder: string
+    cancelConfirm: string
+    cancelReason: string
+    confirmCancel: string
+    keepOrder: string
+    managerOnly: string
+    noActions: string
+    updated: string
+    invoiceWarning: string
+    vatMissingBanner: string
+    openSettings: string
+    openInvoice: string
+    openTracking: string
+    notFound: string
+    reservationUntil: string
+  }
 }
 
 export const translations: { ar: LocaleDictionary; en: LocaleDictionary } = {
@@ -557,6 +832,284 @@ export const translations: { ar: LocaleDictionary; en: LocaleDictionary } = {
       whatsappWishlistText: 'تصفح قائمة المنتجات المحفوظة لدي من متجر كاريزما الشرق الأوسط:',
       whatsappCartText: 'تصفح سلة المشتريات الخاصة بي من متجر كاريزما الشرق الأوسط:',
     },
+    checkout: {
+      secureCheckout: 'دفع آمن',
+      backToCart: 'العودة إلى السلة',
+      stepDetails: 'البيانات والعنوان',
+      stepDelivery: 'طريقة الاستلام',
+      stepPayment: 'الدفع',
+      contactTitle: 'بيانات التواصل',
+      fullName: 'الاسم الكامل',
+      email: 'البريد الإلكتروني',
+      emailHint: 'نرسل تأكيد الطلب ورابط التتبع إلى هذا البريد.',
+      mobile: 'رقم الجوال',
+      mobileHint: 'مثال: 0501234567',
+      addressTitle: 'العنوان الوطني',
+      addressRequiredNote: 'العنوان الوطني المختصر مطلوب لتوصيل الطلبات داخل المملكة.',
+      shortCode: 'العنوان المختصر',
+      shortCodeHint: '4 أحرف و4 أرقام، مثل RRRD2929. تجده في تطبيق سبل أو على لوحة المبنى.',
+      lookupButton: 'تعبئة العنوان',
+      lookupFound: 'تمت تعبئة العنوان. تأكد من البيانات قبل المتابعة.',
+      lookupNotFound: 'لم نجد هذا العنوان المختصر. تأكد منه أو أكمل العنوان يدوياً.',
+      lookupUnavailable: 'خدمة البحث غير متاحة الآن. أكمل العنوان يدوياً وسيُحفظ العنوان المختصر.',
+      lookupInvalid: 'العنوان المختصر يتكون من 4 أحرف ثم 4 أرقام.',
+      lookupRateLimited: 'محاولات كثيرة. انتظر دقيقة أو أكمل العنوان يدوياً.',
+      city: 'المدينة',
+      cityPlaceholder: 'اختر المدينة',
+      district: 'الحي',
+      street: 'الشارع',
+      buildingNumber: 'رقم المبنى',
+      postCode: 'الرمز البريدي',
+      additionalNumber: 'الرقم الإضافي',
+      notes: 'ملاحظات للمندوب',
+      optional: 'اختياري',
+      mapTitle: 'موقعك على الخريطة',
+      useMyLocation: 'استخدم موقعي',
+      locating: 'جاري تحديد الموقع…',
+      locationSaved: 'تم حفظ الموقع. يمكنك سحب الدبوس لضبطه.',
+      locationDenied: 'لم نتمكن من الوصول إلى موقعك. يمكنك الضغط على الخريطة لوضع الدبوس.',
+      removePin: 'إزالة الدبوس',
+      mapHint: 'اختياري: يساعد المندوب في الوصول إليك بسرعة.',
+      continue: 'متابعة',
+      back: 'رجوع',
+      edit: 'تعديل',
+      deliveryTitle: 'كيف تريد استلام طلبك؟',
+      expressDelivery: 'توصيل سريع',
+      freeExpressDelivery: 'توصيل سريع مجاني',
+      expressDeliveryDesc: 'يصلك خلال 2 إلى 5 أيام عمل إلى عنوانك الوطني.',
+      storePickup: 'الاستلام من الفرع',
+      storePickupDesc: 'استلم طلبك من أحد فروعنا دون رسوم توصيل.',
+      chooseBranch: 'اختر الفرع',
+      branchHasItems: 'كل المنتجات متوفرة',
+      branchMissingItems: 'بعض المنتجات غير متوفرة في هذا الفرع',
+      noBranches: 'لا توجد فروع متاحة للاستلام حالياً.',
+      free: 'مجاناً',
+      paymentTitle: 'طريقة الدفع',
+      payByCard: 'مدى أو بطاقة ائتمانية',
+      payByCardDesc: 'مدى، فيزا، ماستركارد. يتم الدفع عبر بوابة ميسر الآمنة.',
+      applePay: 'Apple Pay',
+      applePayDesc: 'ادفع بسرعة من جهاز Apple.',
+      payAtStore: 'الدفع عند الاستلام في الفرع',
+      payAtStoreDesc: 'ادفع نقداً أو بالبطاقة عند استلام الطلب من الفرع.',
+      payNow: 'ادفع الآن',
+      placeOrder: 'تأكيد الطلب',
+      processing: 'جاري المعالجة…',
+      reservationNote: 'نحجز منتجاتك لمدة {minutes} دقيقة حتى تكتمل عملية الدفع.',
+      cardFormTitle: 'بيانات البطاقة',
+      cardFormLoading: 'جاري تحميل نموذج الدفع…',
+      cardFormError: 'تعذر تحميل نموذج الدفع. حدّث الصفحة أو اختر طريقة أخرى.',
+      cardDataNote: 'بيانات بطاقتك تُرسل مباشرة إلى ميسر ولا تمر عبر خوادمنا.',
+      mockPanelTitle: 'دفع تجريبي (بيئة التطوير)',
+      mockPanelDesc: 'هذه اللوحة تظهر فقط أثناء التطوير بدلاً من بوابة الدفع الحقيقية.',
+      approve: 'قبول الدفع',
+      decline: 'رفض الدفع',
+      summaryTitle: 'ملخص الطلب',
+      items: 'منتجات',
+      subtotalExclVat: 'المجموع قبل الضريبة',
+      vat: 'ضريبة القيمة المضافة',
+      shipping: 'التوصيل',
+      pickupFee: 'الاستلام من الفرع',
+      total: 'الإجمالي',
+      vatIncludedNote: 'جميع الأسعار شاملة ضريبة القيمة المضافة.',
+      priceChangedNotice: 'تغيرت بعض الأسعار منذ إضافتها للسلة. راجع الإجمالي الجديد قبل الدفع.',
+      cartChangedNotice: 'تغيرت كمية أو توفر بعض المنتجات. راجع سلتك قبل المتابعة.',
+      reviewCart: 'مراجعة السلة',
+      emptyCart: 'سلتك فارغة.',
+      loadingQuote: 'جاري حساب الإجمالي…',
+      errorName: 'أدخل الاسم الكامل.',
+      errorEmail: 'أدخل بريداً إلكترونياً صحيحاً.',
+      errorPhone: 'أدخل رقم جوال سعودي صحيح يبدأ بـ 05.',
+      errorShortCode: 'أدخل العنوان المختصر بشكل صحيح، مثل RRRD2929.',
+      errorCity: 'اختر المدينة.',
+      errorDistrict: 'أدخل اسم الحي.',
+      errorStreet: 'أدخل اسم الشارع.',
+      errorBranch: 'اختر فرعاً تتوفر فيه كل المنتجات.',
+      errorGeneric: 'حدث خطأ. حاول مرة أخرى.',
+      errorPriceChanged: 'تغير الإجمالي. راجع الملخص المحدّث ثم اضغط الدفع مرة أخرى.',
+      errorStockChanged: 'نفدت كمية بعض المنتجات للتو. راجع سلتك.',
+      errorPaymentProvider: 'تعذر الاتصال ببوابة الدفع. حاول مرة أخرى بعد قليل.',
+      errorMethodDisabled: 'طريقة الدفع هذه غير متاحة حالياً.',
+    },
+    orderCopy: {
+      verifyingTitle: 'جاري تأكيد الدفع',
+      verifyingDesc: 'لا تغلق هذه الصفحة، يستغرق ذلك بضع ثوانٍ.',
+      verifyStillPending: 'لم يكتمل الدفع بعد. سنحاول مرة أخرى…',
+      successTitle: 'شكراً لك، تم تأكيد طلبك',
+      successPickupTitle: 'تم استلام طلبك',
+      orderNumber: 'رقم الطلب',
+      emailSent: 'أرسلنا التأكيد إلى {email}.',
+      viewInvoice: 'الفاتورة الضريبية',
+      trackOrder: 'تتبع الطلب',
+      continueShopping: 'متابعة التسوق',
+      invoiceQrNote: 'فاتورة ضريبية مبسطة مع رمز QR حسب متطلبات هيئة الزكاة والضريبة والجمارك.',
+      claimTitle: 'احفظ حسابك',
+      claimDesc: 'أنشأنا حساباً بهذا البريد. اختر كلمة مرور لمتابعة طلباتك لاحقاً.',
+      claimEmailedNotice: 'أرسلنا لك رابطاً لتعيين كلمة المرور على بريدك.',
+      existingAccountNotice: 'هذا البريد لديه حساب مسبقاً. سجّل الدخول لرؤية هذا الطلب.',
+      logIn: 'تسجيل الدخول',
+      pickupNextSteps: 'سنرسل لك رسالة عندما يصبح الطلب جاهزاً للاستلام من فرع {branch}.',
+      deliveryNextSteps: 'سنرسل لك رقم الشحنة فور خروج الطلب من المستودع.',
+      payOnCollectionNote: 'الدفع عند الاستلام: {total}',
+      failedTitle: 'لم يكتمل الدفع',
+      failedSubtitle: 'لم يتم خصم أي مبلغ. منتجاتك محجوزة لك لفترة قصيرة.',
+      failedReason: 'السبب',
+      retryPayment: 'حاول الدفع مرة أخرى',
+      reservationExpired: 'انتهت مدة حجز المنتجات. ابدأ الطلب من جديد.',
+      lateRefunded: 'وصل الدفع بعد انتهاء مدة الحجز، وتم رد المبلغ تلقائياً.',
+      startAgain: 'ابدأ الطلب من جديد',
+      otherMethod: 'اختر طريقة دفع أخرى',
+      needHelp: 'تحتاج مساعدة؟ تواصل معنا عبر واتساب.',
+      trackingTitle: 'حالة الطلب',
+      trackingNotFound: 'لم نجد هذا الطلب. تأكد من الرابط المرسل إلى بريدك.',
+      placedOn: 'تاريخ الطلب',
+      deliverTo: 'التوصيل إلى',
+      collectFrom: 'الاستلام من',
+      phone: 'الجوال',
+      carrier: 'شركة الشحن',
+      trackingNumber: 'رقم الشحنة',
+      trackWithCarrier: 'تتبع لدى شركة الشحن',
+      itemsTitle: 'المنتجات',
+      paymentLabel: 'الدفع',
+      timelineTitle: 'مراحل الطلب',
+      qty: 'الكمية',
+      cancelledNotice: 'تم إلغاء هذا الطلب.',
+      creditNoteAvailable: 'تم إصدار إشعار دائن لهذا الطلب.',
+      myOrdersTitle: 'طلباتي',
+      myOrdersEmpty: 'لا توجد طلبات بعد.',
+      viewOrder: 'عرض الطلب',
+      loading: 'جاري التحميل…',
+    },
+    orderStatus: {
+      pending_payment: 'بانتظار الدفع',
+      confirmed: 'مؤكد',
+      processing: 'قيد التجهيز',
+      ready_for_pickup: 'جاهز للاستلام',
+      shipped: 'تم الشحن',
+      delivered: 'تم التسليم',
+      collected: 'تم الاستلام',
+      cancelled: 'ملغي',
+    },
+    paymentStatus: {
+      pending: 'بانتظار الدفع',
+      paid: 'مدفوع',
+      failed: 'فشل الدفع',
+      pay_on_collection: 'الدفع عند الاستلام',
+      refunded: 'مسترد',
+      cancelled: 'ملغي',
+    },
+    paymentMethod: {
+      card: 'مدى / بطاقة',
+      applepay: 'Apple Pay',
+      pay_at_store: 'الدفع في الفرع',
+    },
+    invoice: {
+      title: 'فاتورة ضريبية مبسطة',
+      creditNoteTitle: 'إشعار دائن',
+      invoiceNumber: 'رقم الفاتورة',
+      creditNoteNumber: 'رقم الإشعار',
+      issueDate: 'تاريخ الإصدار',
+      orderNumber: 'رقم الطلب',
+      seller: 'البائع',
+      vatNumber: 'الرقم الضريبي',
+      crNumber: 'السجل التجاري',
+      buyer: 'العميل',
+      description: 'المنتج',
+      qty: 'الكمية',
+      unitPrice: 'سعر الوحدة',
+      lineTotal: 'الإجمالي',
+      shipping: 'التوصيل',
+      subtotalExclVat: 'الإجمالي غير شامل الضريبة',
+      vatAt: 'ضريبة القيمة المضافة {rate}%',
+      totalInclVat: 'الإجمالي شامل الضريبة',
+      creditAmount: 'المبلغ المردود',
+      creditNoteFor: 'إشعار دائن للفاتورة {invoice}',
+      print: 'طباعة / حفظ PDF',
+      showInvoice: 'عرض الفاتورة',
+      showCreditNote: 'عرض الإشعار الدائن',
+      notConfirmed: 'تصدر الفاتورة بعد تأكيد الطلب.',
+      missingVat:
+        'لا يمكن إصدار الفاتورة الضريبية حالياً لعدم اكتمال بيانات البائع. تواصل معنا وسنرسلها لك.',
+      notFound: 'لم نجد هذه الفاتورة.',
+      qrNote: 'امسح الرمز للتحقق من الفاتورة',
+    },
+    claim: {
+      title: 'تعيين كلمة المرور',
+      subtitle: 'اختر كلمة مرور لحسابك لمتابعة طلباتك.',
+      password: 'كلمة المرور',
+      confirmPassword: 'تأكيد كلمة المرور',
+      passwordRules: '8 أحرف على الأقل، تشمل حرفاً كبيراً وصغيراً ورقماً ورمزاً.',
+      passwordMismatch: 'كلمتا المرور غير متطابقتين.',
+      submit: 'حفظ كلمة المرور',
+      success: 'تم حفظ كلمة المرور وتسجيل دخولك.',
+      invalidLink: 'الرابط غير صالح أو منتهي أو تم استخدامه.',
+      missingToken: 'الرابط ناقص. افتح الرابط من بريدك مرة أخرى.',
+      resendTitle: 'أرسل لي رابطاً جديداً',
+      resendButton: 'إرسال',
+      resendSent: 'إذا كان لهذا البريد حساب بانتظار كلمة مرور فقد أرسلنا رابطاً جديداً.',
+      goToOrders: 'عرض طلباتي',
+    },
+    adminOrders: {
+      title: 'الطلبات',
+      subtitle: 'متابعة الطلبات وتجهيزها وشحنها.',
+      hubCardDesc: 'الطلبات الجديدة، التجهيز، الشحن والاستلام من الفروع.',
+      searchPlaceholder: 'ابحث برقم الطلب أو الاسم أو البريد أو الجوال',
+      all: 'الكل',
+      allFulfillment: 'كل طرق الاستلام',
+      delivery: 'توصيل',
+      pickup: 'استلام من الفرع',
+      colOrder: 'الطلب',
+      colCustomer: 'العميل',
+      colDate: 'التاريخ',
+      colItems: 'المنتجات',
+      colTotal: 'الإجمالي',
+      colPayment: 'الدفع',
+      colStatus: 'الحالة',
+      colFulfillment: 'الاستلام',
+      empty: 'لا توجد طلبات مطابقة.',
+      loadError: 'تعذر تحميل الطلبات.',
+      prev: 'السابق',
+      next: 'التالي',
+      pageOf: 'صفحة {page} من {pages}',
+      backToOrders: 'العودة إلى الطلبات',
+      customerTitle: 'العميل',
+      guestCheckout: 'طلب كضيف',
+      newAccount: 'حساب جديد',
+      addressTitle: 'عنوان التوصيل',
+      mapLink: 'فتح الموقع على الخريطة',
+      pickupBranch: 'فرع الاستلام',
+      itemsTitle: 'المنتجات وأماكن السحب',
+      paymentTitle: 'الدفع',
+      provider: 'مزود الدفع',
+      transaction: 'رقم العملية',
+      refund: 'مرجع الاسترداد',
+      timeline: 'سجل الحالة',
+      system: 'النظام',
+      actionsTitle: 'الإجراءات',
+      moveTo: 'نقل إلى: {status}',
+      note: 'ملاحظة (اختياري)',
+      carrier: 'شركة الشحن',
+      trackingNumber: 'رقم الشحنة',
+      saveTracking: 'حفظ رقم الشحنة',
+      markPaid: 'تسجيل الدفع',
+      markPaidCollect: 'تسجيل الدفع والاستلام',
+      cancelOrder: 'إلغاء الطلب',
+      cancelConfirm:
+        'إلغاء الطلب {order}؟ سيتم إرجاع المخزون، ورد المبلغ إذا كان مدفوعاً، وإصدار إشعار دائن عند وجود فاتورة.',
+      cancelReason: 'سبب الإلغاء',
+      confirmCancel: 'تأكيد الإلغاء',
+      keepOrder: 'إبقاء الطلب',
+      managerOnly: 'الإلغاء متاح للمدير فقط.',
+      noActions: 'لا توجد إجراءات متاحة لهذه الحالة.',
+      updated: 'تم تحديث الطلب.',
+      invoiceWarning: 'لم تصدر فاتورة ضريبية لأن الرقم الضريبي للمتجر غير مُدخل في إعدادات المتجر.',
+      vatMissingBanner:
+        'أدخل الرقم الضريبي والاسم القانوني في إعدادات المتجر حتى تصدر الفواتير الضريبية.',
+      openSettings: 'فتح إعدادات المتجر',
+      openInvoice: 'الفاتورة',
+      openTracking: 'صفحة التتبع',
+      notFound: 'الطلب غير موجود.',
+      reservationUntil: 'المخزون محجوز حتى {time}',
+    },
   },
   en: {
     announcement: {
@@ -840,6 +1393,293 @@ export const translations: { ar: LocaleDictionary; en: LocaleDictionary } = {
         'We could not find this shared list. Feel free to browse our full lighting catalog.',
       whatsappWishlistText: 'Check out my saved items from Karizma Middle East:',
       whatsappCartText: 'Check out my shopping cart from Karizma Middle East:',
+    },
+    checkout: {
+      secureCheckout: 'Secure checkout',
+      backToCart: 'Back to cart',
+      stepDetails: 'Details & address',
+      stepDelivery: 'Delivery',
+      stepPayment: 'Payment',
+      contactTitle: 'Contact details',
+      fullName: 'Full name',
+      email: 'Email',
+      emailHint: "We'll send your order confirmation and tracking link here.",
+      mobile: 'Mobile number',
+      mobileHint: 'Example: 0501234567',
+      addressTitle: 'National address',
+      addressRequiredNote: 'A national short address is required for deliveries in Saudi Arabia.',
+      shortCode: 'Short address',
+      shortCodeHint:
+        '4 letters and 4 digits, e.g. RRRD2929. Find it in the SPL app or on your building plate.',
+      lookupButton: 'Fill address',
+      lookupFound: 'Address filled in. Please check it before continuing.',
+      lookupNotFound:
+        "We couldn't find this short address. Check it or fill the address in manually.",
+      lookupUnavailable:
+        'Address search is unavailable right now. Fill it in manually; your short address is still saved.',
+      lookupInvalid: 'A short address is 4 letters followed by 4 digits.',
+      lookupRateLimited: 'Too many tries. Wait a minute or fill the address in manually.',
+      city: 'City',
+      cityPlaceholder: 'Choose a city',
+      district: 'District',
+      street: 'Street',
+      buildingNumber: 'Building number',
+      postCode: 'Postal code',
+      additionalNumber: 'Additional number',
+      notes: 'Notes for the courier',
+      optional: 'optional',
+      mapTitle: 'Your location on the map',
+      useMyLocation: 'Use my location',
+      locating: 'Finding your location…',
+      locationSaved: 'Location saved. Drag the pin to adjust it.',
+      locationDenied: "We couldn't get your location. You can tap the map to drop the pin.",
+      removePin: 'Remove pin',
+      mapHint: 'Optional: helps the courier find you faster.',
+      continue: 'Continue',
+      back: 'Back',
+      edit: 'Edit',
+      deliveryTitle: 'How would you like to get your order?',
+      expressDelivery: 'Express delivery',
+      freeExpressDelivery: 'Free express delivery',
+      expressDeliveryDesc: 'Arrives in 2–5 business days at your national address.',
+      storePickup: 'Store pickup',
+      storePickupDesc: 'Collect your order from one of our branches with no delivery fee.',
+      chooseBranch: 'Choose a branch',
+      branchHasItems: 'All items in stock',
+      branchMissingItems: 'Some items are not in stock at this branch',
+      noBranches: 'No branches are available for pickup right now.',
+      free: 'Free',
+      paymentTitle: 'Payment method',
+      payByCard: 'Mada or credit card',
+      payByCardDesc: 'Mada, Visa, Mastercard. Paid through the secure Moyasar gateway.',
+      applePay: 'Apple Pay',
+      applePayDesc: 'Pay quickly from your Apple device.',
+      payAtStore: 'Pay at the store when you collect',
+      payAtStoreDesc: 'Pay by cash or card when you collect your order at the branch.',
+      payNow: 'Pay now',
+      placeOrder: 'Place order',
+      processing: 'Processing…',
+      reservationNote: 'We hold your items for {minutes} minutes while you pay.',
+      cardFormTitle: 'Card details',
+      cardFormLoading: 'Loading the payment form…',
+      cardFormError: "The payment form couldn't load. Refresh the page or choose another method.",
+      cardDataNote: 'Your card details go straight to Moyasar and never touch our servers.',
+      mockPanelTitle: 'Test payment (development only)',
+      mockPanelDesc: 'This panel only appears in development instead of the real payment gateway.',
+      approve: 'Approve payment',
+      decline: 'Decline payment',
+      summaryTitle: 'Order summary',
+      items: 'items',
+      subtotalExclVat: 'Subtotal excl. VAT',
+      vat: 'VAT',
+      shipping: 'Delivery',
+      pickupFee: 'Store pickup',
+      total: 'Total',
+      vatIncludedNote: 'All prices include VAT.',
+      priceChangedNotice:
+        'Some prices changed since you added them. Please review the new total before paying.',
+      cartChangedNotice:
+        'Some items changed in stock or quantity. Please review your cart before continuing.',
+      reviewCart: 'Review cart',
+      emptyCart: 'Your cart is empty.',
+      loadingQuote: 'Calculating your total…',
+      errorName: 'Enter your full name.',
+      errorEmail: 'Enter a valid email.',
+      errorPhone: 'Enter a valid Saudi mobile number starting with 05.',
+      errorShortCode: 'Enter a valid short address, e.g. RRRD2929.',
+      errorCity: 'Choose a city.',
+      errorDistrict: 'Enter the district.',
+      errorStreet: 'Enter the street.',
+      errorBranch: 'Choose a branch that has every item in stock.',
+      errorGeneric: 'Something went wrong. Please try again.',
+      errorPriceChanged: 'The total changed. Review the updated summary, then press pay again.',
+      errorStockChanged: 'Some items just sold out. Please review your cart.',
+      errorPaymentProvider: "We couldn't reach the payment gateway. Please try again shortly.",
+      errorMethodDisabled: 'This payment method is not available right now.',
+    },
+    orderCopy: {
+      verifyingTitle: 'Confirming your payment',
+      verifyingDesc: "Please don't close this page. This takes a few seconds.",
+      verifyStillPending: "The payment isn't complete yet. Trying again…",
+      successTitle: 'Thank you, your order is confirmed',
+      successPickupTitle: 'We received your order',
+      orderNumber: 'Order number',
+      emailSent: 'We sent the confirmation to {email}.',
+      viewInvoice: 'Tax invoice',
+      trackOrder: 'Track order',
+      continueShopping: 'Continue shopping',
+      invoiceQrNote: 'Simplified tax invoice with a ZATCA QR code.',
+      claimTitle: 'Save your account',
+      claimDesc:
+        'We created an account with this email. Choose a password to follow your orders later.',
+      claimEmailedNotice: 'We emailed you a link to set your password.',
+      existingAccountNotice: 'This email already has an account — log in to see this order.',
+      logIn: 'Log in',
+      pickupNextSteps:
+        "We'll email you when your order is ready to collect from our {branch} branch.",
+      deliveryNextSteps: "We'll email the tracking number as soon as your order ships.",
+      payOnCollectionNote: 'Pay when you collect: {total}',
+      failedTitle: "Your payment didn't go through",
+      failedSubtitle: 'No money was taken. Your items are held for you for a short time.',
+      failedReason: 'Reason',
+      retryPayment: 'Try paying again',
+      reservationExpired: 'The hold on your items has ended. Please check out again.',
+      lateRefunded: 'Your payment arrived after the hold ended, so it was refunded automatically.',
+      startAgain: 'Check out again',
+      otherMethod: 'Choose another payment method',
+      needHelp: 'Need help? Contact us on WhatsApp.',
+      trackingTitle: 'Order status',
+      trackingNotFound: "We couldn't find this order. Check the link in your email.",
+      placedOn: 'Placed on',
+      deliverTo: 'Delivering to',
+      collectFrom: 'Collect from',
+      phone: 'Mobile',
+      carrier: 'Courier',
+      trackingNumber: 'Tracking number',
+      trackWithCarrier: 'Track with the courier',
+      itemsTitle: 'Items',
+      paymentLabel: 'Payment',
+      timelineTitle: 'Order progress',
+      qty: 'Qty',
+      cancelledNotice: 'This order was cancelled.',
+      creditNoteAvailable: 'A credit note was issued for this order.',
+      myOrdersTitle: 'My orders',
+      myOrdersEmpty: 'No orders yet.',
+      viewOrder: 'View order',
+      loading: 'Loading…',
+    },
+    orderStatus: {
+      pending_payment: 'Awaiting payment',
+      confirmed: 'Confirmed',
+      processing: 'Being prepared',
+      ready_for_pickup: 'Ready to collect',
+      shipped: 'Shipped',
+      delivered: 'Delivered',
+      collected: 'Collected',
+      cancelled: 'Cancelled',
+    },
+    paymentStatus: {
+      pending: 'Pending',
+      paid: 'Paid',
+      failed: 'Failed',
+      pay_on_collection: 'Pay on collection',
+      refunded: 'Refunded',
+      cancelled: 'Cancelled',
+    },
+    paymentMethod: {
+      card: 'Mada / card',
+      applepay: 'Apple Pay',
+      pay_at_store: 'Pay at store',
+    },
+    invoice: {
+      title: 'Simplified tax invoice',
+      creditNoteTitle: 'Credit note',
+      invoiceNumber: 'Invoice number',
+      creditNoteNumber: 'Credit note number',
+      issueDate: 'Issue date',
+      orderNumber: 'Order number',
+      seller: 'Seller',
+      vatNumber: 'VAT number',
+      crNumber: 'CR number',
+      buyer: 'Customer',
+      description: 'Item',
+      qty: 'Qty',
+      unitPrice: 'Unit price',
+      lineTotal: 'Line total',
+      shipping: 'Delivery',
+      subtotalExclVat: 'Total excl. VAT',
+      vatAt: 'VAT {rate}%',
+      totalInclVat: 'Total incl. VAT',
+      creditAmount: 'Amount credited',
+      creditNoteFor: 'Credit note for invoice {invoice}',
+      print: 'Print / save as PDF',
+      showInvoice: 'Show invoice',
+      showCreditNote: 'Show credit note',
+      notConfirmed: 'The invoice is issued once the order is confirmed.',
+      missingVat:
+        "The tax invoice can't be issued yet because the seller details are incomplete. Contact us and we'll send it.",
+      notFound: "We couldn't find this invoice.",
+      qrNote: 'Scan to verify this invoice',
+    },
+    claim: {
+      title: 'Set your password',
+      subtitle: 'Choose a password for your account to follow your orders.',
+      password: 'Password',
+      confirmPassword: 'Confirm password',
+      passwordRules:
+        'At least 8 characters with an uppercase letter, a lowercase letter, a number and a symbol.',
+      passwordMismatch: "Passwords don't match.",
+      submit: 'Save password',
+      success: 'Password saved. You are now logged in.',
+      invalidLink: 'This link is invalid, expired, or already used.',
+      missingToken: 'The link is incomplete. Open it from your email again.',
+      resendTitle: 'Send me a new link',
+      resendButton: 'Send',
+      resendSent: 'If this email has an account waiting for a password, we sent a new link.',
+      goToOrders: 'View my orders',
+    },
+    adminOrders: {
+      title: 'Orders',
+      subtitle: 'Track, prepare and ship orders.',
+      hubCardDesc: 'New orders, preparation, shipping and branch pickups.',
+      searchPlaceholder: 'Search by order number, name, email or mobile',
+      all: 'All',
+      allFulfillment: 'All fulfillment',
+      delivery: 'Delivery',
+      pickup: 'Pickup',
+      colOrder: 'Order',
+      colCustomer: 'Customer',
+      colDate: 'Date',
+      colItems: 'Items',
+      colTotal: 'Total',
+      colPayment: 'Payment',
+      colStatus: 'Status',
+      colFulfillment: 'Fulfillment',
+      empty: 'No matching orders.',
+      loadError: "Couldn't load orders.",
+      prev: 'Previous',
+      next: 'Next',
+      pageOf: 'Page {page} of {pages}',
+      backToOrders: 'Back to orders',
+      customerTitle: 'Customer',
+      guestCheckout: 'Guest checkout',
+      newAccount: 'New account',
+      addressTitle: 'Delivery address',
+      mapLink: 'Open pin on map',
+      pickupBranch: 'Pickup branch',
+      itemsTitle: 'Items & stock source',
+      paymentTitle: 'Payment',
+      provider: 'Provider',
+      transaction: 'Transaction',
+      refund: 'Refund reference',
+      timeline: 'Status history',
+      system: 'System',
+      actionsTitle: 'Actions',
+      moveTo: 'Move to: {status}',
+      note: 'Note (optional)',
+      carrier: 'Courier',
+      trackingNumber: 'Tracking number',
+      saveTracking: 'Save tracking number',
+      markPaid: 'Mark paid',
+      markPaidCollect: 'Mark paid & collected',
+      cancelOrder: 'Cancel order',
+      cancelConfirm:
+        'Cancel order {order}? Stock returns to the warehouses, card payments are refunded, and a credit note is issued if invoiced.',
+      cancelReason: 'Reason for cancelling',
+      confirmCancel: 'Confirm cancellation',
+      keepOrder: 'Keep order',
+      managerOnly: 'Only managers can cancel orders.',
+      noActions: 'No actions available for this status.',
+      updated: 'Order updated.',
+      invoiceWarning:
+        'No tax invoice was issued because the store VAT number is missing in Business Settings.',
+      vatMissingBanner:
+        'Add the VAT number and legal name in Business Settings so tax invoices can be issued.',
+      openSettings: 'Open Business Settings',
+      openInvoice: 'Invoice',
+      openTracking: 'Tracking page',
+      notFound: 'Order not found.',
+      reservationUntil: 'Stock held until {time}',
     },
   },
 }

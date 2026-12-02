@@ -1,7 +1,8 @@
 /**
  * @file cartStore.ts
  * @description Strictly typed Pinia cart store with 0ms localStorage reactivity, live Option B ZATCA VAT
- * extraction, configurable StorefrontSettings shipping rules, active-warehouse stock clamping,
+ * extraction (items + VAT-inclusive shipping, same formula as the backend), configurable
+ * StorefrontSettings shipping rules, active-warehouse stock clamping,
  * slide-over drawer control, and asynchronous guest/JWT MongoDB synchronization.
  */
 
@@ -207,22 +208,6 @@ export const useCartStore = defineStore('cart', () => {
     )
   })
 
-  const vatAmount = computed<number>(() => {
-    if (itemsSubtotal.value <= 0 || taxRatePercent.value <= 0) return 0
-    const rate = taxRatePercent.value
-    if (priceIncludesVat.value) {
-      return roundMoney(itemsSubtotal.value * (rate / (100 + rate)))
-    }
-    return roundMoney(itemsSubtotal.value * (rate / 100))
-  })
-
-  const subtotalExclVat = computed<number>(() => {
-    if (priceIncludesVat.value) {
-      return roundMoney(itemsSubtotal.value - vatAmount.value)
-    }
-    return itemsSubtotal.value
-  })
-
   const freeShippingQualified = computed<boolean>(() => {
     return (
       itemsSubtotal.value > 0 &&
@@ -248,12 +233,26 @@ export const useCartStore = defineStore('cart', () => {
     return roundMoney(flatShippingFee.value)
   })
 
+  // Phase 05: mirrors backend computeSharedTotals — the shipping fee is VAT-inclusive like product
+  // prices, so VAT is computed on items + shipping.
+  const vatAmount = computed<number>(() => {
+    const taxable = roundMoney(itemsSubtotal.value + shippingFee.value)
+    if (taxable <= 0 || taxRatePercent.value <= 0) return 0
+    const rate = taxRatePercent.value
+    if (priceIncludesVat.value) {
+      return roundMoney(taxable * (rate / (100 + rate)))
+    }
+    return roundMoney(taxable * (rate / 100))
+  })
+
   const grandTotal = computed<number>(() => {
     if (priceIncludesVat.value) {
       return roundMoney(itemsSubtotal.value + shippingFee.value)
     }
-    return roundMoney(itemsSubtotal.value + vatAmount.value + shippingFee.value)
+    return roundMoney(itemsSubtotal.value + shippingFee.value + vatAmount.value)
   })
+
+  const subtotalExclVat = computed<number>(() => roundMoney(grandTotal.value - vatAmount.value))
 
   const tabbyInstallment = computed<number>(() => roundMoney(grandTotal.value / 4))
 

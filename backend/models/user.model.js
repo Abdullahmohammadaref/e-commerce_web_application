@@ -1,7 +1,8 @@
 /**
  * @file user.model.js
  * @description MongoDB Mongoose schema for user accounts. Enforces unique lowercase email,
- * 4-tier role enum ('customer', 'employee', 'manager', 'admin'), and audit timestamps.
+ * 4-tier role enum ('customer', 'employee', 'manager', 'admin'), passwordless guest-checkout
+ * accounts with hashed claim tokens, and audit timestamps.
  */
 
 import mongoose from 'mongoose';
@@ -40,11 +41,27 @@ const userSchema = new mongoose.Schema(
       trim: true,
       default: '',
     },
+    // Phase 05: guest checkout creates passwordless customers (random unusable hash) that the
+    // shopper activates with a single-use claim token. Existing accounts default to true.
+    isPasswordSet: {
+      type: Boolean,
+      default: true,
+    },
+    claimTokenHash: {
+      type: String,
+      default: null,
+    },
+    claimTokenExpiresAt: {
+      type: Date,
+      default: null,
+    },
   },
   {
     timestamps: true,
   }
 );
+
+userSchema.index({ claimTokenHash: 1 }, { sparse: true });
 
 const User = mongoose.model('User', userSchema);
 

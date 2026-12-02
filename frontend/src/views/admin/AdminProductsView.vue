@@ -13,11 +13,15 @@ import AdminLayout from '@/components/admin/AdminLayout.vue'
 import AdminSelect from '@/components/admin/AdminSelect.vue'
 import { useAuthStore } from '@/stores/authStore'
 import { useLocaleStore } from '@/stores/localeStore'
+import { useConfirmStore } from '@/stores/confirmStore'
+import { useToastStore } from '@/stores/toastStore'
 import type { Brand, Product, Category, Variant, Warehouse } from '@/types/catalog'
 
 const router = useRouter()
 const authStore = useAuthStore()
 const localeStore = useLocaleStore()
+const confirmStore = useConfirmStore()
+const toastStore = useToastStore()
 
 const API_BASE = import.meta.env.VITE_BACKEND_LOCAL_HOST || ''
 
@@ -285,8 +289,23 @@ function onProductRowClick(prod: Product, event: MouseEvent) {
 
 // Delete product
 async function handleDelete(prod: Product) {
-  const name = typeof prod.name === 'object' ? prod.name.en : prod.name
-  if (!confirm(`Are you sure you want to delete product "${name}"?`)) return
+  const isAr = localeStore.currentLocale === 'ar'
+  const name =
+    typeof prod.name === 'object'
+      ? isAr
+        ? prod.name.ar || prod.name.en
+        : prod.name.en || prod.name.ar
+      : prod.name
+  const confirmed = await confirmStore.confirm({
+    title: isAr ? 'حذف المنتج' : 'Delete Product',
+    message: isAr
+      ? `هل أنت متأكد من حذف المنتج "${name}"؟ لا يمكن التراجع عن هذا الإجراء.`
+      : `Are you sure you want to delete product "${name}"? This action cannot be undone.`,
+    confirmLabel: isAr ? 'نعم، احذف' : 'Delete',
+    cancelLabel: isAr ? 'إلغاء' : 'Cancel',
+    tone: 'danger',
+  })
+  if (!confirmed) return
 
   try {
     const res = await fetch(`${API_BASE}/api/products/${prod._id}`, {
@@ -299,9 +318,17 @@ async function handleDelete(prod: Product) {
     if (res.ok) {
       products.value = products.value.filter((p) => p._id !== prod._id)
       totalCount.value--
+      toastStore.showToast({
+        type: 'info',
+        title: isAr ? 'تم حذف المنتج' : 'Product Deleted',
+        subtitle: name,
+      })
     } else {
       const err = await res.json()
-      alert(err.message || 'Failed to delete product')
+      toastStore.showToast({
+        type: 'error',
+        title: err.message || (isAr ? 'فشل حذف المنتج' : 'Failed to delete product'),
+      })
     }
   } catch (err) {
     console.error('Failed to delete product', err)

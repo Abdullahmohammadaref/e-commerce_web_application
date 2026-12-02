@@ -200,6 +200,21 @@ export interface TaxSettings {
   priceIncludesVat: boolean
 }
 
+/** Phase 05: checkout payment method toggles managed in Business Settings. */
+export interface PaymentSettings {
+  cardEnabled: boolean
+  applePayEnabled: boolean
+  payAtStoreEnabled: boolean
+}
+
+/** Phase 05: seller details frozen onto ZATCA simplified tax invoices. */
+export interface BusinessInfo {
+  legalName: BilingualText
+  vatNumber: string
+  crNumber: string
+  address: BilingualText
+}
+
 export interface StorefrontSettings {
   _id?: string
   heroSlides: HeroSlide[]
@@ -211,6 +226,8 @@ export interface StorefrontSettings {
   showMultiWarehouseStock: boolean
   shippingSettings?: ShippingSettings
   taxSettings?: TaxSettings
+  paymentSettings?: PaymentSettings
+  businessInfo?: BusinessInfo
   draft?: Partial<StorefrontSettings>
   publishedAt?: string
   updatedBy?: string

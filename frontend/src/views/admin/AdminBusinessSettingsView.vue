@@ -1,7 +1,8 @@
 <!--
   @view AdminBusinessSettingsView
   @description Admin management screen for Business Settings and store warehouses.
-  Supports creating, editing, activating/deactivating, and deleting stock warehouses with cold-start empty handling.
+  Supports creating, editing, activating/deactivating, and deleting stock warehouses with cold-start empty handling,
+  plus checkout payment method toggles and the seller details printed on ZATCA tax invoices (Phase 05).
 -->
 <script setup lang="ts">
 import { ref, computed, onMounted } from 'vue'
@@ -42,6 +43,16 @@ const storeSettings = ref({
   freeShippingThreshold: 500,
   flatShippingFee: 25,
   taxRatePercent: 15,
+  // Phase 05: checkout payment methods + ZATCA invoice seller details
+  cardEnabled: true,
+  applePayEnabled: false,
+  payAtStoreEnabled: true,
+  legalNameAr: '',
+  legalNameEn: '',
+  vatNumber: '',
+  crNumber: '',
+  addressAr: '',
+  addressEn: '',
 })
 
 // Create / Edit Modal State
@@ -237,6 +248,15 @@ async function loadStoreSettings() {
       freeShippingThreshold: Number(data.shippingSettings?.freeShippingThreshold ?? 500),
       flatShippingFee: Number(data.shippingSettings?.flatShippingFee ?? 25),
       taxRatePercent: Number(data.taxSettings?.taxRatePercent ?? 15),
+      cardEnabled: data.paymentSettings?.cardEnabled !== false,
+      applePayEnabled: data.paymentSettings?.applePayEnabled === true,
+      payAtStoreEnabled: data.paymentSettings?.payAtStoreEnabled !== false,
+      legalNameAr: String(data.businessInfo?.legalName?.ar ?? ''),
+      legalNameEn: String(data.businessInfo?.legalName?.en ?? ''),
+      vatNumber: String(data.businessInfo?.vatNumber ?? ''),
+      crNumber: String(data.businessInfo?.crNumber ?? ''),
+      addressAr: String(data.businessInfo?.address?.ar ?? ''),
+      addressEn: String(data.businessInfo?.address?.en ?? ''),
     }
   } catch (err) {
     storeSettingsError.value = err instanceof Error ? err.message : 'Unable to load store settings'
@@ -267,6 +287,21 @@ async function saveStoreSettings() {
     return
   }
 
+  const vatNumber = storeSettings.value.vatNumber.replace(/\s+/g, '')
+  const crNumber = storeSettings.value.crNumber.replace(/\s+/g, '')
+  if (vatNumber && !/^3\d{13}3$/.test(vatNumber)) {
+    storeSettingsError.value = isAr
+      ? 'الرقم الضريبي يتكون من 15 رقماً ويبدأ وينتهي بالرقم 3.'
+      : 'VAT number must be 15 digits starting and ending with 3.'
+    return
+  }
+  if (crNumber && !/^\d{10}$/.test(crNumber)) {
+    storeSettingsError.value = isAr
+      ? 'رقم السجل التجاري يتكون من 10 أرقام.'
+      : 'Commercial registration number must be 10 digits.'
+    return
+  }
+
   storeSettingsSaving.value = true
   try {
     const res = await fetch(`${API_BASE}/api/settings/storefront/operations`, {
@@ -285,6 +320,17 @@ async function saveStoreSettings() {
         taxSettings: {
           taxRatePercent: taxRate,
           priceIncludesVat: true,
+        },
+        paymentSettings: {
+          cardEnabled: storeSettings.value.cardEnabled,
+          applePayEnabled: storeSettings.value.applePayEnabled,
+          payAtStoreEnabled: storeSettings.value.payAtStoreEnabled,
+        },
+        businessInfo: {
+          legalName: { ar: storeSettings.value.legalNameAr, en: storeSettings.value.legalNameEn },
+          vatNumber,
+          crNumber,
+          address: { ar: storeSettings.value.addressAr, en: storeSettings.value.addressEn },
         },
       }),
     })
@@ -456,6 +502,161 @@ onMounted(() => {
               localeStore.currentLocale === 'ar'
                 ? 'الأسعار المعروضة في المتجر شاملة للضريبة. أي تعديل في نسبة الضريبة يطبق فوراً على السلة والطلبات الجديدة دون التأثير على الفواتير والطلبات السابقة.'
                 : 'Catalog prices include VAT. Changing the VAT rate updates active carts and new orders immediately without altering past orders or saved invoices.'
+            }}
+          </p>
+
+          <!-- Phase 05: checkout payment methods -->
+          <h3 class="section-subheading">
+            {{
+              localeStore.currentLocale === 'ar'
+                ? 'طرق الدفع في صفحة الدفع'
+                : 'Checkout payment methods'
+            }}
+          </h3>
+          <div class="settings-checkbox-list">
+            <label class="checkbox-label">
+              <input
+                v-model="storeSettings.cardEnabled"
+                type="checkbox"
+                class="field-checkbox"
+                :disabled="!authStore.isManager"
+                data-testid="toggle-card-payments"
+              />
+              <span>{{
+                localeStore.currentLocale === 'ar'
+                  ? 'مدى والبطاقات الائتمانية (عبر ميسر)'
+                  : 'Mada and credit cards (through Moyasar)'
+              }}</span>
+            </label>
+            <label class="checkbox-label">
+              <input
+                v-model="storeSettings.applePayEnabled"
+                type="checkbox"
+                class="field-checkbox"
+                :disabled="!authStore.isManager"
+                data-testid="toggle-apple-pay"
+              />
+              <span>{{
+                localeStore.currentLocale === 'ar'
+                  ? 'Apple Pay (يتطلب توثيق النطاق لدى ميسر على الموقع المنشور)'
+                  : 'Apple Pay (needs Moyasar domain verification on the live site)'
+              }}</span>
+            </label>
+            <label class="checkbox-label">
+              <input
+                v-model="storeSettings.payAtStoreEnabled"
+                type="checkbox"
+                class="field-checkbox"
+                :disabled="!authStore.isManager"
+                data-testid="toggle-pay-at-store"
+              />
+              <span>{{
+                localeStore.currentLocale === 'ar'
+                  ? 'الدفع عند الاستلام من الفرع'
+                  : 'Pay at the store when collecting'
+              }}</span>
+            </label>
+          </div>
+
+          <!-- Phase 05: seller details for ZATCA simplified tax invoices -->
+          <h3 class="section-subheading">
+            {{
+              localeStore.currentLocale === 'ar'
+                ? 'بيانات البائع في الفاتورة الضريبية'
+                : 'Seller details on tax invoices'
+            }}
+          </h3>
+          <div class="field-grid settings-inputs-grid">
+            <div class="field-group">
+              <label class="field-label">{{
+                localeStore.currentLocale === 'ar' ? 'الاسم القانوني (عربي)' : 'Legal name (Arabic)'
+              }}</label>
+              <input
+                v-model="storeSettings.legalNameAr"
+                type="text"
+                dir="rtl"
+                class="field-input"
+                :disabled="!authStore.isManager"
+                data-testid="legal-name-ar-input"
+              />
+            </div>
+            <div class="field-group">
+              <label class="field-label">{{
+                localeStore.currentLocale === 'ar'
+                  ? 'الاسم القانوني (إنجليزي)'
+                  : 'Legal name (English)'
+              }}</label>
+              <input
+                v-model="storeSettings.legalNameEn"
+                type="text"
+                dir="ltr"
+                class="field-input"
+                :disabled="!authStore.isManager"
+                data-testid="legal-name-en-input"
+              />
+            </div>
+            <div class="field-group">
+              <label class="field-label">{{
+                localeStore.currentLocale === 'ar'
+                  ? 'الرقم الضريبي (15 رقماً)'
+                  : 'VAT number (15 digits)'
+              }}</label>
+              <input
+                v-model="storeSettings.vatNumber"
+                type="text"
+                dir="ltr"
+                inputmode="numeric"
+                maxlength="15"
+                class="field-input"
+                :disabled="!authStore.isManager"
+                data-testid="vat-number-input"
+              />
+            </div>
+            <div class="field-group">
+              <label class="field-label">{{
+                localeStore.currentLocale === 'ar' ? 'رقم السجل التجاري' : 'CR number'
+              }}</label>
+              <input
+                v-model="storeSettings.crNumber"
+                type="text"
+                dir="ltr"
+                inputmode="numeric"
+                maxlength="10"
+                class="field-input"
+                :disabled="!authStore.isManager"
+                data-testid="cr-number-input"
+              />
+            </div>
+            <div class="field-group">
+              <label class="field-label">{{
+                localeStore.currentLocale === 'ar' ? 'العنوان (عربي)' : 'Address (Arabic)'
+              }}</label>
+              <input
+                v-model="storeSettings.addressAr"
+                type="text"
+                dir="rtl"
+                class="field-input"
+                :disabled="!authStore.isManager"
+              />
+            </div>
+            <div class="field-group">
+              <label class="field-label">{{
+                localeStore.currentLocale === 'ar' ? 'العنوان (إنجليزي)' : 'Address (English)'
+              }}</label>
+              <input
+                v-model="storeSettings.addressEn"
+                type="text"
+                dir="ltr"
+                class="field-input"
+                :disabled="!authStore.isManager"
+              />
+            </div>
+          </div>
+          <p v-if="!storeSettings.vatNumber" class="hint-text warn-text">
+            {{
+              localeStore.currentLocale === 'ar'
+                ? 'بدون الرقم الضريبي لن تصدر فواتير ضريبية للطلبات الجديدة (الطلبات نفسها تكتمل بشكل طبيعي).'
+                : 'Without a VAT number no tax invoices are issued for new orders (the orders themselves still complete).'
             }}
           </p>
 
@@ -1168,5 +1369,15 @@ onMounted(() => {
   padding: 14px 20px;
   border-top: 1px solid #e5e0dc;
   background: #f9f7f5;
+}
+
+.section-subheading {
+  margin-top: 1.25rem;
+  font-size: 0.95rem;
+  font-weight: 700;
+}
+
+.warn-text {
+  color: #b26a00;
 }
 </style>

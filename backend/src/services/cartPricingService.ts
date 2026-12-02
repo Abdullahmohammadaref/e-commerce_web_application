@@ -13,7 +13,9 @@ import StorefrontSettings, {
   defaultTaxSettings,
 } from '../../models/storefront_settings.model.js';
 import WarehouseModel, { type IWarehouse } from '../models/warehouse.model.ts';
+import { ShippingService } from './shipping/ShippingService.ts';
 import type { IAttributeDefinition, BilingualText } from '../types/catalog.ts';
+import type { FulfillmentType, OrderPricing } from '../types/order.ts';
 import type {
   CartTotalsDto,
   ResolvedCartItemDto,
@@ -59,7 +61,7 @@ export interface ProductLean {
   status?: 'active' | 'draft' | 'archived';
 }
 
-interface RawSettingsDoc {
+export interface RawSettingsDoc {
   shippingSettings?: {
     freeShippingEnabled?: boolean;
     freeShippingThreshold?: number;
@@ -68,6 +70,17 @@ interface RawSettingsDoc {
   taxSettings?: {
     taxRatePercent?: number;
     priceIncludesVat?: boolean;
+  };
+  paymentSettings?: {
+    cardEnabled?: boolean;
+    applePayEnabled?: boolean;
+    payAtStoreEnabled?: boolean;
+  };
+  businessInfo?: {
+    legalName?: { ar?: string; en?: string };
+    vatNumber?: string;
+    crNumber?: string;
+    address?: { ar?: string; en?: string };
   };
 }
 
@@ -249,88 +262,141 @@ export function pickDefaultVariant(
   return { sku: first.sku, variant: first, availableStock: firstCheck.availableStock };
 }
 
-/**
- * Computes ZATCA Option B VAT-inclusive totals and dynamic shipping fee from live StorefrontSettings.
- */
-export function computeCartTotals(
-  items: ResolvedCartItemDto[],
-  settingsDoc: RawSettingsDoc,
-): CartTotalsDto {
-  const shippingCfg = settingsDoc.shippingSettings || defaultShippingSettings;
-  const taxCfg = settingsDoc.taxSettings || defaultTaxSettings;
+export interface NormalizedTaxSettings {
+  taxRatePercent: number;
+  priceIncludesVat: boolean;
+}
 
+export function normalizeTaxSettings(raw: RawSettingsDoc['taxSettings']): NormalizedTaxSettings {
+  const taxCfg = raw || defaultTaxSettings;
   const taxRatePercentRaw = Number(taxCfg.taxRatePercent ?? 15);
   const taxRatePercent =
     Number.isFinite(taxRatePercentRaw) && taxRatePercentRaw >= 0 && taxRatePercentRaw <= 100
       ? taxRatePercentRaw
       : 15;
-  const priceIncludesVat = taxCfg.priceIncludesVat !== false;
+  return { taxRatePercent, priceIncludesVat: taxCfg.priceIncludesVat !== false };
+}
 
-  const freeShippingEnabled =
-    shippingCfg.freeShippingEnabled !== undefined
-      ? Boolean(shippingCfg.freeShippingEnabled)
-      : true;
-  const freeShippingThreshold = Math.max(
-    0,
-    Number(shippingCfg.freeShippingThreshold ?? 500) || 0,
-  );
-  const flatShippingFee = Math.max(0, Number(shippingCfg.flatShippingFee ?? 25) || 0);
+/**
+ * VAT on a taxable amount (items + shipping). VAT-inclusive prices extract `r / (100 + r)`;
+ * VAT-exclusive prices add `r / 100` on top.
+ */
+export function computeVatOn(amount: number, tax: NormalizedTaxSettings): number {
+  if (amount <= 0 || tax.taxRatePercent <= 0) return 0;
+  const r = tax.taxRatePercent;
+  return tax.priceIncludesVat ? roundMoney((amount * r) / (100 + r)) : roundMoney((amount * r) / 100);
+}
 
+export interface SharedTotalsResult {
+  itemsSubtotal: number;
+  shippingFee: number;
+  taxRatePercent: number;
+  priceIncludesVat: boolean;
+  vatAmount: number;
+  subtotalExclVat: number;
+  total: number;
+  freeShippingEnabled: boolean;
+  freeShippingThreshold: number;
+  flatShippingFee: number;
+  amountToFreeShipping: number;
+  freeShippingQualified: boolean;
+}
+
+/**
+ * The one totals formula shared by cart, checkout quote and order (spec §2.5). Shipping is decided by
+ * ShippingService and is VAT-inclusive like product prices, so VAT is computed on items + shipping.
+ */
+export function computeSharedTotals(
+  itemsSubtotalRaw: number,
+  fulfillmentType: FulfillmentType,
+  settingsDoc: RawSettingsDoc,
+): SharedTotalsResult {
+  const itemsSubtotal = roundMoney(Math.max(0, itemsSubtotalRaw));
+  const tax = normalizeTaxSettings(settingsDoc.taxSettings);
+  const shipping = ShippingService.calculateFee({
+    fulfillmentType,
+    itemsSubtotal,
+    settings: settingsDoc.shippingSettings || defaultShippingSettings,
+  });
+
+  const taxable = roundMoney(itemsSubtotal + shipping.shippingFee);
+  const vatAmount = computeVatOn(taxable, tax);
+  const total = tax.priceIncludesVat ? taxable : roundMoney(taxable + vatAmount);
+
+  return {
+    itemsSubtotal,
+    shippingFee: shipping.shippingFee,
+    taxRatePercent: tax.taxRatePercent,
+    priceIncludesVat: tax.priceIncludesVat,
+    vatAmount,
+    subtotalExclVat: roundMoney(total - vatAmount),
+    total,
+    freeShippingEnabled: shipping.settings.freeShippingEnabled,
+    freeShippingThreshold: shipping.settings.freeShippingThreshold,
+    flatShippingFee: shipping.settings.flatShippingFee,
+    amountToFreeShipping: shipping.amountToFreeShipping,
+    freeShippingQualified: shipping.freeShippingQualified,
+  };
+}
+
+/**
+ * Immutable order pricing snapshot (spec §2.5) built from the shared totals formula.
+ */
+export function computeOrderPricing(
+  itemsSubtotal: number,
+  fulfillmentType: FulfillmentType,
+  settingsDoc: RawSettingsDoc,
+): OrderPricing {
+  const t = computeSharedTotals(itemsSubtotal, fulfillmentType, settingsDoc);
+  return {
+    itemsSubtotal: t.itemsSubtotal,
+    shippingFee: t.shippingFee,
+    taxRatePercent: t.taxRatePercent,
+    priceIncludesVat: t.priceIncludesVat,
+    vatAmount: t.vatAmount,
+    subtotalExclVat: t.subtotalExclVat,
+    total: t.total,
+    totalHalalas: Math.round(t.total * 100),
+  };
+}
+
+/**
+ * Loads the singleton StorefrontSettings document (tax, shipping, payment, business info).
+ */
+export async function loadStoreSettings(): Promise<RawSettingsDoc> {
+  return StorefrontSettingsModel.getOrCreateSingleton();
+}
+
+/**
+ * Computes ZATCA Option B VAT-inclusive totals and dynamic shipping fee from live StorefrontSettings.
+ * The cart always estimates home delivery; checkout re-prices for the chosen fulfillment type.
+ */
+export function computeCartTotals(
+  items: ResolvedCartItemDto[],
+  settingsDoc: RawSettingsDoc,
+): CartTotalsDto {
   const payableItems = items.filter((i) => i.isAvailable && i.quantity > 0);
   const itemCount = payableItems.reduce((sum, item) => sum + item.quantity, 0);
   const itemsSubtotal = roundMoney(
     payableItems.reduce((sum, item) => sum + item.lineSubtotal, 0),
   );
 
-  const vatAmount =
-    itemsSubtotal > 0 && taxRatePercent > 0
-      ? priceIncludesVat
-        ? roundMoney(itemsSubtotal * (taxRatePercent / (100 + taxRatePercent)))
-        : roundMoney(itemsSubtotal * (taxRatePercent / 100))
-      : 0;
-
-  const subtotalExclVat = priceIncludesVat
-    ? roundMoney(itemsSubtotal - vatAmount)
-    : itemsSubtotal;
-
-  let shippingFee = 0;
-  let freeShippingQualified = false;
-  let amountToFreeShipping = 0;
-
-  if (itemsSubtotal > 0) {
-    if (freeShippingEnabled && itemsSubtotal >= freeShippingThreshold) {
-      shippingFee = 0;
-      freeShippingQualified = true;
-      amountToFreeShipping = 0;
-    } else {
-      shippingFee = roundMoney(flatShippingFee);
-      freeShippingQualified = false;
-      amountToFreeShipping = freeShippingEnabled
-        ? roundMoney(Math.max(0, freeShippingThreshold - itemsSubtotal))
-        : 0;
-    }
-  } else {
-    amountToFreeShipping = freeShippingEnabled ? freeShippingThreshold : 0;
-  }
-
-  const total = priceIncludesVat
-    ? roundMoney(itemsSubtotal + shippingFee)
-    : roundMoney(itemsSubtotal + vatAmount + shippingFee);
+  const t = computeSharedTotals(itemsSubtotal, 'delivery', settingsDoc);
 
   return {
     itemCount,
-    itemsSubtotal,
-    taxRatePercent,
-    priceIncludesVat,
-    vatAmount,
-    subtotalExclVat,
-    shippingFee,
-    freeShippingEnabled,
-    freeShippingThreshold,
-    flatShippingFee,
-    amountToFreeShipping,
-    freeShippingQualified,
-    total,
+    itemsSubtotal: t.itemsSubtotal,
+    taxRatePercent: t.taxRatePercent,
+    priceIncludesVat: t.priceIncludesVat,
+    vatAmount: t.vatAmount,
+    subtotalExclVat: t.subtotalExclVat,
+    shippingFee: t.shippingFee,
+    freeShippingEnabled: t.freeShippingEnabled,
+    freeShippingThreshold: t.freeShippingThreshold,
+    flatShippingFee: t.flatShippingFee,
+    amountToFreeShipping: t.amountToFreeShipping,
+    freeShippingQualified: t.freeShippingQualified,
+    total: t.total,
   };
 }
 

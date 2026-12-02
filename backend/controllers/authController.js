@@ -1,12 +1,21 @@
 /**
  * @file authController.js
  * @description Authentication controller handling customer registration, customer & staff login,
- * bcrypt password hashing, JWT generation, and post-guest-checkout password configuration.
+ * bcrypt password hashing, JWT generation, post-guest-checkout password configuration, and
+ * single-use claim links for passwordless accounts created at guest checkout.
  */
 
 import User from '../models/user.model.js';
 import bcrypt from 'bcrypt';
 import { signJwtToken } from '../src/middlewares/authMiddleware.ts';
+import {
+  consumeClaimToken,
+  findPasswordlessCustomerByEmail,
+  issueClaimToken,
+} from '../src/services/order/accountClaimService.ts';
+import { EmailService } from '../src/services/email/EmailService.ts';
+import { accountClaimEmail } from '../src/services/email/templates.ts';
+import { claimUrlFor } from '../src/services/order/orderStatusService.ts';
 
 /**
  * Validates password complexity:
@@ -24,6 +33,16 @@ export const validatePasswordComplexity = (password) => {
   const hasDigit = /[0-9]/.test(password);
   const hasSymbol = /[!@#$%^&*()_+\-=[\]{};':"\\|,.<>/?`~]/.test(password);
   return hasUpper && hasLower && hasDigit && hasSymbol;
+};
+
+/**
+ * Issues a fresh claim token for a passwordless customer and emails the link (fire-and-forget).
+ */
+const sendClaimEmail = async (user) => {
+  const token = await issueClaimToken(user._id);
+  if (!token) return false;
+  EmailService.queue(accountClaimEmail({ name: user.name, email: user.email }, claimUrlFor(token)));
+  return true;
 };
 
 // Formats user response object cleanly
@@ -72,6 +91,15 @@ export const registerUser = async (req, res) => {
     const existingUser = await User.findOne({ email });
 
     if (existingUser) {
+      // Phase 05: a guest checkout created this account without a password. Never hand it over
+      // here; email a fresh single-use claim link to the inbox owner instead.
+      if (existingUser.isPasswordSet === false) {
+        await sendClaimEmail(existingUser);
+        return res.status(409).json({
+          code: 'ACCOUNT_NEEDS_ACTIVATION',
+          message: 'This email already has an account from a previous order. We sent you a link to set its password.',
+        });
+      }
       return res.status(400).json({ message: 'User with this email already exists' });
     }
 
@@ -265,6 +293,68 @@ export const updateProfile = async (req, res) => {
     return res.status(200).json({
       message: 'Profile updated successfully',
       user: formatUserResponse(user),
+    });
+  } catch (error) {
+    return res.status(500).json({ message: error.message });
+  }
+};
+
+/**
+ * POST /api/auth/claim-account { token, password }
+ * Sets the password of a passwordless guest-checkout account from its single-use claim token
+ * and returns the normal login JWT.
+ */
+export const claimAccount = async (req, res) => {
+  try {
+    const token = typeof req.body.token === 'string' ? req.body.token.trim() : '';
+    const password = req.body.password;
+
+    if (!token || !password) {
+      return res.status(400).json({ message: 'Token and password are required' });
+    }
+
+    if (!validatePasswordComplexity(password)) {
+      return res.status(400).json({
+        message: 'Password must be at least 8 characters and include uppercase, lowercase, number, and special character',
+      });
+    }
+
+    const user = await consumeClaimToken(token, password);
+    if (!user) {
+      return res.status(400).json({
+        code: 'CLAIM_TOKEN_INVALID',
+        message: 'This link is invalid, expired, or was already used',
+      });
+    }
+
+    const jwtToken = signJwtToken({
+      userId: user._id.toString(),
+      email: user.email,
+      role: user.role,
+    });
+
+    return res.status(200).json({
+      token: jwtToken,
+      user: formatUserResponse(user),
+    });
+  } catch (error) {
+    return res.status(500).json({ message: error.message });
+  }
+};
+
+/**
+ * POST /api/auth/claim-account/resend { email }
+ * Always answers 200 with the same message; only emails a link when a passwordless customer exists.
+ */
+export const resendClaim = async (req, res) => {
+  try {
+    const email = typeof req.body.email === 'string' ? req.body.email.trim().toLowerCase() : '';
+    const user = email ? await findPasswordlessCustomerByEmail(email) : null;
+    if (user) {
+      await sendClaimEmail(user);
+    }
+    return res.status(200).json({
+      message: 'If this email has an account waiting for a password, we sent a new link to it.',
     });
   } catch (error) {
     return res.status(500).json({ message: error.message });

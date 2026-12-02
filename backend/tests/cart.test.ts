@@ -238,15 +238,16 @@ describe('Phase 04: Cart, Wishlist, Active Warehouse Stock, ZATCA VAT & Sharing 
       .set('x-guest-session', guestSessionToken)
       .send({ productId: activeProductId, variantSku: 'HYL-10W-W-30K', quantity: 1 });
 
-    // Subtotal = 115.00 (< 500 threshold) -> VAT = 15.00, excl VAT = 100.00, shipping = 25.00, total = 140.00
+    // Subtotal = 115.00 (< 500 threshold), shipping = 25.00 (VAT-inclusive), total = 140.00
+    // Phase 05: VAT is extracted from items + shipping -> 140 * 15/115 = 18.26, excl VAT = 121.74
     const belowRes = await request(app)
       .get('/api/cart')
       .set('x-guest-session', guestSessionToken);
     expect(belowRes.status).toBe(200);
     expect(belowRes.body.totals.itemsSubtotal).toBe(115);
     expect(belowRes.body.totals.taxRatePercent).toBe(15);
-    expect(belowRes.body.totals.vatAmount).toBe(15);
-    expect(belowRes.body.totals.subtotalExclVat).toBe(100);
+    expect(belowRes.body.totals.vatAmount).toBe(18.26);
+    expect(belowRes.body.totals.subtotalExclVat).toBe(121.74);
     expect(belowRes.body.totals.shippingFee).toBe(25);
     expect(belowRes.body.totals.amountToFreeShipping).toBe(385);
     expect(belowRes.body.totals.freeShippingQualified).toBe(false);
@@ -282,14 +283,14 @@ describe('Phase 04: Cart, Wishlist, Active Warehouse Stock, ZATCA VAT & Sharing 
       });
     expect(opsRes.status).toBe(200);
 
-    // Active cart reflects updated tax rate (20%: 575 * 20/120 = 95.83) and flat fee (40) immediately
+    // Active cart reflects updated tax rate and flat fee (40) immediately; VAT includes shipping (615 * 20/120 = 102.5)
     const updatedCartRes = await request(app)
       .get('/api/cart')
       .set('x-guest-session', guestSessionToken);
     expect(updatedCartRes.status).toBe(200);
     expect(updatedCartRes.body.totals.taxRatePercent).toBe(20);
-    expect(updatedCartRes.body.totals.vatAmount).toBe(95.83);
-    expect(updatedCartRes.body.totals.subtotalExclVat).toBe(479.17);
+    expect(updatedCartRes.body.totals.vatAmount).toBe(102.5);
+    expect(updatedCartRes.body.totals.subtotalExclVat).toBe(512.5);
     expect(updatedCartRes.body.totals.freeShippingEnabled).toBe(false);
     expect(updatedCartRes.body.totals.shippingFee).toBe(40);
     expect(updatedCartRes.body.totals.total).toBe(615);
@@ -301,7 +302,7 @@ describe('Phase 04: Cart, Wishlist, Active Warehouse Stock, ZATCA VAT & Sharing 
       .set('x-guest-session', guestSessionToken);
     expect(zeroTaxRes.body.totals.taxRatePercent).toBe(0);
     expect(zeroTaxRes.body.totals.vatAmount).toBe(0);
-    expect(zeroTaxRes.body.totals.subtotalExclVat).toBe(575);
+    expect(zeroTaxRes.body.totals.subtotalExclVat).toBe(615);
   });
 
   it('merges guest cart into authenticated user cart seamlessly on sync/auth', async () => {

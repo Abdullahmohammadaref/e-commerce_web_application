@@ -1,0 +1,20 @@
+{
+  "mcpServers": {
+    "graphify": {
+      "command": "D:\\tools\\graphify\\venv\\Scripts\\python.exe",
+      "args": [
+        "D:\\tools\\graphify\\serve_cwd.py",
+        "--path",
+        "D:\\Files\\code\\final_projects\\app_and_web_developement\\e-commerce_web_application"
+      ]
+    },
+    "stitch": {
+      "command": "cmd",
+      "args": ["/c", "npx", "-y", "@_davideast/stitch-mcp", "proxy"],
+      "env": {
+        "CLOUDSDK_CONFIG": "C:\\Users\\HP\\.stitch-mcp\\config",
+        "PATH": "C:\\Users\\HP\\.stitch-mcp\\google-cloud-sdk\\bin;${PATH}"
+      }
+    }
+  }
+}

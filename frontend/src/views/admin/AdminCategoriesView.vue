@@ -13,6 +13,8 @@ import AdminLayout from '@/components/admin/AdminLayout.vue'
 import AdminSelect from '@/components/admin/AdminSelect.vue'
 import { useAuthStore } from '@/stores/authStore'
 import { useLocaleStore } from '@/stores/localeStore'
+import { useConfirmStore } from '@/stores/confirmStore'
+import { useToastStore } from '@/stores/toastStore'
 import type {
   AttributeDefinition,
   AttributeFilterWidget,
@@ -26,6 +28,8 @@ import type {
 const route = useRoute()
 const authStore = useAuthStore()
 const localeStore = useLocaleStore()
+const confirmStore = useConfirmStore()
+const toastStore = useToastStore()
 const isAr = computed(() => localeStore.currentLocale === 'ar')
 
 const API_BASE = import.meta.env.VITE_BACKEND_LOCAL_HOST || ''
@@ -496,8 +500,22 @@ async function saveCategory() {
 }
 
 async function deleteCategory(cat: Category) {
-  const name = typeof cat.name === 'object' ? cat.name.en : cat.name
-  if (!confirm(`Are you sure you want to delete category "${name}"?`)) return
+  const name =
+    typeof cat.name === 'object'
+      ? isAr.value
+        ? cat.name.ar || cat.name.en
+        : cat.name.en || cat.name.ar
+      : cat.name
+  const confirmed = await confirmStore.confirm({
+    title: isAr.value ? 'حذف القسم' : 'Delete Category',
+    message: isAr.value
+      ? `هل أنت متأكد من حذف القسم "${name}"؟`
+      : `Are you sure you want to delete category "${name}"?`,
+    confirmLabel: isAr.value ? 'حذف' : 'Delete',
+    cancelLabel: isAr.value ? 'إلغاء' : 'Cancel',
+    tone: 'danger',
+  })
+  if (!confirmed) return
 
   try {
     const res = await fetch(`${API_BASE}/api/categories/${cat._id}`, {
@@ -509,9 +527,17 @@ async function deleteCategory(cat: Category) {
 
     if (res.ok) {
       await loadCategories()
+      toastStore.showToast({
+        type: 'info',
+        title: isAr.value ? 'تم حذف القسم' : 'Category Deleted',
+        subtitle: name,
+      })
     } else {
       const err = await res.json()
-      alert(err.message || 'Failed to delete category')
+      toastStore.showToast({
+        type: 'error',
+        title: err.message || (isAr.value ? 'فشل حذف القسم' : 'Failed to delete category'),
+      })
     }
   } catch (err) {
     console.error('Failed to delete category', err)
@@ -646,8 +672,22 @@ async function saveBrand() {
 }
 
 async function deleteBrand(b: Brand) {
-  const name = typeof b.name === 'object' ? b.name.en : b.name
-  if (!confirm(`Are you sure you want to delete brand "${name}"?`)) return
+  const name =
+    typeof b.name === 'object'
+      ? isAr.value
+        ? b.name.ar || b.name.en
+        : b.name.en || b.name.ar
+      : b.name
+  const confirmed = await confirmStore.confirm({
+    title: isAr.value ? 'حذف الماركة' : 'Delete Brand',
+    message: isAr.value
+      ? `هل أنت متأكد من حذف الماركة "${name}"؟`
+      : `Are you sure you want to delete brand "${name}"?`,
+    confirmLabel: isAr.value ? 'حذف' : 'Delete',
+    cancelLabel: isAr.value ? 'إلغاء' : 'Cancel',
+    tone: 'danger',
+  })
+  if (!confirmed) return
 
   try {
     const res = await fetch(`${API_BASE}/api/brands/${b._id}`, {
@@ -659,9 +699,17 @@ async function deleteBrand(b: Brand) {
 
     if (res.ok) {
       await loadBrands()
+      toastStore.showToast({
+        type: 'info',
+        title: isAr.value ? 'تم حذف الماركة' : 'Brand Deleted',
+        subtitle: name,
+      })
     } else {
       const err = await res.json()
-      alert(err.message || 'Failed to delete brand')
+      toastStore.showToast({
+        type: 'error',
+        title: err.message || (isAr.value ? 'فشل حذف الماركة' : 'Failed to delete brand'),
+      })
     }
   } catch (err) {
     console.error('Failed to delete brand', err)
@@ -890,8 +938,18 @@ async function saveAttribute() {
 }
 
 async function deleteAttribute(a: AttributeDefinition) {
-  const name = isAr.value ? a.label.ar : a.label.en
-  if (!confirm(`Delete specification attribute "${name}"?`)) return
+  const name = isAr.value ? a.label.ar || a.label.en : a.label.en || a.label.ar
+  const confirmed = await confirmStore.confirm({
+    title: isAr.value ? 'حذف الخاصية' : 'Delete Specification Attribute',
+    message: isAr.value
+      ? `هل أنت متأكد من حذف خاصية المواصفات "${name}"؟`
+      : `Delete specification attribute "${name}"?`,
+    confirmLabel: isAr.value ? 'حذف' : 'Delete',
+    cancelLabel: isAr.value ? 'إلغاء' : 'Cancel',
+    tone: 'danger',
+  })
+  if (!confirmed) return
+
   try {
     const res = await fetch(`${API_BASE}/api/attributes/${a._id || a.code}`, {
       method: 'DELETE',
@@ -899,6 +957,17 @@ async function deleteAttribute(a: AttributeDefinition) {
     })
     if (res.ok) {
       await loadAttributes()
+      toastStore.showToast({
+        type: 'info',
+        title: isAr.value ? 'تم حذف الخاصية' : 'Attribute Deleted',
+        subtitle: name,
+      })
+    } else {
+      const err = await res.json()
+      toastStore.showToast({
+        type: 'error',
+        title: err.message || (isAr.value ? 'فشل حذف الخاصية' : 'Failed to delete attribute'),
+      })
     }
   } catch (err) {
     console.error('Failed to delete attribute', err)

@@ -34,7 +34,14 @@ const isAuthRoute = computed(() => {
   const p = route.path || ''
   return p === '/login' || p === '/register'
 })
-const isMinimalLayout = computed(() => isAdminRoute.value || isAuthRoute.value)
+// Phase 05: the checkout is enclosed (no store navigation) and invoices print without the shell
+const isCheckoutRoute = computed(() => {
+  const p = route.path || ''
+  return p === '/checkout' || p.startsWith('/checkout/') || /^\/orders\/[^/]+\/invoice$/.test(p)
+})
+const isMinimalLayout = computed(
+  () => isAdminRoute.value || isAuthRoute.value || isCheckoutRoute.value,
+)
 
 onMounted(() => {
   if (!catalogStore.storefrontSettings) {

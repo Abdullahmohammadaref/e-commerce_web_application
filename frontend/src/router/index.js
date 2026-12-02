@@ -1,7 +1,8 @@
 /**
  * @file router/index.js
  * @description Central Vue Router configuration managing customer storefront discovery routes,
- * authentication redirects, and role-guarded staff admin console routes.
+ * the enclosed checkout and order pages, authentication redirects, and role-guarded staff admin
+ * console routes.
  */
 
 import { createRouter, createWebHistory } from 'vue-router'
@@ -157,6 +158,22 @@ const router = createRouter({
         requiresStaff: true,
       },
     },
+    {
+      path: '/admin/orders',
+      name: 'ordersAdmin',
+      component: () => import('@/views/admin/AdminOrdersView.vue'),
+      meta: {
+        requiresStaff: true,
+      },
+    },
+    {
+      path: '/admin/orders/:orderNumber',
+      name: 'orderAdmin',
+      component: () => import('@/views/admin/AdminOrderDetailView.vue'),
+      meta: {
+        requiresStaff: true,
+      },
+    },
 
     // Shopping Cart: Guest Checkout Invariant allows unauthenticated access
     {
@@ -185,10 +202,49 @@ const router = createRouter({
         shareType: 'cart',
       },
     },
+    // Phase 05: Enclosed guest/customer checkout, payment return, and order pages
     {
       path: '/checkout',
       name: 'checkout',
-      component: () => import('@/views/CheckoutPlaceholderView.vue'),
+      component: () => import('@/views/CheckoutView.vue'),
+    },
+    {
+      path: '/checkout/callback',
+      name: 'checkout-callback',
+      component: () => import('@/views/CheckoutCallbackView.vue'),
+    },
+    {
+      path: '/checkout/success',
+      name: 'checkout-success',
+      component: () => import('@/views/OrderSuccessView.vue'),
+    },
+    {
+      path: '/checkout/failed',
+      name: 'checkout-failed',
+      component: () => import('@/views/OrderFailedView.vue'),
+    },
+    {
+      path: '/orders/track',
+      name: 'order-track',
+      component: () => import('@/views/OrderDetailView.vue'),
+    },
+    {
+      path: '/orders/:orderNumber/invoice',
+      name: 'order-invoice',
+      component: () => import('@/views/InvoiceView.vue'),
+    },
+    {
+      path: '/account/orders/:orderNumber',
+      name: 'account-order',
+      component: () => import('@/views/OrderDetailView.vue'),
+      meta: {
+        requiresAuth: true,
+      },
+    },
+    {
+      path: '/account/claim',
+      name: 'account-claim',
+      component: () => import('@/views/AccountClaimView.vue'),
     },
     // User Purchases & Orders (Requires authenticated account)
     {

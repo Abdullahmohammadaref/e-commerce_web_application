@@ -2,7 +2,7 @@
  * @file storefront_settings.model.js
  * @description Mongoose model for dynamic storefront settings, hero carousel slides,
  * announcement bar, pinned categories, partner brand strip, multi-warehouse stock toggle,
- * and isolated Draft/Publish workflow.
+ * checkout payment method toggles, ZATCA seller business info, and isolated Draft/Publish workflow.
  */
 
 import mongoose from 'mongoose';
@@ -226,6 +226,40 @@ const taxSettingsSchema = new mongoose.Schema(
   { _id: false }
 );
 
+// Phase 05: managers toggle checkout payment methods (the card provider itself is an .env switch)
+export const defaultPaymentSettings = {
+  cardEnabled: true,
+  applePayEnabled: false,
+  payAtStoreEnabled: true
+};
+
+const paymentSettingsSchema = new mongoose.Schema(
+  {
+    cardEnabled: { type: Boolean, default: true },
+    applePayEnabled: { type: Boolean, default: false },
+    payAtStoreEnabled: { type: Boolean, default: true }
+  },
+  { _id: false }
+);
+
+// Phase 05: seller details frozen onto every ZATCA simplified tax invoice
+export const defaultBusinessInfo = {
+  legalName: { ar: '', en: '' },
+  vatNumber: '',
+  crNumber: '',
+  address: { ar: '', en: '' }
+};
+
+const businessInfoSchema = new mongoose.Schema(
+  {
+    legalName: { type: bilingualSchema, default: () => ({ ar: '', en: '' }) },
+    vatNumber: { type: String, default: '', trim: true },
+    crNumber: { type: String, default: '', trim: true },
+    address: { type: bilingualSchema, default: () => ({ ar: '', en: '' }) }
+  },
+  { _id: false }
+);
+
 const storefrontConfigSchema = new mongoose.Schema(
   {
     heroSlides: { type: [heroSlideSchema], default: [] },
@@ -252,6 +286,15 @@ const storefrontSettingsSchema = new mongoose.Schema(
     showMultiWarehouseStock: { type: Boolean, default: false },
     shippingSettings: { type: shippingSettingsSchema, default: () => ({ ...defaultShippingSettings }) },
     taxSettings: { type: taxSettingsSchema, default: () => ({ ...defaultTaxSettings }) },
+    paymentSettings: { type: paymentSettingsSchema, default: () => ({ ...defaultPaymentSettings }) },
+    businessInfo: {
+      type: businessInfoSchema,
+      default: () => ({
+        ...defaultBusinessInfo,
+        legalName: { ...defaultBusinessInfo.legalName },
+        address: { ...defaultBusinessInfo.address }
+      })
+    },
 
     // Isolated Draft configuration for previewing changes prior to public publish
     draft: {

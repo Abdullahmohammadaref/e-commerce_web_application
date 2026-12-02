@@ -1,7 +1,8 @@
 /**
  * @file authStore.ts
  * @description Pinia central authentication store managing logged-in user profile, JWT auth tokens,
- * RBAC role permissions (isStaff, isManager, isAdmin), and guest session synchronization.
+ * RBAC role permissions (isStaff, isManager, isAdmin), guest session synchronization, and
+ * guest-checkout account claim links.
  */
 
 import { defineStore } from 'pinia'
@@ -229,6 +230,48 @@ export const useAuthStore = defineStore('auth', () => {
     return data.user as AuthUser
   }
 
+  /**
+   * Phase 05: activates a passwordless guest-checkout account from its single-use claim link
+   * and signs the shopper in.
+   */
+  async function claimAccount(claimToken: string, password: string): Promise<AuthUser> {
+    const response = await fetch(`${API_BASE}/api/auth/claim-account`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        ...(guestId.value ? { 'x-guest-session': guestId.value } : {}),
+      },
+      body: JSON.stringify({ token: claimToken, password }),
+    })
+    const data = await response.json()
+    if (!response.ok) {
+      const error = new Error(data.message || 'Could not set the password') as Error & {
+        code?: string
+      }
+      error.code = data.code
+      throw error
+    }
+    const authRes = data as AuthResponse
+    setAuth(authRes.user, authRes.token)
+    return authRes.user
+  }
+
+  /**
+   * Phase 05: asks for a fresh claim link. The server answers the same way for every email.
+   */
+  async function resendClaim(email: string): Promise<string> {
+    const response = await fetch(`${API_BASE}/api/auth/claim-account/resend`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email }),
+    })
+    const data = await response.json()
+    if (!response.ok) {
+      throw new Error(data.message || 'Could not send the link')
+    }
+    return String(data.message || '')
+  }
+
   function captureGuestSession(res: Response): void {
     const headerToken = res.headers.get('x-guest-session')
     if (headerToken && headerToken.includes('.')) {
@@ -280,6 +323,8 @@ export const useAuthStore = defineStore('auth', () => {
     setPassword,
     fetchCurrentUser,
     updateProfile,
+    claimAccount,
+    resendClaim,
     logout,
   }
 })

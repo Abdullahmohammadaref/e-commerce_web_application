@@ -566,7 +566,6 @@ const toggleSection = (key: 'contact' | 'about' | 'legal') => {
         <span class="payment-pill visa">VISA</span>
         <span class="payment-pill mastercard">Mastercard</span>
         <span class="payment-pill applepay">Apple Pay</span>
-        <span class="payment-pill paypal">PayPal</span>
         <span class="payment-pill tabby">tabby</span>
         <span class="payment-pill tamara">tamara</span>
       </div>
@@ -884,10 +883,6 @@ const toggleSection = (key: 'contact' | 'about' | 'legal') => {
 
 .payment-pill.applepay {
   color: #000000;
-}
-
-.payment-pill.paypal {
-  color: #003087;
 }
 
 .payment-pill.tabby {

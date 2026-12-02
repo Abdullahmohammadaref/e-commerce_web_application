@@ -64,6 +64,42 @@ useHead({
 
       <!-- Quick Jump Cards -->
       <div class="quick-grid">
+        <RouterLink to="/admin/orders" class="quick-card">
+          <div class="quick-header">
+            <!-- Receipt Icon -->
+            <svg
+              class="quick-icon"
+              viewBox="0 0 24 24"
+              width="28"
+              height="28"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.75"
+              stroke-linecap="square"
+            >
+              <path d="M5 3h14v18l-3-2-2 2-2-2-2 2-2-2-3 2z" />
+              <path d="M9 8h6M9 12h6M9 16h4" />
+            </svg>
+            <svg
+              class="arrow-icon"
+              viewBox="0 0 24 24"
+              width="18"
+              height="18"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="square"
+            >
+              <line x1="7" y1="17" x2="17" y2="7" />
+              <polyline points="7 7 17 7 17 17" />
+            </svg>
+          </div>
+          <div class="quick-body">
+            <h3 class="quick-title">{{ localeStore.t('adminOrders.title') }}</h3>
+            <p class="quick-desc">{{ localeStore.t('adminOrders.hubCardDesc') }}</p>
+          </div>
+        </RouterLink>
+
         <RouterLink to="/admin/products" class="quick-card">
           <div class="quick-header">
             <!-- Light Icon -->

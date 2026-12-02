@@ -9,6 +9,7 @@ import { ref, computed, onMounted } from 'vue'
 import { useRouter, useRoute, RouterLink } from 'vue-router'
 import { useAuthStore } from '@/stores/authStore'
 import { useLocaleStore } from '@/stores/localeStore'
+import AdminConfirmModal from '@/components/admin/AdminConfirmModal.vue'
 
 interface BreadcrumbItem {
   label: string
@@ -109,6 +110,17 @@ const navItems = computed(() => {
           icon: 'grid_view',
           to: '/admin',
           id: 'dashboard',
+        },
+      ],
+    },
+    {
+      section: isAr ? 'المبيعات' : 'Sales',
+      items: [
+        {
+          label: localeStore.t('adminOrders.title'),
+          icon: 'receipt_long',
+          to: '/admin/orders',
+          id: 'orders',
         },
       ],
     },
@@ -452,6 +464,8 @@ const navItems = computed(() => {
         </form>
       </div>
     </div>
+
+    <AdminConfirmModal />
   </div>
 </template>
 
