@@ -1,251 +1,228 @@
-# Technical Specification: Phase 05 — 3-Step Checkout, Moyasar Payment Rails & Admin Orders Pipeline
-**Target Phase**: `Phase 05` of 07  
-**Artifact Path**: `specs/phase05_checkout_and_orders.md`  
-**Governing Documents**: `GEMINI.md`, `idea.md`, `design-tokens.md`, `roadmap.md`, `navigation-graph.md`, `codebase-map.md`, `stitch-page-map.md`
+# Technical Specification: Phase 05 — Checkout, Moyasar Payments, OTO Shipping & Orders Pipeline
+**Target Phase**: `Phase 05` of 08 (Single-Provider Architecture)
+**Artifact Path**: `specs/phase05_checkout_and_orders.md`
+**Revision**: 3 (2026-12-06 — clean single-provider reset off Phase 04: Moyasar-only online payments, OTO-only shipping + manual fallback, SPL National Address with clean Map↔ShortCode↔Manual UX, merged order safety fixes; multi-provider switching deferred to Phase 08)
+**Governing Documents**: `GEMINI.md`, `idea.md`, `design-tokens.md`, `roadmap.md`, `navigation-graph.md`, `codebase-map.md`, `stitch-page-map.md`, `.agents/sources/national-address-api.md`, `.agents/sources/moyassar.md`, `.agents/sources/oto-guides.md`
+
+---
+
+## 0. Architectural Scope & Decisions
+1. **Single Payment Provider (`Moyasar`) + `Pay at Store`**: No multi-provider UI switching or Tap/Geidea adapters in Phase 05 (deferred to **Phase 08**). Keep the clean `PaymentProvider` interface (`MoyasarAdapter`, `MockPaymentAdapter` for dev/tests, `StorePickupPayAdapter`) so Phase 08 adds providers without touching checkout or orders.
+   * **Supported Moyasar Methods**: `card` (**mada, Visa, Mastercard**), `applepay` (**Apple Pay**), `stcpay` (**STC Pay**), plus `pay_at_store`.
+   * **Honest BNPL Note**: Moyasar does **not** natively support **Tabby** or **Tamara** (verified in `.agents/sources/moyassar.md`). Do not advertise live Tabby/Tamara checkout options in Phase 05; they belong in Phase 08 (via Tap/Geidea or direct BNPL adapters).
+2. **Single Shipping Carrier (`OTO`) + Manual Fallback**: `OtoCarrierAdapter` (creating OTO orders, booking shipments, storing OTO's `trackingUrl` + AWB label, and syncing real delivery statuses via polling/webhook) alongside `ManualCarrierAdapter` (fallback if OTO keys are missing or OTO is down) and `MockCarrierAdapter` (tests).
+3. **Unified Step 1 Fulfillment + Clean Map/Address UX**: Choose **Express Delivery** vs **Store Pickup** **first** at the top of Checkout Step 1 (not in a separate second step asking the same question again).
+4. **Built-in Order Safety & Operations**: Includes 30-minute card sweep reconciliation, refund ledger with retry protection and manual fallback, `delivery_failed` status & reship/cancel flows, manager refunds on shipped/delivered orders, real `supportContact` + `staffAlertEmail` in Business Settings, and operator manuals in `docs/operations/`.
 
 ---
 
 ## 1. Goal & Technical Scope
 
-The goal of Phase 05 is to complete the transactional and fulfillment lifecycle of Karizma Middle East, connecting the customer checkout funnel with Saudi payment rails, carrier logistics, and the staff management console:
-1. **Enclosed 3-Step Checkout Funnel (`CheckoutView.vue`)**: Rebuild into Stitch `checkout_page` (`62a8bd7c...`):
-   * **Step 1 (Customer & Delivery Address)**: Smart Hybrid KSA Address Form. City dropdown, District, Street description, Full Name, Email, and Mobile Number (accepting `05xxxxxxxx` or `+9665xxxxxxxx`). Includes a 1-click shortcut for shoppers with an SPL Short Code (e.g. `JDBE7843`) to auto-fill City and District. Zero friction, 100% carrier API compliant.
-   * **Step 2 (Fulfillment Method)**: Choice between Express Delivery (reads configurable `StorefrontSettings.shippingSettings`: `freeShippingEnabled`, `freeShippingThreshold`, `flatShippingFee`) and Store Pickup (dynamically populated from active `Warehouse` records via `GET /api/settings/warehouses?activeOnly=true`, 0 SAR).
-   * **Step 3 (Payment Rails)**: Moyasar Saudi rails (Mada, Apple Pay, Visa/Mastercard) and Pay at Store on Pickup (for store pickup).
-2. **Pluggable Payment Service (Adapter Pattern)**: Implementing `PaymentProvider` interface from `GEMINI.md` 2.1:
-   * `MoyasarAdapter`: Production/Sandbox integration with Moyasar API.
-   * `StorePickupPayAdapter`: Confirms order for counter payment on store pickup.
-   * `MockPaymentAdapter`: In-memory instant payment simulator used exclusively during automated tests and offline development.
-3. **Automatic Account Creation & Direct Order Tracking**:
-   * Placing an order automatically registers the customer (`role: 'customer'`, `isPasswordSet: false`).
-   * Order confirmation email contains a secure signed direct tracking link (`/orders/track?id=KZ-94821&token=...`) allowing the customer to track their fulfillment status directly without requiring an upfront password.
-   * Passwordless login via email verification code or 1-click password definition on the Order Success page (`a40f0e45...`).
-4. **Clean 4-Step Fulfillment Pipeline**: Status transitions: `confirmed` (*Order Confirmed*) $\rightarrow$ `processing` (*Packing & Preparation*) $\rightarrow$ `shipped` (*Shipped via Courier*) $\rightarrow$ `delivered` (*Delivered*) (plus `cancelled`).
-5. **ZATCA Phase 1 Electronic Invoicing & Tax Rate Immutability**: Automated tax invoice generation with official Karizma 15-digit VAT number, timestamp, configurable tax rate (`StorefrontSettings.taxSettings.taxRatePercent`, Option B VAT-inclusive extraction), and standard Base64 TLV QR code scannable by ZATCA inspection apps. **Every Order permanently snapshots `taxRatePercent`, `priceIncludesVat`, `subtotalBeforeTax`, `vatAmount`, and `total` at checkout time** so future government VAT changes take effect immediately for new orders without ever altering past orders or historical invoices.
-6. **Admin Orders Management Console**:
-   * Orders & Logistics Hub (`/admin/orders`, Stitch `4e50f5d2...`): Real-time order pipeline with status filters and quick search.
-   * Order Fulfillment Detail (`/admin/orders/:orderId`, Stitch `162e8140...`): Customer address details, itemized variant specs, status transition buttons, SMSA tracking number assignment, and tax invoice download.
+Complete the purchase lifecycle cleanly on top of Phase 04: an enclosed checkout (guest or logged-in), fulfillment-first Step 1 with Saudi National Address capture & interactive two-way map sync, Moyasar payments (`mada`, `Visa/MC`, `Apple Pay`, `STC Pay`) + pay-at-store, automated OTO shipping & live tracking URLs, ZATCA Phase 1 simplified tax invoices with QR, and transactional order emails.
+
+Stitch references: `checkout_page` (`62a8bd7c...`), `sucess_order_page` (`a40f0e45...`), `Payment Unsuccessful / Order Recovery Page` (`19a7a57af878...`), `Order Details & Live Tracking` (`7d627e52...`), `Orders & Logistics Hub` (`4e50f5d2...`), `Order Fulfillment Detail` (`162e8140...`).
+Keep Stitch layout and copy grounded per `.agents/rules/grounded-terminology.md` (zero "showroom", "project", or "BOQ" terms).
 
 ---
 
-## 1.1 Target User Stories & Ground-Truth Acceptance Scenarios
+## 1.1 User Stories & Acceptance Scenarios
 
-### User Story 1: Everyday Shopper / Friction-Free Checkout with Mada / Apple Pay
-> **As an** everyday Saudi customer shopping without an account,  
-> **I want** to enter my mobile number, city, and street, select Express Delivery, and pay with Mada or Apple Pay,  
-> **So that** I complete my purchase in under 60 seconds without complex forms or forced account creation.
+### US1 — Fulfillment First: Delivery vs. Store Pickup
+* **Express Delivery**: At the top of Checkout Step 1, the shopper selects **Express Delivery**.
+  * **Logged-in user with saved addresses**: Sees their saved address cards (stored on `user.addresses[]`, manageable in `/account/profile` in Phase 06 too) plus a compact **`+ Add new / Use another address`** button.
+  * **Guest or user with 0 saved addresses**: Shows **`+ Add address`** (or opens directly into the clean address card with zero empty clutter).
+  * **Clean Vertical Address Card (NO 3 stacked/side-by-side mode tabs)**:
+    1. **Interactive Map** (Leaflet + clean minimal OSM/Carto Positron tiles, 0px borders) with a **"Use my location"** button (clearly reports permission/HTTPS errors without breaking).
+    2. **National Short Address input** (`RRRD2929`) immediately below the map with lookup.
+    3. **"Enter address manually"** button/drawer below both, revealing City, District, Street, Building Number, Post Code, Additional Number, and a **Confirm / Verify Address** button (queries SPL `address-fixed-params` / `address-free-text` and clearly reports *"Entered address not found"* or saves with `needsReview` if unverified).
+  * **Two-way Live Sync**:
+    * Clicking/dragging the map pin inside KSA calls reverse lookup (`SPL address-geocode` → fallback `OSM Nominatim`) and automatically populates **Short Address** (when SPL returns it), City, District, Street, and Post Code.
+    * Clicking outside KSA (e.g., Europe) or where no address exists **does nothing** (leaves valid fields untouched, no destructive clear).
+    * Entering a valid Short Address or confirming manual street/city/district lookup moves the map pin to the returned `{ lat, lng }` and fills the fields.
+* **Store Pickup**: Selecting **Store Pickup** hides the delivery address section completely and shows active branches (`Warehouse`) with **full street address, National Address short code, city, working notes, and live item stock availability** (never just a city name!). Branches missing any cart item are disabled with an explanation.
 
-* **Scenario 1.1 (Address Entry with SPL Shortcut):**
-  * **Given** a customer has 1,200 SAR of lighting products in their cart and clicks Checkout,
-  * **When** they type their Name, Mobile (`0501234567`), and enter SPL code `JDBE7843`,
-  * **Then** City (*Jeddah*) and District (*Ar Rabwah*) are populated automatically, and the free delivery badge displays: *"Free Express Delivery"*.
-* **Scenario 1.2 (Mada Payment Execution):**
-  * **Given** the customer reaches Step 3 (Payment),
-  * **When** they submit valid Mada card details,
-  * **Then** the payment is processed via `PaymentService`, stock is decremented from warehouse inventory, and the customer is redirected to `/checkout/success`.
+### US2 — Moyasar Checkout (`mada`, `Visa/MC`, `Apple Pay`, `STC Pay`) & Fix for `"Form configuration issue!"`
+* Selecting an online payment method creates the order (`pending_payment`), reserves stock atomically for 30 minutes, and creates a Moyasar Payment Intent (`POST /v1/payment_intents`).
+* `MoyasarPaymentForm.vue` loads `moyasar-payment-form@2.3.1` and initializes `Moyasar.init(...)` strictly matching `.agents/sources/moyassar.md`:
+  * **Never** pass `'applepay'` in `methods` unless `applePayEnabled` is true AND the required `apple_pay` object (`country: 'SA'`, `label`, `validate_merchant_url: 'https://api.moyasar.com/v1/applepay/initiate'`) is included on HTTPS; otherwise omit `'applepay'` so non-HTTPS local dev never crashes with *"Form configuration issue!"*.
+  * Pass explicit `methods` (e.g., `['creditcard']`, adding `'stcpay'` only when enabled and valid) and `supported_networks: ['mada', 'visa', 'mastercard']`, `use_payment_intent: true`, `payment_intent: { id, client_secret }`, and log full validation errors to console during dev if initialization rejects.
+* Return from 3DS (`/checkout/callback?order=KZ-100001&id=...`) triggers server-side verification (`GET /v1/payments/:id`: status `paid`, amount, currency `SAR`, intent/order link) before atomically confirming the order, generating `INV-000001`, clearing cart, and sending confirmation email + claim link.
+* Decline routes to `/checkout/failed?order=...` with retry while stock reservation is active.
 
-### User Story 2: Jeddah Customer / Store Pickup with Pay on Pickup
-> **As a** customer in Jeddah needing products quickly,  
-> **I want** to select Store Pickup and choose "Pay on Collection",  
-> **So that** I can pick up my order today from the store counter.
+### US3 — Guest Checkout Without Account Takeover
+* Unknown email creates passwordless customer (`isPasswordSet: false`) + single-use 32-byte `claimToken` (hashed SHA-256, 7-day expiry) emailed and shown once on `/checkout/success`.
+* Existing email (customer or staff) attaches order without issuing any token or JWT.
 
-* **Scenario 2.1 (Store Pickup Flow):**
-  * **Given** a customer selects *"Store Pickup"* and chooses an active Store Branch (e.g., `Jeddah1` from active `Warehouse` records) in Step 2,
-  * **When** they proceed to Step 3,
-  * **Then** shipping fee is 0 SAR, and the payment options include *"Pay at Store Counter on Pickup"*. Confirming places the order with status `confirmed`.
+### US4 — OTO Shipping, Official Tracking URL & Auto-Shipped Pipeline
+* Staff open `/admin/orders/KZ-100001`, verify address (if `needsReview`), and click **Create OTO Shipment**:
+  1. `OtoCarrierAdapter` pushes `createOrder` then `createShipment` (`POST /rest/v2/createOrder` → `POST /rest/v2/createShipment`, passing the order's allocated warehouse `otoPickupLocationCode` from `Warehouse` in Business Settings, `payment_method: 'paid'`). Never blind-retries after timeout without checking `GET /rest/v2/orderDetails`.
+  2. Saves `shipping.provider = 'oto'`, `providerOrderId`, `providerShipmentId`, `carrier` (the courier OTO assigned), `trackingNumber`, **`trackingUrl` (opaque URL returned by OTO — never fabricated or parsed!)**, and `labelUrl` (AWB print link).
+  3. Only moves order to `shipped` once a real shipment + tracking number/URL exists (or via OTO status sync).
+* **Clickable Tracking Link**: Both `AdminOrderDetailView.vue` and `OrderDetailView.vue` (plus the shipped email) render `shipping.trackingUrl` as a clickable external link to OTO / courier tracking (and AWB label print link in admin), instead of dead text like `OTO-31193729`!
+* **Automatic Status Sync (Webhooks & Polling)**:
+  * Every 10 minutes (never in tests), `carrierSyncService.syncInFlightShipments()` calls `POST /rest/v2/orderStatus` (Free+ plan) for in-flight OTO orders, updating `trackingUrl` if newly populated and mapping OTO status via `otoStatusMap.ts`:
+    * `pickedUp` / `In Transit` / `outForDelivery` → ensures `shipped`
+    * `delivered` → `delivered` (actor `system`)
+    * `Undelivered Attempt` / `returned` / `Confirmed Return` → `delivery_failed` (actor `system`, customer email + staff alert)
+  * If `OTO_WEBHOOK_SECRET` is set (Starter+ plan), `POST /api/shipping/webhooks/oto` handles `Order Status` and `Shipment Error` webhooks (`POST`, active, HMAC-SHA256 verified using `OTO_WEBHOOK_SECRET`).
+* **Moyasar Webhook**: `POST /api/payments/webhooks/moyasar` (`POST`, verified with `MOYASAR_WEBHOOK_SECRET`, handling `PAYMENT_PAID`, `PAYMENT_FAILED`, `PAYMENT_REFUNDED`, `PAYMENT_VOIDED`). For local webhook testing, expose port `5025` via `ngrok http 5025` and register `https://<ngrok-host>/api/payments/webhooks/moyasar` (and `https://<ngrok-host>/api/shipping/webhooks/oto` for OTO).
+* **Graceful Missing-Key / OTO-Down Fallback**: If `OTO_REFRESH_TOKEN` is missing or OTO errors, server stays up and Admin Order Detail falls back cleanly to the manual carrier + tracking form with a clear notice.
 
-### User Story 3: Buyer / Direct Tracking & Optional Password Setup
-> **As a** customer who completed a purchase,  
-> **I want** to track my order from my email link without logging in, and have the option to set a password in 5 seconds,  
-> **So that** I have full visibility of my delivery without account friction.
-
-* **Scenario 3.1 (Order Success Page & Account Claiming):**
-  * **Given** an order is completed,
-  * **When** `/checkout/success` renders,
-  * **Then** the page displays Order `#KZ-94821`, ZATCA QR code notice, and a 1-click password setup input. Entering a password sets it on their new account immediately.
-* **Scenario 3.2 (Direct Link Tracking from Email):**
-  * **Given** the customer clicks the tracking link in their email (`/orders/track?id=KZ-94821&token=...`),
-  * **When** the page opens in an incognito window,
-  * **Then** it displays the 4-step fulfillment status (*Confirmed* $\rightarrow$ *Processing* $\rightarrow$ *Shipped* $\rightarrow$ *Delivered*) and tax invoice download without prompting for login.
-
-### User Story 4: Store Manager / Fulfillment & SMSA Waybill Assignment
-> **As a** store manager or warehouse operator,  
-> **I want** to view new orders in `/admin/orders` and assign an SMSA tracking number when shipped,  
-> **So that** the customer receives live courier tracking updates automatically.
-
-* **Scenario 4.1 (Order Processing & SMSA AWB Assignment):**
-  * **Given** an order with status `confirmed` exists in `/admin/orders`,
-  * **When** the manager opens `/admin/orders/:orderId`, changes status to `shipped`, and enters tracking number `SMSA-98124012`,
-  * **Then** the order record updates, and the customer's tracking page immediately displays the live SMSA tracking button.
+### US5 — Sweep Reconciliation, Refunds, `delivery_failed` & Support Contacts (Safety)
+* **30-min Sweep (`paymentReconciliationService.reconcileExpiredCheckouts`)**: Before cancelling an expired `pending_payment` order, checks Moyasar (`GET /v1/payments?metadata[order_number]=...` and intent status). If paid → confirms atomically (`source: 'sweep'`). If `in_progress` → extends hold +15 min up to a 2h cap (`payment_unconfirmed`, `needsReview`, staff alert). If dead → cancels intents, cancels order, releases stock.
+* **Refund Ledger (`refundService.refundOrderPayment`)**: Re-checks Moyasar `verifyPayment` first (`refundedHalalas` prevents double refund on retries), supports partial and full refunds, stores `refundError` + alerts staff on `502` failure, issues sequential credit notes `CN-000001+`, supports **Manager Refund** on `shipped` / `delivered` / `delivery_failed` orders, plus a **Manual Refund** mode (`bank_transfer` / `store_credit` / `cash_at_store`).
+* **`delivery_failed` Status**: Employee+ can mark `delivery_failed` (or OTO sync sets it) → **Reship** (new OTO/manual shipment) or Manager **Cancel & Refund** (optional `restock` checkbox, default `false`).
+* **Support Contact & Store Branches in Business Settings**: Manager enters real phone, WhatsApp, email, working hours, `staffAlertEmail`, and **structured Warehouse/Branch addresses with a Short Code Lookup auto-fill button**. Empty contact items hide cleanly everywhere; zero fake phone/email placeholders in code.
 
 ---
 
-## 2. Exact File Manifest
+## 2. Architecture Decisions
 
-### A. Files to Create:
-| File Path | Responsibility |
+### 2.1 Order Status & Payment Status Models
+* `OrderStatus`: `'pending_payment' | 'confirmed' | 'processing' | 'ready_for_pickup' | 'shipped' | 'delivery_failed' | 'delivered' | 'cancelled'`
+* `PaymentStatus`: `'pending' | 'paid' | 'failed' | 'pay_on_collection' | 'partially_refunded' | 'refunded' | 'cancelled'`
+* `PaymentMethod`: `'card' | 'applepay' | 'stcpay' | 'pay_at_store'`
+* `PaymentProviderId`: `'moyasar' | 'mock' | 'store_counter'`
+
+### 2.2 Payment Service (Single Provider — Moyasar + Mock + Store Counter)
+```typescript
+interface PaymentProvider {
+  readonly id: 'moyasar' | 'mock' | 'store_counter';
+  configCheck(): { ok: boolean; missing: string[] }; // env variable NAMES only
+  createPayment(input: CreatePaymentDto): Promise<PaymentInitResult>;
+  verifyPayment(transactionId: string, expected: ExpectedPayment): Promise<PaymentVerificationResult>; // includes refundedHalalas
+  refundPayment(transactionId: string, amountHalalas?: number): Promise<PaymentRefundResult>;
+  resolveExpiredCheckout(expected: ExpectedPayment): Promise<ExpiredCheckoutResult>;
+}
+```
+* `PaymentService.forMethod(method)` routes `card`/`applepay`/`stcpay` → `CARD_PAYMENT_PROVIDER` (`moyasar` | `mock`, with `mock` banned in production) and `pay_at_store` → `StorePickupPayAdapter`.
+* `PaymentService.forProvider(order.payment.provider)` always handles verify/refund/reconcile on existing orders.
+* If `CARD_PAYMENT_PROVIDER=moyasar` and keys are missing in dev → server boots, logs missing variable names, hides online payment methods (`GET /api/orders/payment-config`), and alerts staff; in `production` → refuses to start.
+* `StorefrontSettings.paymentSettings`: `{ cardEnabled, applePayEnabled, stcPayEnabled, payAtStoreEnabled, maintenance: { enabled, message: BilingualText }, returnWindowDays: 15 }`.
+
+### 2.3 Shipping & Carrier Service (OTO + Manual Fallback + Mock)
+* `ShippingService.calculateFee({ fulfillmentType, itemsSubtotal, settings })` — single source of truth (pickup 0; free above threshold; else flat VAT-inclusive fee).
+* `CarrierProvider` (`id: 'oto' | 'manual' | 'mock'`): `configCheck()`, `createShipment(order)` (returns `{ carrier, providerOrderId, providerShipmentId, trackingNumber, trackingUrl, labelUrl }`), `getTrackingUrl(...)`, `getStatus(order)`.
+* **OTO DTO Schema Rule**: Before writing `OtoCarrierAdapter.ts` payload DTOs, read `.agents/skills/oto-shipping/SKILL.md` and `.agents/sources/oto-guides.md` (and ask for `.agents/skills/oto-shipping/references/oto-postman.json` if field schemas are unclear — never guess field names).
+
+### 2.4 National Address Service (SPL + Automatic OTO/OSM Fallback & Two-Way Sync)
+* Automatic fallback chain in code (no env list needed; tests force `mock`): try **SPL** first when `SPL_NATIONAL_ADDRESS_API_KEY` is set → fall back automatically to **OTO** (`getNationalAddressFromShortCode`) / free **OSM Nominatim** (using `SMTP_USER` / `supportContact.email` in the `User-Agent`, 1 req/s, button-press only) on errors or SPL quota limits (`429`).
+* Endpoints:
+  * `GET /api/address/lookup?code=RRRD2929` (SPL → OTO `getNationalAddressFromShortCode` fallback)
+  * `GET /api/address/reverse?lat=&lng=` (SPL `address-geocode` → OSM Nominatim fallback; returns `status: 'outside_ksa' | 'not_found'` cleanly outside KSA so the map never overwrites valid fields)
+  * `GET /api/address/search?q=&city=` (SPL `address-free-text` / `address-fixed-params` → OSM Nominatim on explicit button press only, never per keystroke)
+* 30-day MongoDB cache (`AddressLookupCache`) + built-in IP rate limit protect SPL's monthly quota automatically without manual budget env vars.
+* Delivery order address stores `shortCode`, `city`, `district`, `street`, `buildingNumber`, `postCode`, `additionalNumber`, `notes`, `location { lat, lng }`, `verification: 'short_code' | 'search' | 'pin' | 'manual'`, `needsReview: boolean`.
+* Checkout rule: Accepts short code, verified lookup, OR manual fields + KSA map pin (`needsReview: true`, staff verify before OTO shipment creation).
+
+### 2.5 Warehouse / Store Branch Addresses & OTO Pickup Code
+* `Warehouse` (`backend/src/models/warehouse.model.ts`) gains structured address fields: `shortCode`, `city: BilingualText`, `district`, `street`, `buildingNumber`, `postCode`, `additionalNumber`, `location: GeoPoint | null`, plus **`otoPickupLocationCode`** (the OTO hub/warehouse code for that branch, falling back to `warehouse.code` if unset — never hardcoded as a single `.env` variable!).
+* `AdminBusinessSettingsView.vue` lets managers enter a branch's `shortCode` and click **Lookup** to auto-fill & validate its street/district/city/postCode/location via `AddressLookupService`, and set its `otoPickupLocationCode`.
+
+### 2.6 Pricing, VAT (Option B) & ZATCA Phase 1 Invoices
+* One shared calculation in `cartPricingService.ts` used by Cart, Quote, and Order (VAT extracted from `items + shipping`, frozen onto `order.pricing`).
+* Sequential `Counter` sequences: `KZ-100001+`, `INV-000001+`, `CN-000001+`.
+* ZATCA Phase 1 TLV Base64 QR (UTF-8 byte lengths) + `creditNotes[]` array on `Order` + printable bilingual `InvoiceView.vue`.
+
+### 2.7 Operator Manuals (`docs/operations/`)
+* Committed step-by-step manuals written from verified code after milestone completion:
+  * `docs/operations/README.md` (overview, golden rules, sandbox vs live switch)
+  * `docs/operations/integrations-env.md` (every env variable, missing-key behavior)
+  * `docs/operations/moyasar-payments.md` (go-live checklist, method toggles, maintenance pause, failed-refund & manual-refund runbooks)
+  * `docs/operations/oto-shipping.md` (pickup location setup, staging vs live token, tracking URLs, polling vs webhook, manual fallback)
+  * `docs/operations/address-lookup.md` (SPL quota, OSM fallback, `needsReview` routine)
+
+---
+
+## 3. Exact File Manifest
+
+### A. Create — backend (`backend/src/`, strict TS)
+| File | Responsibility |
 | :--- | :--- |
-| `backend/src/types/order.ts` | Strict TypeScript contracts for Order, Address, Payment DTO, Shipping Calculation, and ZATCA Invoice. |
-| `backend/src/services/payment/PaymentProvider.ts` | Abstract interface for pluggable payment providers (`createPayment`, `verifyPayment`). |
-| `backend/src/services/payment/MoyasarAdapter.ts` | Production/sandbox Moyasar adapter (Mada, Apple Pay, Credit Card). |
-| `backend/src/services/payment/StorePickupPayAdapter.ts` | Adapter for Pay at Store on Pickup. |
-| `backend/src/services/payment/MockPaymentAdapter.ts` | In-memory payment simulator for automated offline tests. |
-| `backend/src/services/payment/PaymentService.ts` | Unified payment dispatcher routing requests to the configured adapter. |
-| `backend/src/services/shipping/ShippingService.ts` | Rule-based KSA shipping engine reading `StorefrontSettings.shippingSettings` (`freeShippingEnabled`, `freeShippingThreshold`, `flatShippingFee`) plus 0 SAR store pickup. |
-| `backend/src/services/invoice/ZatcaInvoiceService.ts` | TLV Base64 QR code generator and ZATCA tax invoice data builder strictly reading the order's frozen `pricing` tax snapshot. |
-| `backend/src/models/order.model.ts` | Strict TypeScript Mongoose Order schema inside `backend/src/` (`orderNumber`, `user` ref, `guestEmail`, `guestPhone`, `address`, `pickupWarehouseId`, `items` with price/tax/warehouse snapshots, `pricing` with `taxRatePercent`, `priceIncludesVat`, `subtotalBeforeTax`, `vatAmount`, `shippingFee`, `total`, `status`, `payment`, `shipping`, `trackingToken`). |
-| `backend/src/controllers/orderController.ts` | Strict TypeScript controller (`createOrder` reusing `cartPricingService.ts`, `getOrderByTrackingToken`, `getOrderById`, `adminListOrders`, `adminUpdateStatus`). |
-| `backend/src/routes/orderRoutes.ts` | Strict TypeScript Express router for `/api/orders/*`. |
-| `backend/tests/order.test.ts` | Automated in-memory test suite verifying order creation, mock payment execution, stock deduction, shipping rule math, and ZATCA QR code generation using `backend/tests/setup.ts`. |
-| `frontend/src/types/order.ts` | Client-side TypeScript contracts for Checkout Form, Address, Order, and Payment Payload. |
-| `frontend/src/views/CheckoutView.vue` | Enclosed 3-Step Checkout View matching Stitch `62a8bd7c...` (replaces Phase 04 `CheckoutPlaceholderView.vue`). |
-| `frontend/src/views/OrderSuccessView.vue` | Order confirmation view matching Stitch `a40f0e45...` with ZATCA invoice download and password claiming via `POST /api/auth/set-password`. |
-| `frontend/src/views/OrderFailedView.vue` | Payment unsuccessful & recovery view matching Stitch `19a7a57af878...`. |
-| `frontend/src/views/OrderDetailView.vue` | 4-step live fulfillment tracking view matching Stitch `7d627e52...` accessible via account or secure tracking token. |
-| `frontend/src/views/admin/AdminOrdersView.vue` | Orders & Logistics Hub matching Stitch `4e50f5d2...` with status filter tabs and search. |
-| `frontend/src/views/admin/AdminOrderDetailView.vue` | Order Fulfillment Detail matching Stitch `162e8140...` with status steppers and SMSA tracking input. |
+| `types/order.ts`, `types/payment.ts` | Order, pricing, allocation, address, refund ledger, credit notes, `PaymentProvider`, `ExpiredCheckoutResult` contracts. |
+| `models/order.model.ts`, `models/counter.model.ts`, `models/addressLookupCache.model.ts` | Order schema, sequential counters, 30-day address cache. |
+| `services/payment/PaymentProvider.ts`, `PaymentService.ts`, `MoyasarAdapter.ts`, `MockPaymentAdapter.ts`, `StorePickupPayAdapter.ts` | Single-provider Moyasar intents/verify/refund/reconcile + mock + store pickup. |
+| `services/order/orderNumberService.ts`, `stockReservationService.ts`, `orderStatusService.ts`, `accountClaimService.ts`, `paymentReconciliationService.ts`, `refundService.ts` | Numbering, atomic reservations, status transitions + `delivery_failed`, guest claim tokens, 30-min sweep reconciler, refund ledger + manual mode. |
+| `services/shipping/ShippingService.ts`, `CarrierProvider.ts`, `OtoCarrierAdapter.ts`, `otoStatusMap.ts`, `ManualCarrierAdapter.ts`, `MockCarrierAdapter.ts`, `carrierSyncService.ts` | Fee calculator, OTO adapter (`createOrder`, `createShipment`, `orderStatus`, opaque `trackingUrl`), status map, 10-min sync poller, manual/mock adapters. |
+| `services/invoice/ZatcaInvoiceService.ts` | ZATCA Phase 1 TLV Base64 invoice & credit-note snapshot generator. |
+| `services/email/EmailService.ts`, `SmtpEmailAdapter.ts`, `MockEmailAdapter.ts`, `templates.ts`, `staffAlerts.ts` | Fire-and-forget bilingual emails (incl. `deliveryFailedEmail`, `refundIssuedEmail`, `staffAlertEmail`). |
+| `services/address/AddressLookupService.ts`, `SplNationalAddressAdapter.ts`, `OtoAddressAdapter.ts`, `NominatimAddressAdapter.ts`, `MockAddressLookupAdapter.ts` | Automatic `spl` → `oto` / `osm` lookup/reverse/search chain, rate limiting, manual fallback. |
+| `controllers/orderController.ts`, `adminOrderController.ts`, `paymentWebhookController.ts`, `shippingWebhookController.ts`, `addressController.ts` | Storefront checkout/track/invoice APIs, admin orders/refund/shipment APIs, Moyasar & OTO webhooks, address APIs. |
+| `routes/orderRoutes.ts`, `adminOrderRoutes.ts`, `paymentRoutes.ts`, `shippingRoutes.ts`, `addressRoutes.ts` | Express routers with RBAC guards & rate limiters. |
+| `docs/operations/README.md`, `integrations-env.md`, `moyasar-payments.md`, `oto-shipping.md`, `address-lookup.md` | Verified operator manuals. |
 
-### B. Files to Modify (Upgrades to Existing Assets):
-| File Path | Changes Required |
+### B. Create — backend tests (use `backend/tests/setup.ts`, mocks/stubbed `fetch` only)
+* `backend/tests/order.test.ts` (quote, card/pickup orders, atomic concurrency, VAT incl. shipping, transitions, `delivery_failed`, tracking, numbering)
+* `backend/tests/payment.test.ts` (Moyasar/Mock/Store contract suite, verify mismatches, replay protection, webhook secret, missing-key graceful fallback, sweep reconciliation, refund ledger & manual refund)
+* `backend/tests/shipping.test.ts` (OTO auth caching, `createOrder`+`createShipment`, timeout idempotency, opaque `trackingUrl`, `otoStatusMap`, webhook HMAC, missing-token manual fallback)
+* `backend/tests/checkout_support.test.ts` (claim tokens + takeover protection, email outbox, ZATCA TLV round-trip, `spl,oto,osm` chain, quota, KSA bounds reverse check, rate limits)
+
+### C. Create — frontend
+| File | Responsibility |
 | :--- | :--- |
-| `backend/models/purchase.model.js` | Replaced by `backend/src/models/order.model.ts`. Deprecated schema re-exports `OrderModel` to ensure backwards compatibility. |
-| `backend/controllers/purchaseController.js` | Refactored to delegate to `backend/src/controllers/orderController.ts` using `PaymentService`. |
-| `backend/routes/purchaseRoutes.js` | Mounts/forwards clean order endpoints `/api/orders`. |
-| `backend/index.js` | Mounts `/api/orders` (`backend/src/routes/orderRoutes.ts`). |
-| `frontend/src/App.vue` | Add `/checkout*` routes to `isMinimalLayout` so checkout uses enclosed layout without storefront navbar/footer chrome. |
-| `frontend/src/stores/cartStore.ts` | Expose helper / clear state cleanly on order completion (`clearCart` / localStorage reset). |
-| `frontend/src/router/index.js` | Replace `CheckoutPlaceholderView.vue` on `/checkout` with `CheckoutView.vue`; register `/checkout/success`, `/checkout/failed`, `/orders/track`, `/account/orders/:orderId`, `/admin/orders`, `/admin/orders/:orderId`. |
+| `src/types/order.ts`, `src/stores/checkoutStore.ts`, `src/constants/ksaCities.ts` | Checkout DTOs, Pinia checkout state, bilingual KSA cities. |
+| `src/components/checkout/AddressFinder.vue`, `AddressMapPicker.vue`, `CheckoutOrderSummary.vue`, `MoyasarPaymentForm.vue`, `MockPaymentPanel.vue` | Clean vertical address card (Map ↔ Short Code ↔ Manual toggle + Saved Address picker), sticky summary, fixed Moyasar form, dev mock panel. |
+| `src/components/admin/AdminConfirmModal.vue` | 0px confirm modal for destructive/refund actions. |
+| `src/views/CheckoutView.vue`, `CheckoutCallbackView.vue`, `OrderSuccessView.vue`, `OrderFailedView.vue`, `OrderDetailView.vue`, `InvoiceView.vue`, `AccountClaimView.vue` | Fulfillment-first 3-step checkout, 3DS return, confirmation/recovery, tracking with clickable OTO `trackingUrl`, ZATCA invoice/credit notes, claim password setup. |
+| `src/views/admin/AdminOrdersView.vue`, `AdminOrderDetailView.vue` | Admin orders hub (`delivery_failed`, `needsAttention` filter) & fulfillment detail (OTO Create Shipment, clickable tracking/AWB links, manual fallback, Refund/Manual Refund, Reship, Cancel). |
 
-### C. Files to Delete:
-* `frontend/src/views/CheckoutPlaceholderView.vue` (temporary Phase 04 placeholder replaced by `CheckoutView.vue`).
+### D. Modify
+* `backend/index.js`, `backend/package.json` (`nodemailer`, `express-rate-limit`, remove `@paypal/paypal-server-sdk`), `backend/.env.example`
+* `backend/models/user.model.js` (claim token fields + `addresses[]` subdocument for saved addresses), `backend/controllers/authController.js`, `backend/routes/authRoutes.js`
+* `backend/models/storefront_settings.model.js`, `backend/controllers/storefrontController.js` (`paymentSettings` toggles + maintenance, `businessInfo` + `supportContact` + `staffAlertEmail`)
+* `backend/src/models/warehouse.model.ts`, `backend/src/controllers/warehouseController.ts`, `backend/src/types/catalog.ts` (structured branch address fields, `shortCode`, and `otoPickupLocationCode`)
+* `backend/src/services/cartPricingService.ts`, `backend/tests/cart.test.ts`, `backend/scripts/seedDevData.js`
+* `frontend/package.json` (`leaflet`, `qrcode`), `frontend/src/App.vue`, `frontend/src/router/index.js`
+* `frontend/src/stores/cartStore.ts`, `frontend/src/stores/authStore.ts`, `frontend/src/stores/catalogStore.ts`, `frontend/src/locales/translations.ts`, `frontend/src/types/catalog.ts`
+* `frontend/src/views/admin/AdminBusinessSettingsView.vue` (payment/method/maintenance toggles, seller info, `supportContact`, `staffAlertEmail`, branch short-code lookup), `AdminLayout.vue`, `AdminView.vue`
+* `frontend/src/views/PurchasesView.vue` (temporary `GET /api/orders/mine` until Phase 06), `frontend/src/components/SiteFooter.vue`, `AnnouncementBar.vue` (real `supportContact`, remove PayPal badge)
+* `GEMINI.md` (single-provider Phase 05 updates + operator manual rule)
 
----
-
-## 3. Implementation Sequence
-
-### Step 1: Strict TypeScript Contracts & Order Data Model
-1. Create `backend/src/types/order.ts` and `frontend/src/types/order.ts`.
-2. Create `backend/src/models/order.model.ts`:
-   * `orderNumber`: String (e.g. `KZ-94821`), unique indexed.
-   * `user`: ObjectId ref `'User'`, required.
-   * `contact`: `{ name: String, email: String, phone: String }`.
-   * `fulfillment`: `{ type: 'express_delivery' | 'store_pickup', address: { city, district, street, splCode }, warehouseId: ObjectId, warehouseName: BilingualText }`.
-   * `items`: Array of ordered variant items with snapshot unit price (VAT-inclusive), SKU, title, chosen dynamic attributes (`selectedSpecDisplays`), line VAT snapshot, and decremented warehouse source.
-   * `pricing`: `{ taxRatePercent: Number, priceIncludesVat: Boolean, subtotalBeforeTax: Number, vatAmount: Number, shippingFee: Number, total: Number }` — **immutable snapshot frozen at checkout time** (calculated at order creation via live `StorefrontSettings.taxSettings.taxRatePercent` as `vatAmount = itemsTotal * (rate / (100 + rate))`). Never recalculated when global VAT settings later change.
-   * `status`: Enum `['confirmed', 'processing', 'shipped', 'delivered', 'cancelled']`, default `'confirmed'`.
-   * `payment`: `{ provider: 'moyasar' | 'store_pickup_pay' | 'mock', transactionId: String, method: String, paidAt: Date }`.
-   * `shipping`: `{ carrier: String, trackingNumber: String, dispatchedAt: Date, deliveredAt: Date }`.
-   * `trackingToken`: String (HMAC-signed random token for direct guest tracking).
-
-### Step 2: Pluggable Payment Engine & Shipping Service
-1. Create `backend/src/services/payment/PaymentProvider.ts`.
-2. Create `backend/src/services/payment/MockPaymentAdapter.ts`:
-   * Used for automated Vitest suites and offline development. Instantly confirms payment.
-3. Create `backend/src/services/payment/MoyasarAdapter.ts`:
-   * Production/sandbox integration verifying Mada, Apple Pay, and Card tokens.
-4. Create `backend/src/services/payment/StorePickupPayAdapter.ts`:
-   * Sets payment status to `pay_on_collection` for store counter payment.
-5. Create `backend/src/services/payment/PaymentService.ts`:
-   * Factory returning active adapter based on `PAYMENT_PROVIDER` environment variable (defaults to `mock` in tests/dev).
-6. Create `backend/src/services/shipping/ShippingService.ts`:
-   * Reads `StorefrontSettings.shippingSettings`: returns 0 SAR for store pickup; when `freeShippingEnabled` is `true` and total $\ge$ `freeShippingThreshold`, returns 0 SAR; otherwise returns `flatShippingFee`.
-7. Create `backend/src/services/invoice/ZatcaInvoiceService.ts`:
-   * Implements standard Tag-Length-Value (TLV) Base64 QR code encoding strictly from the persisted Order's `pricing.total` and `pricing.vatAmount` snapshot (Seller: "كاريزما الشرق الأوسط", VAT: `310123456700003`, Timestamp, Total, VAT).
-
-### Step 3: Backend Order Controller, Routes & Automated Tests
-1. Create `backend/src/controllers/orderController.ts`:
-   * `createOrder`: Reuses `cartPricingService.ts` helpers to validate active-warehouse stock (`variants[].warehouseStock` matching active `Warehouse` records) and read live `StorefrontSettings.taxSettings.taxRatePercent` + `shippingSettings`, snapshots extracted VAT and totals immutably onto `order.pricing`, creates/resolves customer user (`isPasswordSet: false`) + returns claim session JWT when needed for post-purchase `POST /api/auth/set-password`, executes payment via `PaymentService`, decrements matching active `Warehouse` `variants[].warehouseStock[].quantity` & recalculates `product.stock`, clears `CartModel` (matching `userId` and/or `req.guestId`), and generates `trackingToken`.
-   * `getOrderByTrackingToken`: Returns order details and invoice data for direct email links without requiring authentication.
-   * `getOrderById`: Returns order for authenticated customer or admin.
-   * `adminListOrders`: Returns paginated orders with status filters.
-   * `adminUpdateStatus`: Updates fulfillment status (`processing`, `shipped`, `delivered`) and assigns carrier tracking number.
-2. Mount in `backend/src/routes/orderRoutes.ts` (and `backend/index.js`).
-3. Create `backend/tests/order.test.ts`:
-   * Tests: Order creation, mock payment execution, stock deduction, shipping rule math, guest account creation, and ZATCA QR code generation against `setup.ts`.
-
-### Step 4: Enclosed 3-Step Checkout View (`CheckoutView.vue`)
-1. Update `frontend/src/App.vue` `isMinimalLayout` to include `/checkout*` routes and create `frontend/src/views/CheckoutView.vue` matching Stitch `62a8bd7c...` (deleting Phase 04's `CheckoutPlaceholderView.vue`):
-   * Enclosed layout (header shows only Karizma logo + secure checkout lock icon, removing distracting navigation).
-   * **Step 1 (Customer & Address)**:
-     * Full Name, Email, Mobile Number (`+9665...`).
-     * SPL Short Code shortcut pill (`JDBE7843`) with auto-population of City/District.
-     * City dropdown, District, and Street description inputs.
-   * **Step 2 (Fulfillment)**:
-     * Card 1: Express Delivery (KSA) — dynamically displays Free Threshold or Standard Fee from `shippingSettings`.
-     * Card 2: Store Pickup — dynamically lists active `Warehouse` store branches via `GET /api/settings/warehouses?activeOnly=true` (0 SAR).
-   * **Step 3 (Payment)**:
-     * Tabbed selector: Mada / Apple Pay / Credit Card (via Moyasar) vs. Pay at Store Counter.
-   * Sticky Order Summary on the side reading `cartStore` (live item count, extracted VAT via `taxRatePercent`, shipping fee, VAT-inclusive total in SAR), clearing `cartStore` cleanly upon successful order placement.
-
-### Step 5: Order Confirmation & Live Tracking Views
-1. Create `frontend/src/views/OrderSuccessView.vue` matching Stitch `a40f0e45...`:
-   * Order `#KZ-94821` confirmed banner.
-   * ZATCA Phase 1 Tax Invoice preview with QR code and PDF download button.
-   * Post-purchase account claiming card: Set password with visual strength indicator calling Phase 02's existing `POST /api/auth/set-password`.
-   * Link to live tracking.
-2. Create `frontend/src/views/OrderFailedView.vue` matching Stitch `19a7a57af878...`:
-   * Clear decline reason and retry button.
-3. Create `frontend/src/views/OrderDetailView.vue` matching Stitch `7d627e52...`:
-   * 4-step live fulfillment stepper: *Order Confirmed* $\rightarrow$ *Processing* $\rightarrow$ *Shipped* $\rightarrow$ *Delivered*.
-   * If shipped: SMSA tracking number badge with 1-click external tracking link.
-   * Accessible via authenticated account OR direct tracking link (`/orders/track?id=...&token=...`).
-
-### Step 6: Admin Orders & Logistics Console
-1. Create `frontend/src/views/admin/AdminOrdersView.vue` matching Stitch `4e50f5d2...`:
-   * Filter tabs: `All`, `Confirmed`, `Processing`, `Shipped`, `Delivered`.
-   * Order matrix showing Order ID, Customer Name, City, Items count, Total SAR, and Status badge.
-2. Create `frontend/src/views/admin/AdminOrderDetailView.vue` matching Stitch `162e8140...`:
-   * Customer details, delivery address, ordered variant specifications.
-   * Status transition buttons (*"Mark as Processing"*, *"Dispatch Order"*).
-   * Carrier tracking input modal (e.g. entering SMSA AWB `#SMSA-89472198`).
-   * ZATCA Tax Invoice viewer.
+### E. Delete
+`backend/models/purchase.model.js`, `backend/controllers/purchaseController.js`, `backend/routes/purchaseRoutes.js`, `frontend/src/views/CheckoutPlaceholderView.vue`.
 
 ---
 
-## 4. Verification Plan
+## 4. Implementation Sequence
+* **Milestone 05A — Backend + Tests** (save point: gate green, commit `feat(phase-05a): …` on child branch): Models/types, Moyasar + Mock + Store adapters, `OtoCarrierAdapter` + sync + manual fallback, `AddressLookupService` chain, `refundService` + `paymentReconciliationService`, `ZatcaInvoiceService`, `EmailService`, controllers/routes, delete PayPal, full backend tests.
+* **Milestone 05B — Frontend, Admin & Manuals** (save point: gate green + sandbox smoke + human acceptance, commit `feat(phase-05b): …`): Fulfillment-first `CheckoutView`, clean `AddressFinder` + `AddressMapPicker` two-way sync, fixed `MoyasarPaymentForm`, callback/success/failed/tracking/invoice/claim views, `AdminOrdersView` + `AdminOrderDetailView` (OTO shipment + clickable `trackingUrl` + refunds + `delivery_failed`), `AdminBusinessSettingsView` (branch short-code lookup + real contacts + payment toggles), `docs/operations/*`, living docs update.
 
-### Automated Tests
-Execute the isolated in-memory test runner:
+---
+
+## 5. Verification Plan
+
+### Automated Gate (`GEMINI.md` §4)
 ```powershell
-# 1. Typecheck frontend & backend
-npm run typecheck --prefix frontend
 npm run typecheck --prefix backend
-
-# 2. Automated Test Suite (Isolated In-Memory Test Runner)
+npm run typecheck --prefix frontend
+npm run lint --prefix frontend
+npm run format --prefix frontend
 npm test --prefix backend
+npm test --prefix frontend
+npm run build --prefix frontend
 ```
 
-### 60-Second Human Acceptance Script
-1. **Checkout Flow as Guest**:
-   * Open `/cart` in an incognito window, click `CHECKOUT`.
-   * Step 1: Enter Name, Mobile `0501234567`, SPL code `JDBE7843` $\rightarrow$ City/District auto-fill.
-   * Step 2: Select *Express Delivery*.
-   * Step 3: Choose Mada (mock payment) $\rightarrow$ click `Pay Now`.
-2. **Order Success & Account Claiming**:
-   * Page redirects to `/checkout/success` with Order `#KZ-94821`.
-   * Confirm ZATCA QR code renders.
-   * Enter password `Karizma@2026` in the claim account box $\rightarrow$ click Save $\rightarrow$ confirms account activated.
-3. **Direct Email Link Tracking**:
-   * Copy the direct tracking link (`/orders/track?id=KZ-94821&token=...`) into a new incognito window.
-   * Confirm order status renders cleanly without requesting login.
-4. **Admin Order Fulfillment**:
-   * Open `http://localhost:5180/admin/orders`.
-   * Find Order `#KZ-94821` $\rightarrow$ open detail $\rightarrow$ advance status to `shipped` with SMSA tracking number `SMSA-123456`.
-   * Refresh the customer tracking window $\rightarrow$ confirms status displays *Shipped* with live SMSA link.
+### 60-Second Human Acceptance Script (Sandbox Keys in `backend/.env`)
+0. **Local Webhook Tunnel & Verification (Required before marking Phase 05 done)**:
+   * Agent starts the backend (`PORT=5025`) and `ngrok http 5025`, then gives the owner the `https://...ngrok-free.app` URL.
+   * Owner pastes `https://<ngrok-host>/api/payments/webhooks/moyasar` and `https://<ngrok-host>/api/shipping/webhooks/oto` into Moyasar & OTO dashboards.
+   * When Moyasar sends `webhook_verification`, the backend logs `data.verification_code` (6-digit code) clearly in the terminal so the owner can enter it in Moyasar within 30 minutes to activate the webhook.
+1. **Fulfillment-First Checkout & Clean Map/Address Sync**:
+   * Open `/checkout`: confirm **Express Delivery vs Store Pickup** appears at the top of Step 1.
+   * Click **Store Pickup**: verify address inputs disappear and branches show full street address + short code + stock status.
+   * Click **Express Delivery**: verify clean vertical flow (Map → Short Address → *"Enter address manually"* button). Move map pin inside Riyadh → fields update; click pin in Europe → fields stay safe; enter `RRRD2929` → pin moves and fields populate; click *"Use my location"* → centers or shows a clear permission message.
+2. **Moyasar Payment Form (No Configuration Error)**:
+   * Proceed to Step 3: Moyasar card form renders cleanly with **zero** `"Form configuration issue!"` error. Pay with Moyasar test card (`4201320111111010` / `4111111111111111`), complete 3DS, land on `/checkout/success` with `KZ-100001`, ZATCA QR invoice, tracking link, and claim link.
+3. **OTO Shipment & Clickable Tracking URL**:
+   * In `/admin/orders/KZ-100001`, click **Create OTO Shipment** → order gets real tracking number + AWB + **clickable `trackingUrl`** (`AdminOrderDetailView`, `OrderDetailView`, and email).
+4. **Refunds & `delivery_failed`**:
+   * Mark an order `delivery_failed` → Reship or Cancel & Refund → credit note `CN-000001` generated. Partial refund on a `delivered` order succeeds cleanly.
 
 ---
 
-## 5. Negative Constraints (Strict Guardrails)
-* **NO Forced Account Creation**: Anyone can complete checkout as a guest. Account creation is strictly automatic post-purchase.
-* **NO Unfrozen Tax Rate on Past Orders**: Every order must persist `pricing.taxRatePercent` and `vatAmount` snapshots; changing VAT in Settings must include an automated Vitest assertion confirming old orders & ZATCA QR invoices remain unchanged while new orders immediately apply the updated rate.
-* **NO Missing ZATCA QR**: Invoices must include standard Base64 TLV QR codes.
-* **NO Database Pollution**: Automated tests execute strictly against `mongodb-memory-server` via `setup.ts` using `MockPaymentAdapter`.
-* **NO Tailwind CSS**: Strictly scoped CSS (`<style scoped>`) + CSS variables in `main.css`.
-* **NO Rounded Corners**: Strict 90° geometric edges (`border-radius: 0px`).
-
----
-
-## 6. Step 8: Living Documentation Updates (Post-Verification)
-Upon passing machine gates and user verification:
-1. Update `.agents/sources/codebase-map.md`: Mark Phase 05 files as `[REFACTORED - PHASE 05]`.
-2. Update `roadmap.md`: Mark Phase 05 as completed.
+## 6. Negative Constraints
+* **NO multi-provider payment/carrier switching UI** in Phase 05 (deferred cleanly to Phase 08).
+* **NO fake Tabby/Tamara promise** on Moyasar checkout.
+* **NO 3 stacked/side-by-side address tabs**; use the single clean Map → Short Code → Manual card + Saved Addresses selector.
+* **NO marking OTO orders `shipped` without a real shipment / tracking link**, and never hardcode or fabricate tracking URLs.
+* **NO new `.js` files in legacy backend folders**, no PayPal, no Tailwind, no rounded corners (`border-radius: 0px`), no database pollution, no fake contact details.

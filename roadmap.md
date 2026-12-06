@@ -14,9 +14,10 @@ This table maps every screen and state across your Stitch canvas into its implem
 | **Phase 02** | **Authentication & Role Security** *(Completed)* | `Login_or_register_page`, `account password missing state`, `Admin Portal Login` (`/admin/login`), Guest Checkout Session Engine. |
 | **Phase 03** | **Catalog Taxonomy, Dynamic Specs & Product CRUD** *(Completed)* | `home_page`, `cataluge_page`, `all_products_page`, `category_products_page`, `catalouge_categories_page`, `all_categories_page`, `all_brands_page`, `specific_brand_page`, `browsing_bar_missing_state`, `responsive_browsing_sidebsar_with burger_for_phone_missing_state`, `live_searching_missing_state`, `search_match_found_page`, `no_search_match_found_page`, `all_filters_missing_state`, `all_filterss_missing_content_responsive_phone`, `filter_dropdown_missing_state`, `sorting_droptdown_missing_state`, `Taxonomy, Categories & Brands Hub` (`/admin/categories`), `Product Specification Editor` (`/admin/products/new`), `Products & Inventory Table` (`/admin/products`), Settings & Warehouses (`/admin/settings/business`), Bilingual Catalog SEO (`@unhead/vue`: canonical links & `BreadcrumbList` JSON-LD). |
 | **Phase 04** | **PDP, Cart & Wishlist Engine** *(Completed)* | `dedicated_porduct_page`, `shopping_cart_page`, `Empty Shopping Cart Page`, `quci_shopping_cart_view_missing_state`, `added_to_cart_missing_state`, `wichlist_page`, `Empty Wishlist Page`, `quick_witchlist_view_missing_state`, `added_to_wichlist_missing_state`, `Share Wishlist Modal State`, Product Rich Snippets (JSON-LD) & OpenGraph WhatsApp Preview. |
-| **Phase 05** | **Checkout, Moyasar Rails & Orders** | `checkout_page` (with Guest Checkout), `sucess_order_page`, `Payment Unsuccessful / Order Recovery Page`, `Orders & Logistics Hub` (`/admin/orders`), `Order Fulfillment Detail` (`/admin/orders/KZ-94821`). |
+| **Phase 05** | **Checkout, Moyasar, OTO Shipping & Orders** | `checkout_page` (Fulfillment-first + clean Map/SPL/Manual + Guest Checkout), `sucess_order_page`, `Payment Unsuccessful / Order Recovery Page`, `Orders & Logistics Hub` (`/admin/orders`), `Order Fulfillment Detail` (`/admin/orders/KZ-94821`), Moyasar + OTO APIs, Order Safety (Sweep/Refund Ledger/`delivery_failed`). |
 | **Phase 06** | **Customer Portal, Returns & Support** | `account_page`, `Karizma Middle East - Account Settings (Mobile)`, `my_profile_dropdowns_missing_state`, `sdd_or_edit_adddress_missing_state`, `orders_page`, `Empty Orders Page`, `Order Details & Live Tracking` (`/account/orders/KZ-94821`), `Return & Warranty Claim Page`, `contact_us_page`, `faq_page`, `faq_live_autosearch_complete_missing_state`, `legal_pages`, `404_page`. |
 | **Phase 07** | **Admin Operations, CMS & ERPNext** | `Master Admin Dashboard` (`/admin`), `Customer Directory & CRM` (`/admin/users`), `Customer Inquiries Desk` (`/admin/inquiries`), `Promotions & Coupon Hub` (`/admin/promotions`), `Returns & Warranty Portal` (`/admin/returns`), `Store Configuration & Integrations` (`/admin/settings/business`), `Administrative Staff & Permissions` (`/admin/settings/team`), `Storefront Visual Customizer` (`/admin/settings/storefront`), ERPNext Webhook Hooks, Dynamic XML Sitemap & Robots.txt Engine. |
+| **Phase 08** | **Multi-Provider Switching & BNPL** | Add Tap & Geidea adapters, Tabby/Tamara BNPL, 4-gate `PaymentAvailabilityService`, `ProviderSettingsPanel`, 30-day gateway overlap counter, multi-carrier switching, and operator switching runbooks. |
 
 ---
 
@@ -77,48 +78,40 @@ This table maps every screen and state across your Stitch canvas into its implem
 
 ---
 
-### Phase 05: 3-Step Checkout, Moyasar Payment Rails & Admin Orders Pipeline
-* **Objective**: Complete the transaction lifecycle supporting Guest Checkout, Saudi National Address validation, Moyasar payment rails, and real-time admin order fulfillment.
+### Phase 05: Fulfillment-First Checkout, Moyasar, OTO Shipping & Orders Pipeline
+* **Objective**: Complete the transaction lifecycle using **one payment provider (Moyasar)** + pay-at-store and **one shipping provider (OTO)** + manual fallback, with Guest Checkout, Fulfillment-first Step 1 + clean two-way Map/SPL/Manual Address Finder, clickable OTO tracking URLs, automatic status sync, sweep/refund safety, ZATCA Phase 1 invoices, and operator manuals (`docs/operations/`).
 * **Backend Deliverables**:
-  * Pluggable `PaymentService` with `MoyasarAdapter` (Mada, Apple Pay, Credit Card) and `MockAdapter`.
-  * Shipping calculation engine consuming `StorefrontSettings.shippingSettings` (`freeShippingEnabled`, `freeShippingThreshold`, `flatShippingFee`) and KSA city dispatch matrix.
-  * Order creation endpoint (`POST /api/orders`) supporting both authenticated users and **Guest Checkout** (`guest_email`, `site_mobile`), snapshotting active `taxSettings.taxRatePercent`, `vatAmount`, and item prices immutably onto every Order & ZATCA invoice so future tax rate updates never alter past orders/invoices.
-  * Order status pipeline: `Pending Payment` $\rightarrow$ `Paid` $\rightarrow$ `Processing` $\rightarrow$ `Shipped` $\rightarrow$ `Delivered`.
-  * Admin order management endpoints: Listing orders, updating dispatch tracking, split fulfillment.
+  * Single-provider `PaymentService`: `MoyasarAdapter` (mada, Visa/MC, Apple Pay, STC Pay), `MockPaymentAdapter` (dev/tests), `StorePickupPayAdapter` (pickup), plus `refundService` (re-check + ledger + credit notes + manual fallback) and `paymentReconciliationService` (30-min sweep).
+  * `ShippingService` (fee calculation) + `OtoCarrierAdapter` (`createOrder`, `createShipment`, opaque `trackingUrl`, `carrierSyncService` polling/webhook, `ManualCarrierAdapter` fallback).
+  * `AddressLookupService` (`spl,oto,osm` chain + two-way reverse geocode + manual verification) and structured `Warehouse` branch addresses.
+  * Order creation (`POST /api/orders`), atomic per-warehouse stock reservation, sequential `KZ-`/`INV-`/`CN-`, ZATCA Phase 1 TLV QR invoices, SMTP/Mock transactional email, real `supportContact` + `staffAlertEmail`, and `delivery_failed` transitions.
 * **Frontend Deliverables**:
-  * Enclosed 3-Step Checkout (`views/CheckoutView.vue`):
-    * **Step 1:** Saudi National Address (SPL short code input `RRRD2929`, building, street, access notes).
-    * **Step 2:** Fulfillment method (Express Delivery vs. Store Branch Pickup).
-    * **Step 3:** Moyasar payment tab (Mada, Apple Pay, Credit Card, Bank Transfer) with auto-formatting.
-  * Order Success Page (`views/OrderSuccessView.vue`): Order `#KZ-94821`, ZATCA QR compliance notice, SMSA tracker link, tax invoice download.
-  * Payment Failed Page (`views/OrderFailedView.vue`): Decline reason, retry button, switch payment method.
-  * Admin Orders Hub (`views/admin/AdminOrdersView.vue`) & Order Fulfillment Detail (`views/admin/AdminOrderDetailView.vue`).
+  * Enclosed Checkout (`views/CheckoutView.vue`): Step 1 chooses **Express Delivery vs. Store Pickup** first; clean Map → Short Code → Manual address card + Saved Address picker; Step 3 Moyasar form (`Moyasar.init` fixed) or pay at store.
+  * Callback (`CheckoutCallbackView.vue`), Success (`OrderSuccessView.vue`), Failed (`OrderFailedView.vue`), Tracking (`OrderDetailView.vue` with clickable OTO link), Invoice (`InvoiceView.vue`), Claim (`AccountClaimView.vue`), and Admin Orders (`AdminOrdersView.vue`, `AdminOrderDetailView.vue`).
 
 ---
 
 ### Phase 06: Order Tracking, Customer Portal, Returns & Support
-* **Objective**: Implement post-purchase customer self-service, SMSA shipment stepper, 14-day MOC returns, FAQ technical help, and customer inquiry uploads.
+* **Objective**: Implement post-purchase customer self-service, saved address book (reusing `AddressFinder`), Orders Hub with OTO tracking, 15-day return vs. 5-year warranty intake (without mutating `order.status`), FAQ technical help, and customer inquiry uploads.
 * **Backend Deliverables**:
-  * Customer orders endpoint (`GET /api/account/orders`, `GET /api/account/orders/:id`).
-  * Shipment tracking status endpoint simulating SMSA milestone updates.
-  * Return & warranty claim submission endpoint (`POST /api/account/orders/:id/return`) with photo attachments.
-  * Customer Inquiry upload endpoint (`POST /api/inquiries`, controller `inquiryController.js`) handling multipart PDF/image attachments up to 25MB in `uploads/inquiries/`.
+  * Strictly typed `.ts` modules in `backend/src/`: Account & saved addresses (`accountController.ts`), Return/Warranty claims (`returnController.ts`, reading `returnWindowDays`), and Customer Inquiry uploads (`inquiryController.ts`, up to 25MB).
 * **Frontend Deliverables**:
-  * User Profile & Account Settings (`views/AccountProfileView.vue`), Saved Address Modal (`components/account/AddressModal.vue`), My Orders Hub (`views/OrdersView.vue`), Order Details & Tracking (`views/OrderDetailView.vue`), Return & Warranty Claim (`views/ReturnWarrantyView.vue`).
-  * Contact & Store Branches Page (`views/ContactView.vue`): Store hours, map, WhatsApp hotline, and simple customer attachment upload (`"Attach File / Photo (Optional)"`).
-  * FAQ & Technical Help (`views/FaqView.vue`), Legal Policy Center (`views/LegalPolicyView.vue`), and upgraded `404View.vue`.
+  * User Profile & Account Settings (`views/AccountProfileView.vue`), Saved Address Modal (`components/account/AddressModal.vue` reusing `AddressFinder.vue`), My Orders Hub (`views/OrdersView.vue`), Order Details upgrade (`views/OrderDetailView.vue`), Return & Warranty Claim (`views/ReturnWarrantyView.vue`).
+  * Contact & Jeddah Store Branch (`views/ContactView.vue` reading live `supportContact`), FAQ (`views/FaqView.vue`), Legal Policy Center (`views/LegalPolicyView.vue`), and upgraded `404View.vue`.
 
 ---
 
 ### Phase 07: Advanced Admin Operations, Coupons & ERPNext Hooks
-* **Objective**: Finalize commercial administrative tools including customer inquiry review, coupon vouchers, team role permissions, and future-proof ERPNext webhook contracts.
-* **Backend Deliverables**:
-  * Inquiries review endpoint (`GET /api/admin/inquiries`, download attached customer files).
-  * Promotions & Coupons engine (`POST/PUT /api/admin/promotions`): Percentage discounts, promo codes, minimum spend thresholds.
-  * Staff permission verification across `employee`, `manager`, and `admin` roles.
-  * ERPNext integration hooks: Clean REST webhook listener (`POST /api/webhooks/erpnext/inventory`) and order push hook (`POST /api/webhooks/erpnext/order-sync`).
+* **Objective**: Finalize executive dashboard, coupons & single-use `store_credit` vouchers, returns/warranty execution (Moyasar + manual/store-credit refunds + OTO `createReturnShipment`), team permissions, and decoupled ERPNext webhook contracts.
+* **Backend Deliverables** (all `.ts` in `backend/src/`):
+  * Dashboard aggregation (`adminDashboardController.ts`), Promotions & single-use store-credit engine (`couponController.ts`), Admin Return/Warranty resolution (`adminReturnController.ts` + `OtoCarrierAdapter.createReturnShipment`), Inquiries & CRM (`adminInquiryController.ts`, `adminUserController.ts`), Team permissions (`teamController.ts`), dynamic `/sitemap.xml` & `/robots.txt`, and ERPNext sync (`ErpnextSyncService.ts`).
 * **Frontend Deliverables**:
-  * Admin Operations Views (`AdminUsersView.vue`, `AdminInquiriesView.vue`, `AdminPromotionsView.vue`, `AdminReturnsView.vue`, `AdminTeamView.vue`), expanding Master Dashboard (`AdminView.vue`) charts and extending **Settings** (`/admin/settings/business`).
+  * Master Dashboard (`AdminView.vue`), `AdminPromotionsView.vue`, `AdminReturnsView.vue`, `AdminInquiriesView.vue`, `AdminUsersView.vue`, `AdminTeamView.vue`, and ERPNext card inside `AdminBusinessSettingsView.vue`.
+
+---
+
+### Phase 08: Multi-Provider Switching & BNPL (Post-Launch Scale)
+* **Objective**: Upgrade the single-provider Phase 05–07 store to support multiple payment gateways (`Moyasar`, `Tap`, `Geidea`, `Tabby`/`Tamara` BNPL) and multiple shipping aggregators with admin switching, 4-gate routing, and 30-day overlap protection for refunds on historical orders.
 
 ---
 
