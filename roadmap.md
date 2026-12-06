@@ -78,7 +78,8 @@ This table maps every screen and state across your Stitch canvas into its implem
 
 ---
 
-### Phase 05: Fulfillment-First Checkout, Moyasar, OTO Shipping & Orders Pipeline
+### Phase 05: Fulfillment-First Checkout, Moyasar, OTO Shipping & Orders Pipeline (COMPLETE)
+* **Status**: Complete & Verified (`79` Vitest tests passing across `10` isolated backend suites, backend & frontend `tsc --noEmit` clean, Oxlint & ESLint clean, Vite production build clean).
 * **Objective**: Complete the transaction lifecycle using **one payment provider (Moyasar)** + pay-at-store and **one shipping provider (OTO)** + manual fallback, with Guest Checkout, Fulfillment-first Step 1 + clean two-way Map/SPL/Manual Address Finder, clickable OTO tracking URLs, automatic status sync, sweep/refund safety, ZATCA Phase 1 invoices, and operator manuals (`docs/operations/`).
 * **Backend Deliverables**:
   * Single-provider `PaymentService`: `MoyasarAdapter` (mada, Visa/MC, Apple Pay, STC Pay), `MockPaymentAdapter` (dev/tests), `StorePickupPayAdapter` (pickup), plus `refundService` (re-check + ledger + credit notes + manual fallback) and `paymentReconciliationService` (30-min sweep).

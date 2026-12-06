@@ -207,22 +207,6 @@ export const useCartStore = defineStore('cart', () => {
     )
   })
 
-  const vatAmount = computed<number>(() => {
-    if (itemsSubtotal.value <= 0 || taxRatePercent.value <= 0) return 0
-    const rate = taxRatePercent.value
-    if (priceIncludesVat.value) {
-      return roundMoney(itemsSubtotal.value * (rate / (100 + rate)))
-    }
-    return roundMoney(itemsSubtotal.value * (rate / 100))
-  })
-
-  const subtotalExclVat = computed<number>(() => {
-    if (priceIncludesVat.value) {
-      return roundMoney(itemsSubtotal.value - vatAmount.value)
-    }
-    return itemsSubtotal.value
-  })
-
   const freeShippingQualified = computed<boolean>(() => {
     return (
       itemsSubtotal.value > 0 &&
@@ -248,14 +232,31 @@ export const useCartStore = defineStore('cart', () => {
     return roundMoney(flatShippingFee.value)
   })
 
+  // Option B KSA VAT: extracted/computed on total taxable supply (items + shipping)
+  const vatAmount = computed<number>(() => {
+    const taxableTotal = itemsSubtotal.value + shippingFee.value
+    if (taxableTotal <= 0 || taxRatePercent.value <= 0) return 0
+    const rate = taxRatePercent.value
+    if (priceIncludesVat.value) {
+      return roundMoney(taxableTotal * (rate / (100 + rate)))
+    }
+    return roundMoney(taxableTotal * (rate / 100))
+  })
+
+  const subtotalExclVat = computed<number>(() => {
+    const taxableTotal = itemsSubtotal.value + shippingFee.value
+    if (priceIncludesVat.value) {
+      return roundMoney(taxableTotal - vatAmount.value)
+    }
+    return roundMoney(taxableTotal)
+  })
+
   const grandTotal = computed<number>(() => {
     if (priceIncludesVat.value) {
       return roundMoney(itemsSubtotal.value + shippingFee.value)
     }
-    return roundMoney(itemsSubtotal.value + vatAmount.value + shippingFee.value)
+    return roundMoney(itemsSubtotal.value + shippingFee.value + vatAmount.value)
   })
-
-  const tabbyInstallment = computed<number>(() => roundMoney(grandTotal.value / 4))
 
   // Backward compatibility alias for existing references
   const products = items
@@ -604,7 +605,6 @@ export const useCartStore = defineStore('cart', () => {
     freeShippingProgressPercent,
     shippingFee,
     grandTotal,
-    tabbyInstallment,
     toggleDrawer,
     initCart,
     fetchCart,

@@ -6,6 +6,23 @@
 
 export type UserRole = 'customer' | 'employee' | 'manager' | 'admin'
 
+export interface SavedAddressDto {
+  _id?: string
+  label?: string
+  shortCode?: string
+  city: string
+  district?: string
+  street?: string
+  buildingNumber?: string
+  postCode?: string
+  additionalNumber?: string
+  notes?: string
+  location?: { lat: number; lng: number } | null
+  verification?: 'short_code' | 'search' | 'pin' | 'manual'
+  needsReview?: boolean
+  isDefault?: boolean
+}
+
 export interface AuthUser {
   _id: string
   name: string
@@ -13,6 +30,8 @@ export interface AuthUser {
   email: string
   role: UserRole
   phone?: string
+  isPasswordSet?: boolean
+  addresses?: SavedAddressDto[]
 }
 
 export interface AuthState {

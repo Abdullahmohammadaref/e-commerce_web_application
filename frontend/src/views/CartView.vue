@@ -402,15 +402,6 @@ onMounted(() => {
               {{ cartStore.promoFeedback }}
             </p>
 
-            <!-- Tabby Split Line -->
-            <div class="tabby-box">
-              <span class="payment-pill tabby">tabby</span>
-              <span class="tabby-desc">
-                {{ localeStore.dict.pdp.installmentPrefix }}
-                <strong class="mono">{{ cartStore.tabbyInstallment.toFixed(2) }} ⃁</strong>
-              </span>
-            </div>
-
             <button
               type="button"
               class="btn-primary checkout-btn"
@@ -434,8 +425,7 @@ onMounted(() => {
                 <span class="payment-pill visa">VISA</span>
                 <span class="payment-pill mastercard">MC</span>
                 <span class="payment-pill applepay">Apple Pay</span>
-                <span class="payment-pill tabby">tabby</span>
-                <span class="payment-pill tamara">tamara</span>
+                <span class="payment-pill stcpay">STC Pay</span>
               </div>
             </div>
           </div>
@@ -849,17 +839,6 @@ onMounted(() => {
   color: #b45309;
 }
 
-.tabby-box {
-  display: flex;
-  align-items: center;
-  gap: 0.55rem;
-  margin-top: 1.15rem;
-  padding: 0.75rem;
-  background: var(--kz-surface-stone, #f5f3ef);
-  border: 1px solid var(--kz-border, #e5e2dc);
-  font-size: 0.82rem;
-}
-
 .btn-primary {
   display: inline-flex;
   align-items: center;
@@ -956,15 +935,10 @@ onMounted(() => {
   border-color: #0a0a0a;
 }
 
-.payment-pill.tabby {
-  background: #3bffc5;
-  color: #0a0a0a;
-  border-color: #3bffc5;
-}
-
-.payment-pill.tamara {
-  background: #f4d3b8;
-  color: #111111;
+.payment-pill.stcpay {
+  background: #4f008c;
+  color: #ffffff;
+  border-color: #4f008c;
 }
 
 .empty-card {

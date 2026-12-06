@@ -32,7 +32,13 @@ const toggleSidebar = () => {
 const isAdminRoute = computed(() => Boolean(route.path && route.path.startsWith('/admin')))
 const isAuthRoute = computed(() => {
   const p = route.path || ''
-  return p === '/login' || p === '/register'
+  return (
+    p === '/login' ||
+    p === '/register' ||
+    p.startsWith('/checkout') ||
+    p === '/account/claim' ||
+    (p.startsWith('/orders/') && p.endsWith('/invoice'))
+  )
 })
 const isMinimalLayout = computed(() => isAdminRoute.value || isAuthRoute.value)
 

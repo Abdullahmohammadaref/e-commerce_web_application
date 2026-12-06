@@ -127,6 +127,12 @@ const navItems = computed(() => {
       section: isAr ? 'الكتالوج والمخزون' : 'Catalog & Inventory',
       items: [
         {
+          label: isAr ? 'الطلبات والتوصيل' : 'Orders & Dispatch',
+          icon: 'orders',
+          to: '/admin/orders',
+          id: 'orders',
+        },
+        {
           label: isAr ? 'المنتجات' : 'Products',
           icon: 'light',
           to: '/admin/products',
@@ -219,6 +225,25 @@ const navItems = computed(() => {
                   <rect x="3" y="3" width="18" height="18" />
                   <line x1="9" y1="3" x2="9" y2="21" />
                   <line x1="9" y1="12" x2="21" y2="12" />
+                </svg>
+                <!-- Orders & Dispatch -->
+                <svg
+                  v-else-if="item.icon === 'orders'"
+                  class="nav-svg"
+                  viewBox="0 0 24 24"
+                  width="18"
+                  height="18"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="square"
+                >
+                  <path
+                    d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"
+                  />
+                  <rect x="9" y="3" width="6" height="4" />
+                  <line x1="9" y1="12" x2="15" y2="12" />
+                  <line x1="9" y1="16" x2="13" y2="16" />
                 </svg>
                 <!-- Light (Products) -->
                 <svg

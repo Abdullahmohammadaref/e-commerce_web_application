@@ -157,6 +157,22 @@ const router = createRouter({
         requiresStaff: true,
       },
     },
+    {
+      path: '/admin/orders',
+      name: 'ordersAdmin',
+      component: () => import('@/views/admin/AdminOrdersView.vue'),
+      meta: {
+        requiresStaff: true,
+      },
+    },
+    {
+      path: '/admin/orders/:orderNumber',
+      name: 'orderDetailAdmin',
+      component: () => import('@/views/admin/AdminOrderDetailView.vue'),
+      meta: {
+        requiresStaff: true,
+      },
+    },
 
     // Shopping Cart: Guest Checkout Invariant allows unauthenticated access
     {
@@ -188,11 +204,47 @@ const router = createRouter({
     {
       path: '/checkout',
       name: 'checkout',
-      component: () => import('@/views/CheckoutPlaceholderView.vue'),
+      component: () => import('@/views/CheckoutView.vue'),
+    },
+    {
+      path: '/checkout/callback',
+      name: 'checkoutCallback',
+      component: () => import('@/views/CheckoutCallbackView.vue'),
+    },
+    {
+      path: '/checkout/success',
+      name: 'orderSuccess',
+      component: () => import('@/views/OrderSuccessView.vue'),
+    },
+    {
+      path: '/checkout/failed',
+      name: 'orderFailed',
+      component: () => import('@/views/OrderFailedView.vue'),
+    },
+    {
+      path: '/orders/track',
+      name: 'orderTrack',
+      component: () => import('@/views/OrderDetailView.vue'),
+    },
+    {
+      path: '/orders/:orderNumber',
+      name: 'orderDetail',
+      component: () => import('@/views/OrderDetailView.vue'),
+    },
+    {
+      path: '/orders/:orderNumber/invoice',
+      name: 'orderInvoice',
+      component: () => import('@/views/InvoiceView.vue'),
+    },
+    {
+      path: '/account/claim',
+      name: 'accountClaim',
+      component: () => import('@/views/AccountClaimView.vue'),
     },
     // User Purchases & Orders (Requires authenticated account)
     {
       path: '/purchases',
+      alias: '/account/orders',
       name: 'purchases',
       component: () => import('@/views/PurchasesView.vue'),
       meta: {

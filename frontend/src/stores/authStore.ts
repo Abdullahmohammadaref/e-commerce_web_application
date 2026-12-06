@@ -251,6 +251,22 @@ export const useAuthStore = defineStore('auth', () => {
     return headers
   }
 
+  async function claimAccount(claimToken: string, password: string): Promise<AuthUser> {
+    const response = await fetch(`${API_BASE}/api/auth/claim`, {
+      method: 'POST',
+      headers: getSessionHeaders(true),
+      body: JSON.stringify({ token: claimToken, password }),
+    })
+    captureGuestSession(response)
+    const data = await response.json()
+    if (!response.ok) {
+      throw new Error(data.message || 'Account claim failed')
+    }
+    const authRes = data as AuthResponse
+    setAuth(authRes.user, authRes.token)
+    return authRes.user
+  }
+
   /**
    * Sign out
    */
@@ -278,6 +294,7 @@ export const useAuthStore = defineStore('auth', () => {
     captureGuestSession,
     getSessionHeaders,
     setPassword,
+    claimAccount,
     fetchCurrentUser,
     updateProfile,
     logout,

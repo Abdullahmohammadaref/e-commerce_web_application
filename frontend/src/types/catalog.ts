@@ -60,6 +60,15 @@ export interface Warehouse {
   code: string
   name: BilingualText
   city: BilingualText
+  shortCode?: string
+  district?: string
+  street?: string
+  buildingNumber?: string
+  postCode?: string
+  additionalNumber?: string
+  workingNotes?: BilingualText
+  location?: { lat: number; lng: number } | null
+  otoPickupLocationCode?: string
   isActive: boolean
   sortOrder: number
 }
@@ -200,6 +209,36 @@ export interface TaxSettings {
   priceIncludesVat: boolean
 }
 
+export interface PaymentSettings {
+  onlinePaymentProvider?: 'moyasar' | 'mock'
+  methods?: {
+    card?: boolean
+    applepay?: boolean
+    stcpay?: boolean
+    pay_at_store?: boolean
+  }
+  maintenanceMode?: {
+    enabled?: boolean
+    message?: BilingualText
+  }
+  returnWindowDays?: number
+}
+
+export interface BusinessInfoSettings {
+  legalName?: BilingualText
+  vatNumber?: string
+  crNumber?: string
+  nationalAddressShortCode?: string
+  addressLine?: BilingualText
+}
+
+export interface SupportContactSettings {
+  phone?: string
+  whatsapp?: string
+  email?: string
+  workingHours?: BilingualText
+}
+
 export interface StorefrontSettings {
   _id?: string
   heroSlides: HeroSlide[]
@@ -211,6 +250,10 @@ export interface StorefrontSettings {
   showMultiWarehouseStock: boolean
   shippingSettings?: ShippingSettings
   taxSettings?: TaxSettings
+  paymentSettings?: PaymentSettings
+  businessInfo?: BusinessInfoSettings
+  supportContact?: SupportContactSettings
+  staffAlertEmail?: string
   draft?: Partial<StorefrontSettings>
   publishedAt?: string
   updatedBy?: string

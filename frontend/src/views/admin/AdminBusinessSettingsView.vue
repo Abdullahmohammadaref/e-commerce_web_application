@@ -42,17 +42,50 @@ const storeSettings = ref({
   freeShippingThreshold: 500,
   flatShippingFee: 25,
   taxRatePercent: 15,
+  onlinePaymentProvider: 'moyasar' as 'moyasar' | 'mock',
+  methodCard: true,
+  methodApplePay: true,
+  methodStcPay: true,
+  methodPayAtStore: true,
+  returnWindowDays: 14,
+  maintenanceEnabled: false,
+  maintenanceMessageAr: '',
+  maintenanceMessageEn: '',
+  legalNameAr: '',
+  legalNameEn: '',
+  vatNumber: '',
+  crNumber: '',
+  businessShortCode: '',
+  addressLineAr: '',
+  addressLineEn: '',
+  supportPhone: '',
+  supportWhatsapp: '',
+  supportEmail: '',
+  supportHoursAr: '',
+  supportHoursEn: '',
+  staffAlertEmail: '',
 })
 
 // Create / Edit Modal State
 const isModalOpen = ref(false)
 const editingWarehouseId = ref<string | null>(null)
 const modalError = ref('')
+const branchSplLoading = ref(false)
 const form = ref({
   nameEn: '',
   nameAr: '',
   cityEn: '',
   cityAr: '',
+  shortCode: '',
+  district: '',
+  street: '',
+  buildingNumber: '',
+  postCode: '',
+  additionalNumber: '',
+  workingNotesAr: '',
+  workingNotesEn: '',
+  otoPickupLocationCode: '',
+  location: null as { lat: number; lng: number } | null,
   isActive: true,
   sortOrder: 0,
 })
@@ -90,6 +123,16 @@ function openCreateModal() {
     nameAr: '',
     cityEn: '',
     cityAr: '',
+    shortCode: '',
+    district: '',
+    street: '',
+    buildingNumber: '',
+    postCode: '',
+    additionalNumber: '',
+    workingNotesAr: '',
+    workingNotesEn: '',
+    otoPickupLocationCode: '',
+    location: null,
     isActive: true,
     sortOrder: warehouses.value.length,
   }
@@ -104,10 +147,54 @@ function openEditModal(wh: Warehouse) {
     nameAr: wh.name?.ar || '',
     cityEn: wh.city?.en || '',
     cityAr: wh.city?.ar || '',
+    shortCode: wh.shortCode || '',
+    district: wh.district || '',
+    street: wh.street || '',
+    buildingNumber: wh.buildingNumber || '',
+    postCode: wh.postCode || '',
+    additionalNumber: wh.additionalNumber || '',
+    workingNotesAr: wh.workingNotes?.ar || '',
+    workingNotesEn: wh.workingNotes?.en || '',
+    otoPickupLocationCode: wh.otoPickupLocationCode || '',
+    location: wh.location || null,
     isActive: wh.isActive !== false,
     sortOrder: typeof wh.sortOrder === 'number' ? wh.sortOrder : 0,
   }
   isModalOpen.value = true
+}
+
+async function fillBranchFromSpl() {
+  const code = form.value.shortCode.replace(/\s+/g, '').toUpperCase()
+  form.value.shortCode = code
+  if (!/^[A-Z]{4}\d{4}$/.test(code)) {
+    modalError.value = localeStore.dict.checkout.shortCodeFormatError
+    return
+  }
+  modalError.value = ''
+  branchSplLoading.value = true
+  try {
+    const res = await fetch(`${API_BASE}/api/address/lookup?code=${encodeURIComponent(code)}`)
+    const data = await res.json()
+    if (data.status === 'ok' && data.address) {
+      form.value.cityEn = data.address.city?.en || form.value.cityEn
+      form.value.cityAr = data.address.city?.ar || form.value.cityAr
+      form.value.district =
+        data.address.district?.en || data.address.district?.ar || form.value.district
+      form.value.street = data.address.street?.en || data.address.street?.ar || form.value.street
+      form.value.buildingNumber = data.address.buildingNumber || form.value.buildingNumber
+      form.value.postCode = data.address.postCode || form.value.postCode
+      form.value.additionalNumber = data.address.additionalNumber || form.value.additionalNumber
+      if (typeof data.address.lat === 'number' && typeof data.address.lng === 'number') {
+        form.value.location = { lat: data.address.lat, lng: data.address.lng }
+      }
+    } else {
+      modalError.value = data.message || localeStore.dict.checkout.shortCodeNotFound
+    }
+  } catch (err) {
+    modalError.value = err instanceof Error ? err.message : 'SPL lookup failed'
+  } finally {
+    branchSplLoading.value = false
+  }
 }
 
 function closeModal() {
@@ -136,6 +223,18 @@ async function saveWarehouse() {
         en: form.value.cityEn.trim(),
         ar: form.value.cityAr.trim(),
       },
+      shortCode: form.value.shortCode.replace(/\s+/g, '').toUpperCase(),
+      district: form.value.district.trim(),
+      street: form.value.street.trim(),
+      buildingNumber: form.value.buildingNumber.trim(),
+      postCode: form.value.postCode.trim(),
+      additionalNumber: form.value.additionalNumber.trim(),
+      workingNotes: {
+        ar: form.value.workingNotesAr.trim(),
+        en: form.value.workingNotesEn.trim(),
+      },
+      otoPickupLocationCode: form.value.otoPickupLocationCode.trim(),
+      location: form.value.location,
       isActive: form.value.isActive,
       sortOrder: Number(form.value.sortOrder) || 0,
     }
@@ -223,7 +322,9 @@ async function loadStoreSettings() {
   storeSettingsLoading.value = true
   storeSettingsError.value = ''
   try {
-    const res = await fetch(`${API_BASE}/api/settings/storefront`)
+    const res = await fetch(`${API_BASE}/api/settings/storefront`, {
+      headers: authStore.token ? { Authorization: `Bearer ${authStore.token}` } : {},
+    })
     if (!res.ok) {
       throw new Error('Failed to load store settings')
     }
@@ -237,6 +338,29 @@ async function loadStoreSettings() {
       freeShippingThreshold: Number(data.shippingSettings?.freeShippingThreshold ?? 500),
       flatShippingFee: Number(data.shippingSettings?.flatShippingFee ?? 25),
       taxRatePercent: Number(data.taxSettings?.taxRatePercent ?? 15),
+      onlinePaymentProvider:
+        data.paymentSettings?.onlinePaymentProvider === 'mock' ? 'mock' : 'moyasar',
+      methodCard: data.paymentSettings?.methods?.card !== false,
+      methodApplePay: data.paymentSettings?.methods?.applepay !== false,
+      methodStcPay: data.paymentSettings?.methods?.stcpay !== false,
+      methodPayAtStore: data.paymentSettings?.methods?.pay_at_store !== false,
+      returnWindowDays: Number(data.paymentSettings?.returnWindowDays ?? 14),
+      maintenanceEnabled: Boolean(data.paymentSettings?.maintenanceMode?.enabled),
+      maintenanceMessageAr: data.paymentSettings?.maintenanceMode?.message?.ar || '',
+      maintenanceMessageEn: data.paymentSettings?.maintenanceMode?.message?.en || '',
+      legalNameAr: data.businessInfo?.legalName?.ar || '',
+      legalNameEn: data.businessInfo?.legalName?.en || '',
+      vatNumber: data.businessInfo?.vatNumber || '',
+      crNumber: data.businessInfo?.crNumber || '',
+      businessShortCode: data.businessInfo?.nationalAddressShortCode || '',
+      addressLineAr: data.businessInfo?.addressLine?.ar || '',
+      addressLineEn: data.businessInfo?.addressLine?.en || '',
+      supportPhone: data.supportContact?.phone || '',
+      supportWhatsapp: data.supportContact?.whatsapp || '',
+      supportEmail: data.supportContact?.email || '',
+      supportHoursAr: data.supportContact?.workingHours?.ar || '',
+      supportHoursEn: data.supportContact?.workingHours?.en || '',
+      staffAlertEmail: data.staffAlertEmail || '',
     }
   } catch (err) {
     storeSettingsError.value = err instanceof Error ? err.message : 'Unable to load store settings'
@@ -263,7 +387,7 @@ async function saveStoreSettings() {
   if (!Number.isFinite(taxRate) || taxRate < 0 || taxRate > 100) {
     storeSettingsError.value = isAr
       ? 'يجب أن تكون نسبة ضريبة القيمة المضافة بين 0% و 100%.'
-      : 'VAT rate must be between 0% and 100%.'
+      : 'VAT rate must be between 0% و 100%.'
     return
   }
 
@@ -286,6 +410,46 @@ async function saveStoreSettings() {
           taxRatePercent: taxRate,
           priceIncludesVat: true,
         },
+        paymentSettings: {
+          onlinePaymentProvider: storeSettings.value.onlinePaymentProvider,
+          methods: {
+            card: storeSettings.value.methodCard,
+            applepay: storeSettings.value.methodApplePay,
+            stcpay: storeSettings.value.methodStcPay,
+            pay_at_store: storeSettings.value.methodPayAtStore,
+          },
+          returnWindowDays: Math.max(1, Number(storeSettings.value.returnWindowDays) || 14),
+          maintenanceMode: {
+            enabled: storeSettings.value.maintenanceEnabled,
+            message: {
+              ar: storeSettings.value.maintenanceMessageAr.trim(),
+              en: storeSettings.value.maintenanceMessageEn.trim(),
+            },
+          },
+        },
+        businessInfo: {
+          legalName: {
+            ar: storeSettings.value.legalNameAr.trim(),
+            en: storeSettings.value.legalNameEn.trim(),
+          },
+          vatNumber: storeSettings.value.vatNumber.trim(),
+          crNumber: storeSettings.value.crNumber.trim(),
+          nationalAddressShortCode: storeSettings.value.businessShortCode.trim().toUpperCase(),
+          addressLine: {
+            ar: storeSettings.value.addressLineAr.trim(),
+            en: storeSettings.value.addressLineEn.trim(),
+          },
+        },
+        supportContact: {
+          phone: storeSettings.value.supportPhone.trim(),
+          whatsapp: storeSettings.value.supportWhatsapp.trim(),
+          email: storeSettings.value.supportEmail.trim(),
+          workingHours: {
+            ar: storeSettings.value.supportHoursAr.trim(),
+            en: storeSettings.value.supportHoursEn.trim(),
+          },
+        },
+        staffAlertEmail: storeSettings.value.staffAlertEmail.trim(),
       }),
     })
     const body = await res.json().catch(() => ({}))
@@ -458,6 +622,264 @@ onMounted(() => {
                 : 'Catalog prices include VAT. Changing the VAT rate updates active carts and new orders immediately without altering past orders or saved invoices.'
             }}
           </p>
+
+          <!-- Online Payments & Maintenance Mode -->
+          <div class="sub-settings-block">
+            <h3 class="sub-block-title">
+              {{ localeStore.dict.adminOrders.settingsPaymentHeading }}
+            </h3>
+            <div class="field-grid settings-inputs-grid">
+              <div class="field-group">
+                <label class="field-label">{{
+                  localeStore.dict.adminOrders.settingsProviderLabel
+                }}</label>
+                <select
+                  v-model="storeSettings.onlinePaymentProvider"
+                  class="field-input"
+                  :disabled="!authStore.isManager"
+                >
+                  <option value="moyasar">Moyasar (Mada / Visa / MC / Apple Pay / STC Pay)</option>
+                  <option value="mock">Mock Payment Simulator (Offline Testing)</option>
+                </select>
+              </div>
+              <div class="field-group">
+                <label class="field-label">{{
+                  localeStore.dict.adminOrders.settingsReturnWindowLabel
+                }}</label>
+                <input
+                  v-model.number="storeSettings.returnWindowDays"
+                  type="number"
+                  min="1"
+                  max="90"
+                  class="field-input"
+                  :disabled="!authStore.isManager"
+                />
+              </div>
+            </div>
+
+            <div class="methods-toggle-row">
+              <label class="checkbox-label">
+                <input
+                  v-model="storeSettings.methodCard"
+                  type="checkbox"
+                  :disabled="!authStore.isManager"
+                />
+                <span>Mada / Card</span>
+              </label>
+              <label class="checkbox-label">
+                <input
+                  v-model="storeSettings.methodApplePay"
+                  type="checkbox"
+                  :disabled="!authStore.isManager"
+                />
+                <span>Apple Pay</span>
+              </label>
+              <label class="checkbox-label">
+                <input
+                  v-model="storeSettings.methodStcPay"
+                  type="checkbox"
+                  :disabled="!authStore.isManager"
+                />
+                <span>STC Pay</span>
+              </label>
+              <label class="checkbox-label">
+                <input
+                  v-model="storeSettings.methodPayAtStore"
+                  type="checkbox"
+                  :disabled="!authStore.isManager"
+                />
+                <span>Pay at Store (Pickup)</span>
+              </label>
+            </div>
+
+            <label class="checkbox-label" style="margin-top: 10px">
+              <input
+                v-model="storeSettings.maintenanceEnabled"
+                type="checkbox"
+                :disabled="!authStore.isManager"
+              />
+              <span>{{ localeStore.dict.adminOrders.settingsMaintenanceEnabled }}</span>
+            </label>
+
+            <div
+              v-if="storeSettings.maintenanceEnabled"
+              class="field-grid settings-inputs-grid"
+              style="margin-top: 10px"
+            >
+              <div class="field-group">
+                <label class="field-label">{{
+                  localeStore.dict.adminOrders.settingsMaintenanceMsgAr
+                }}</label>
+                <input
+                  v-model="storeSettings.maintenanceMessageAr"
+                  dir="rtl"
+                  type="text"
+                  class="field-input"
+                  :disabled="!authStore.isManager"
+                />
+              </div>
+              <div class="field-group">
+                <label class="field-label">{{
+                  localeStore.dict.adminOrders.settingsMaintenanceMsgEn
+                }}</label>
+                <input
+                  v-model="storeSettings.maintenanceMessageEn"
+                  type="text"
+                  class="field-input"
+                  :disabled="!authStore.isManager"
+                />
+              </div>
+            </div>
+          </div>
+
+          <!-- Business Info & ZATCA Tax Entity -->
+          <div class="sub-settings-block">
+            <h3 class="sub-block-title">
+              {{ localeStore.dict.adminOrders.settingsBusinessHeading }}
+            </h3>
+            <div
+              v-if="!storeSettings.vatNumber || !storeSettings.legalNameAr"
+              class="alert-banner alert-warn"
+            >
+              {{ localeStore.dict.adminOrders.settingsBusinessWarning }}
+            </div>
+            <div class="field-grid settings-inputs-grid">
+              <div class="field-group">
+                <label class="field-label">{{
+                  localeStore.dict.adminOrders.settingsLegalNameAr
+                }}</label>
+                <input
+                  v-model="storeSettings.legalNameAr"
+                  dir="rtl"
+                  type="text"
+                  class="field-input"
+                  :disabled="!authStore.isManager"
+                />
+              </div>
+              <div class="field-group">
+                <label class="field-label">{{
+                  localeStore.dict.adminOrders.settingsLegalNameEn
+                }}</label>
+                <input
+                  v-model="storeSettings.legalNameEn"
+                  type="text"
+                  class="field-input"
+                  :disabled="!authStore.isManager"
+                />
+              </div>
+              <div class="field-group">
+                <label class="field-label">{{
+                  localeStore.dict.adminOrders.settingsVatNumber
+                }}</label>
+                <input
+                  v-model="storeSettings.vatNumber"
+                  type="text"
+                  maxlength="15"
+                  class="field-input mono"
+                  :disabled="!authStore.isManager"
+                />
+              </div>
+              <div class="field-group">
+                <label class="field-label">{{
+                  localeStore.dict.adminOrders.settingsCrNumber
+                }}</label>
+                <input
+                  v-model="storeSettings.crNumber"
+                  type="text"
+                  class="field-input mono"
+                  :disabled="!authStore.isManager"
+                />
+              </div>
+              <div class="field-group">
+                <label class="field-label">{{
+                  localeStore.dict.adminOrders.settingsBusinessShortCode
+                }}</label>
+                <input
+                  v-model="storeSettings.businessShortCode"
+                  type="text"
+                  maxlength="8"
+                  class="field-input mono"
+                  :disabled="!authStore.isManager"
+                />
+              </div>
+              <div class="field-group">
+                <label class="field-label">{{
+                  localeStore.dict.adminOrders.settingsAddressLineAr
+                }}</label>
+                <input
+                  v-model="storeSettings.addressLineAr"
+                  dir="rtl"
+                  type="text"
+                  class="field-input"
+                  :disabled="!authStore.isManager"
+                />
+              </div>
+              <div class="field-group">
+                <label class="field-label">{{
+                  localeStore.dict.adminOrders.settingsAddressLineEn
+                }}</label>
+                <input
+                  v-model="storeSettings.addressLineEn"
+                  type="text"
+                  class="field-input"
+                  :disabled="!authStore.isManager"
+                />
+              </div>
+            </div>
+          </div>
+
+          <!-- Support Contact & Private Staff Alert Email -->
+          <div class="sub-settings-block">
+            <h3 class="sub-block-title">
+              {{ localeStore.dict.adminOrders.settingsSupportHeading }}
+            </h3>
+            <div class="field-grid settings-inputs-grid">
+              <div class="field-group">
+                <label class="field-label">{{
+                  localeStore.dict.adminOrders.settingsSupportPhone
+                }}</label>
+                <input
+                  v-model="storeSettings.supportPhone"
+                  type="text"
+                  class="field-input mono"
+                  :disabled="!authStore.isManager"
+                />
+              </div>
+              <div class="field-group">
+                <label class="field-label">{{
+                  localeStore.dict.adminOrders.settingsSupportWhatsapp
+                }}</label>
+                <input
+                  v-model="storeSettings.supportWhatsapp"
+                  type="text"
+                  class="field-input mono"
+                  :disabled="!authStore.isManager"
+                />
+              </div>
+              <div class="field-group">
+                <label class="field-label">{{
+                  localeStore.dict.adminOrders.settingsSupportEmail
+                }}</label>
+                <input
+                  v-model="storeSettings.supportEmail"
+                  type="email"
+                  class="field-input"
+                  :disabled="!authStore.isManager"
+                />
+              </div>
+              <div class="field-group">
+                <label class="field-label">{{
+                  localeStore.dict.adminOrders.settingsStaffAlertEmail
+                }}</label>
+                <input
+                  v-model="storeSettings.staffAlertEmail"
+                  type="email"
+                  class="field-input"
+                  :disabled="!authStore.isManager"
+                />
+              </div>
+            </div>
+          </div>
 
           <div v-if="authStore.isManager" class="settings-form-actions">
             <button
@@ -666,6 +1088,77 @@ onMounted(() => {
                   {{ localeStore.currentLocale === 'ar' ? 'ترتيب العرض' : 'Sort Order' }}
                 </label>
                 <input v-model.number="form.sortOrder" type="number" class="field-input" />
+              </div>
+
+              <div class="field-group">
+                <label class="field-label">{{
+                  localeStore.dict.adminOrders.branchOtoCodeLabel
+                }}</label>
+                <input
+                  v-model="form.otoPickupLocationCode"
+                  type="text"
+                  class="field-input mono"
+                  placeholder="e.g. OTO_RUH_01"
+                />
+              </div>
+
+              <div class="field-group field-span-2">
+                <label class="field-label">{{
+                  localeStore.dict.adminOrders.branchShortCodeLabel
+                }}</label>
+                <div class="spl-inline-row">
+                  <input
+                    v-model="form.shortCode"
+                    type="text"
+                    maxlength="8"
+                    class="field-input mono"
+                    placeholder="RRRD2929"
+                  />
+                  <button
+                    type="button"
+                    class="btn-outline"
+                    :disabled="branchSplLoading"
+                    @click="fillBranchFromSpl"
+                  >
+                    {{ branchSplLoading ? '...' : localeStore.dict.adminOrders.branchLookupBtn }}
+                  </button>
+                </div>
+              </div>
+
+              <div class="field-group">
+                <label class="field-label">{{ localeStore.dict.checkout.districtLabel }}</label>
+                <input v-model="form.district" type="text" class="field-input" />
+              </div>
+
+              <div class="field-group">
+                <label class="field-label">{{ localeStore.dict.checkout.streetLabel }}</label>
+                <input v-model="form.street" type="text" class="field-input" />
+              </div>
+
+              <div class="field-group">
+                <label class="field-label">{{
+                  localeStore.dict.checkout.buildingNumberLabel
+                }}</label>
+                <input v-model="form.buildingNumber" type="text" class="field-input mono" />
+              </div>
+
+              <div class="field-group">
+                <label class="field-label">{{ localeStore.dict.checkout.postCodeLabel }}</label>
+                <input v-model="form.postCode" type="text" class="field-input mono" />
+              </div>
+
+              <div class="field-group">
+                <label class="field-label">{{
+                  localeStore.dict.adminOrders.branchWorkingNotesAr
+                }}</label>
+                <input v-model="form.workingNotesAr" dir="rtl" type="text" class="field-input" />
+              </div>
+
+              <div class="field-group">
+                <label class="field-label">{{
+                  localeStore.dict.adminOrders.branchWorkingNotesEn
+                }}</label>
+                <input v-model="form.workingNotesEn" type="text" class="field-input" />
               </div>
 
               <div class="field-group checkbox-group">
@@ -1060,7 +1553,9 @@ onMounted(() => {
   border: 1px solid #121110;
   border-radius: 0px;
   width: 100%;
-  max-width: 620px;
+  max-width: 660px;
+  max-height: 90vh;
+  overflow-y: auto;
   display: flex;
   flex-direction: column;
 }
@@ -1168,5 +1663,52 @@ onMounted(() => {
   padding: 14px 20px;
   border-top: 1px solid #e5e0dc;
   background: #f9f7f5;
+}
+
+.sub-settings-block {
+  padding-top: 16px;
+  margin-top: 8px;
+  border-top: 1px solid #e5e0dc;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.sub-block-title {
+  margin: 0;
+  font-size: 0.96rem;
+  font-weight: 700;
+  color: #121110;
+}
+
+.methods-toggle-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px 22px;
+}
+
+.spl-inline-row {
+  display: flex;
+  gap: 8px;
+}
+
+.spl-inline-row .field-input {
+  flex: 1;
+}
+
+.field-span-2 {
+  grid-column: 1 / -1;
+}
+
+.alert-warn {
+  background: #fffbeb;
+  border: 1px solid #fcd34d;
+  color: #92400e;
+  padding: 10px 12px;
+  font-size: 0.84rem;
+}
+
+.mono {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 }
 </style>

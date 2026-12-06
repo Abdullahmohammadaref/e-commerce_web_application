@@ -6,11 +6,38 @@
 -->
 
 <script setup lang="ts">
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 import { RouterLink } from 'vue-router'
 import { useLocaleStore } from '@/stores/locale'
+import { useCatalogStore } from '@/stores/catalogStore'
 
 const localeStore = useLocaleStore()
+const catalogStore = useCatalogStore()
+
+const supportContact = computed(() => catalogStore.storefrontSettings?.supportContact || {})
+const businessInfo = computed(() => catalogStore.storefrontSettings?.businessInfo || {})
+
+const supportPhone = computed(() => supportContact.value.phone?.trim() || '')
+const supportEmail = computed(() => supportContact.value.email?.trim() || '')
+const supportHours = computed(() => {
+  const wh = supportContact.value.workingHours
+  return wh ? localeStore.localize(wh).trim() : ''
+})
+
+const whatsappHref = computed(() => {
+  const raw = supportContact.value.whatsapp?.trim() || ''
+  if (!raw) return ''
+  if (raw.startsWith('http://') || raw.startsWith('https://')) return raw
+  const digits = raw.replace(/\D+/g, '')
+  return digits ? `https://wa.me/${digits}` : ''
+})
+
+const displayAddress = computed(() => {
+  const line = businessInfo.value.addressLine
+  return line ? localeStore.localize(line).trim() : ''
+})
+const displayCr = computed(() => businessInfo.value.crNumber?.trim() || '')
+const displayVat = computed(() => businessInfo.value.vatNumber?.trim() || '')
 
 // Reactive state for mobile accordion sections
 const openSections = ref({
@@ -47,7 +74,7 @@ const toggleSection = (key: 'contact' | 'about' | 'legal') => {
             {{ localeStore.dict.footer.brandBio }}
           </p>
 
-          <div class="physical-address">
+          <div v-if="displayAddress" class="physical-address">
             <svg
               class="address-pin-svg"
               viewBox="0 0 24 24"
@@ -62,10 +89,10 @@ const toggleSection = (key: 'contact' | 'about' | 'legal') => {
               <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z" />
               <circle cx="12" cy="10" r="3" />
             </svg>
-            <span>{{ localeStore.dict.footer.address }}</span>
+            <span>{{ displayAddress }}</span>
           </div>
 
-          <!-- Social Channels (Circular SVG Buttons) -->
+          <!-- Social Channels -->
           <div class="social-links-row" aria-label="Social Channels">
             <!-- Instagram -->
             <a
@@ -94,7 +121,8 @@ const toggleSection = (key: 'contact' | 'about' | 'legal') => {
 
             <!-- WhatsApp -->
             <a
-              href="https://wa.me/966500000000"
+              v-if="whatsappHref"
+              :href="whatsappHref"
               target="_blank"
               rel="noopener noreferrer"
               class="social-circle-btn"
@@ -146,8 +174,8 @@ const toggleSection = (key: 'contact' | 'about' | 'legal') => {
         <div class="footer-col">
           <h4 class="col-heading">{{ localeStore.dict.footer.contactTitle }}</h4>
           <ul class="footer-links">
-            <li>
-              <a :href="`tel:${localeStore.dict.footer.contactPhone}`" class="contact-link">
+            <li v-if="supportPhone">
+              <a :href="`tel:${supportPhone}`" class="contact-link">
                 <svg
                   class="contact-icon-svg"
                   viewBox="0 0 24 24"
@@ -164,11 +192,11 @@ const toggleSection = (key: 'contact' | 'about' | 'legal') => {
                     d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"
                   />
                 </svg>
-                <span class="contact-text-ltr">{{ localeStore.dict.footer.contactPhone }}</span>
+                <span class="contact-text-ltr">{{ supportPhone }}</span>
               </a>
             </li>
-            <li>
-              <a :href="`mailto:${localeStore.dict.footer.contactEmail}`" class="contact-link">
+            <li v-if="supportEmail">
+              <a :href="`mailto:${supportEmail}`" class="contact-link">
                 <svg
                   class="contact-icon-svg"
                   viewBox="0 0 24 24"
@@ -184,12 +212,16 @@ const toggleSection = (key: 'contact' | 'about' | 'legal') => {
                   <rect width="20" height="16" x="2" y="4" />
                   <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7" />
                 </svg>
-                <span class="contact-text-ltr">{{ localeStore.dict.footer.contactEmail }}</span>
+                <span class="contact-text-ltr">{{ supportEmail }}</span>
               </a>
             </li>
-            <li class="contact-hours-note">
-              <span class="hours-days">{{ localeStore.dict.footer.contactDays }}</span>
-              <span class="hours-time">{{ localeStore.dict.footer.contactTime }}</span>
+            <li v-if="supportHours" class="contact-hours-note">
+              <span class="hours-time">{{ supportHours }}</span>
+            </li>
+            <li>
+              <RouterLink to="/orders/track" class="static-link">
+                {{ localeStore.dict.footer.careOrderTracking }}
+              </RouterLink>
             </li>
           </ul>
         </div>
@@ -278,7 +310,7 @@ const toggleSection = (key: 'contact' | 'about' | 'legal') => {
           <p class="brand-bio-text">
             {{ localeStore.dict.footer.brandBio }}
           </p>
-          <div class="physical-address">
+          <div v-if="displayAddress" class="physical-address">
             <svg
               class="address-pin-svg"
               viewBox="0 0 24 24"
@@ -293,7 +325,7 @@ const toggleSection = (key: 'contact' | 'about' | 'legal') => {
               <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z" />
               <circle cx="12" cy="10" r="3" />
             </svg>
-            <span>{{ localeStore.dict.footer.address }}</span>
+            <span>{{ displayAddress }}</span>
           </div>
           <div class="social-links-row">
             <a
@@ -320,7 +352,8 @@ const toggleSection = (key: 'contact' | 'about' | 'legal') => {
               </svg>
             </a>
             <a
-              href="https://wa.me/966500000000"
+              v-if="whatsappHref"
+              :href="whatsappHref"
               target="_blank"
               rel="noopener noreferrer"
               class="social-circle-btn"
@@ -393,8 +426,8 @@ const toggleSection = (key: 'contact' | 'about' | 'legal') => {
           </button>
           <div v-show="openSections.contact" class="mobile-accordion-body">
             <ul class="mobile-links-list">
-              <li>
-                <a :href="`tel:${localeStore.dict.footer.contactPhone}`" class="contact-link">
+              <li v-if="supportPhone">
+                <a :href="`tel:${supportPhone}`" class="contact-link">
                   <svg
                     class="contact-icon-svg"
                     viewBox="0 0 24 24"
@@ -411,11 +444,11 @@ const toggleSection = (key: 'contact' | 'about' | 'legal') => {
                       d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"
                     />
                   </svg>
-                  <span class="contact-text-ltr">{{ localeStore.dict.footer.contactPhone }}</span>
+                  <span class="contact-text-ltr">{{ supportPhone }}</span>
                 </a>
               </li>
-              <li>
-                <a :href="`mailto:${localeStore.dict.footer.contactEmail}`" class="contact-link">
+              <li v-if="supportEmail">
+                <a :href="`mailto:${supportEmail}`" class="contact-link">
                   <svg
                     class="contact-icon-svg"
                     viewBox="0 0 24 24"
@@ -431,12 +464,16 @@ const toggleSection = (key: 'contact' | 'about' | 'legal') => {
                     <rect width="20" height="16" x="2" y="4" />
                     <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7" />
                   </svg>
-                  <span class="contact-text-ltr">{{ localeStore.dict.footer.contactEmail }}</span>
+                  <span class="contact-text-ltr">{{ supportEmail }}</span>
                 </a>
               </li>
-              <li class="contact-hours-note">
-                <span class="hours-days">{{ localeStore.dict.footer.contactDays }}</span>
-                <span class="hours-time">{{ localeStore.dict.footer.contactTime }}</span>
+              <li v-if="supportHours" class="contact-hours-note">
+                <span class="hours-time">{{ supportHours }}</span>
+              </li>
+              <li>
+                <RouterLink to="/orders/track">
+                  {{ localeStore.dict.footer.careOrderTracking }}
+                </RouterLink>
               </li>
             </ul>
           </div>
@@ -561,14 +598,12 @@ const toggleSection = (key: 'contact' | 'about' | 'legal') => {
       </div>
 
       <!-- Payment Gateways Strip -->
-      <div class="payment-badges-row">
+      <div class="payment-badges-row" :aria-label="localeStore.dict.footer.paymentMethodsAria">
         <span class="payment-pill mada">مدى mada</span>
         <span class="payment-pill visa">VISA</span>
         <span class="payment-pill mastercard">Mastercard</span>
         <span class="payment-pill applepay">Apple Pay</span>
-        <span class="payment-pill paypal">PayPal</span>
-        <span class="payment-pill tabby">tabby</span>
-        <span class="payment-pill tamara">tamara</span>
+        <span class="payment-pill stcpay">STC Pay</span>
       </div>
 
       <!-- Bottom Copyright & Regulatory Strip -->
@@ -577,8 +612,16 @@ const toggleSection = (key: 'contact' | 'about' | 'legal') => {
           <span class="copyright-text">
             &copy; {{ new Date().getFullYear() }} {{ localeStore.dict.footer.allRightsReserved }}
           </span>
-          <span class="reg-divider">•</span>
-          <span class="reg-meta-item">{{ localeStore.dict.footer.crNumber }}</span>
+          <template v-if="displayCr">
+            <span class="reg-divider">•</span>
+            <span class="reg-meta-item">{{ localeStore.dict.footer.crLabel }} {{ displayCr }}</span>
+          </template>
+          <template v-if="displayVat">
+            <span class="reg-divider">•</span>
+            <span class="reg-meta-item"
+              >{{ localeStore.dict.footer.vatLabel }} {{ displayVat }}</span
+            >
+          </template>
         </div>
       </div>
     </div>
@@ -886,17 +929,8 @@ const toggleSection = (key: 'contact' | 'about' | 'legal') => {
   color: #000000;
 }
 
-.payment-pill.paypal {
-  color: #003087;
-}
-
-.payment-pill.tabby {
-  color: #3ef2a5;
-  background-color: #121110;
-}
-
-.payment-pill.tamara {
-  color: #ff5a36;
+.payment-pill.stcpay {
+  color: #4f008c;
 }
 
 /* Bottom Strip */

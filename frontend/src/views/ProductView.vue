@@ -1008,7 +1008,7 @@ useHead(() => {
             {{ localeStore.localize(product.description) }}
           </p>
 
-          <!-- Pricing & Tabby Split Block -->
+          <!-- Pricing Block -->
           <div class="pricing-panel">
             <div class="price-main-row">
               <span class="price-amount mono">{{ activePrice.toFixed(2) }} ⃁</span>
@@ -1019,15 +1019,6 @@ useHead(() => {
                     String(cartStore.taxRatePercent),
                   )
                 }}
-              </span>
-            </div>
-
-            <div class="tabby-row">
-              <span class="tabby-tag">tabby</span>
-              <span class="tabby-copy">
-                {{ localeStore.dict.pdp.installmentPrefix }}
-                <strong class="mono">{{ (activePrice / 4).toFixed(2) }} ⃁</strong>
-                {{ localeStore.dict.pdp.installmentSuffix }}
               </span>
             </div>
           </div>
@@ -1664,26 +1655,6 @@ useHead(() => {
   border: 1px solid var(--kz-border, #e5e2dc);
   font-size: 0.78rem;
   font-weight: 600;
-}
-
-.tabby-row {
-  display: flex;
-  align-items: center;
-  gap: 0.6rem;
-  margin-top: 0.75rem;
-  padding-top: 0.75rem;
-  border-top: 1px solid var(--kz-border, #e5e2dc);
-  font-size: 0.84rem;
-  color: var(--kz-text-secondary, #555555);
-}
-
-.tabby-tag {
-  padding: 0.15rem 0.5rem;
-  background: #3bffc5;
-  color: #0a0a0a;
-  font-weight: 800;
-  font-size: 0.76rem;
-  letter-spacing: 0.02em;
 }
 
 .variants-panel {

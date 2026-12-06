@@ -74,6 +74,14 @@ const linkText = computed(() => {
 const linkUrl = computed(() => {
   return catalogStore.storefrontSettings?.announcementBar?.linkUrl || ''
 })
+
+const whatsappHref = computed(() => {
+  const raw = catalogStore.storefrontSettings?.supportContact?.whatsapp?.trim() || ''
+  if (!raw) return ''
+  if (raw.startsWith('http://') || raw.startsWith('https://')) return raw
+  const digits = raw.replace(/\D+/g, '')
+  return digits ? `https://wa.me/${digits}` : ''
+})
 </script>
 
 <template>
@@ -107,9 +115,9 @@ const linkUrl = computed(() => {
         <span class="announcement-text">{{ vatNoticeText }}</span>
       </div>
 
-      <div class="announcement-item announcement-care">
+      <div v-if="whatsappHref" class="announcement-item announcement-care">
         <a
-          href="https://wa.me/966500000000"
+          :href="whatsappHref"
           target="_blank"
           rel="noopener noreferrer"
           class="whatsapp-link"

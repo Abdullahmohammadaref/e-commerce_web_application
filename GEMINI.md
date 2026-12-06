@@ -17,23 +17,17 @@
 ## 2. Invariant Architectural Patterns
 
 ### 2.1 Pluggable Payment Provider (Adapter Pattern)
-All payment operations must interact exclusively with a unified `PaymentService` using the `PaymentProvider` interface:
-```typescript
-interface PaymentProvider {
-  createPayment(payload: CreatePaymentDto): Promise<PaymentResult>;
-  verifyPayment(transactionId: string): Promise<PaymentVerificationResult>;
-}
-```
-* `MoyasarAdapter`: Implements Saudi payment rails (Mada, Apple Pay, Credit Card).
-* `PayPalAdapter`: Implements PayPal sandbox.
-* `MockAdapter`: In-memory instant payment simulator used exclusively during automated tests.
-* Switching or adding a payment gateway requires only adding an adapter file without modifying order, cart, or checkout business logic.
+All payment operations must interact exclusively with a unified `PaymentService` using the `PaymentProvider` interface (`createPayment`, `verifyPayment`, `refundPayment`, `configCheck`).
+* **Single Online Provider (Phases 05–07)**: `MoyasarAdapter` implements Saudi payment rails (Mada, Visa/Mastercard, Apple Pay, STC Pay).
+* `StorePickupPayAdapter`: Handles store-branch pay-on-collection orders (`pay_at_store`).
+* `MockPaymentAdapter`: Deterministic in-memory payment simulator used exclusively in automated tests (`NODE_ENV=test`) and offline dev (`CARD_PAYMENT_PROVIDER=mock`; forbidden in production).
+* Multi-gateway & BNPL expansion (`Tap`, `Geidea`, `Tabby`, `Tamara`) is deferred to Phase 08 behind the same adapter contract. Operational runbooks live in [docs/operations/](file:///d:/Files/code/final_projects/app_and_web_developement/e-commerce_web_application/docs/operations/README.md).
 
 ### 2.2 Pluggable Shipping Provider
-* Shipping calculations interact exclusively with `ShippingService`:
-  - Rule-based KSA shipping (Free express delivery above configurable threshold in SAR, flat-rate otherwise).
-  - City selection (Riyadh, Jeddah, Dammam, Mecca, Medina, Khobar, etc.).
-  - Mock carrier adapter for instant offline testing; sandbox adapter for KSA carriers (SMSA / OTO / Torod).
+* Shipping calculations and carrier booking interact exclusively with `ShippingService` (`calculateFee`, `CarrierProvider`):
+  - Rule-based KSA shipping (pickup = 0 SAR; free express delivery above configurable threshold in SAR, flat-rate otherwise).
+  - `OtoCarrierAdapter`: OTO REST v2 aggregator with cached refresh tokens, `otoPickupLocationCode` mapping, timeout `orderDetails` safety, and opaque `trackingUrl` storage.
+  - `ManualCarrierAdapter`: Courier fallback when OTO is unavailable; `MockCarrierAdapter` for deterministic offline testing.
 
 ### 2.3 Bilingual Data Modeling (i18n / l10n)
 * **Static UI Text**: Default Arabic with complete RTL layout; toggleable to English (LTR). Code symbols, component names, and static translation keys are strictly in English.

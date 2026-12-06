@@ -1,125 +1,231 @@
+<!--
+  @view PurchasesView
+  @description Authenticated customer purchase history view (/purchases) powered by
+  GET /api/orders/mine with SAR pricing, status badges, order detail links, and ZATCA invoice links.
+-->
+
 <script setup lang="ts">
-import { ref, onMounted, computed } from 'vue'
-import { useAuthStore } from '@/stores/authStore'
+import { onMounted, ref } from 'vue'
+import { RouterLink } from 'vue-router'
+import { useCheckoutStore } from '@/stores/checkoutStore'
+import { useLocaleStore } from '@/stores/locale'
+import type { OrderRecord, OrderStatus } from '@/types/order'
 
-const authStore = useAuthStore()
+const localeStore = useLocaleStore()
+const checkoutStore = useCheckoutStore()
 
-const purchases = ref([])
+const orders = ref<OrderRecord[]>([])
+const loading = ref(true)
+const errorMsg = ref('')
 
-// fetch user purchases when page is first loaded
-onMounted(async () => {
-  if (!authStore.user?._id) return
-  const response = await fetch(
-    `${import.meta.env.VITE_BACKEND_LOCAL_HOST || ''}/purchase/read-purchases/${authStore.user._id}`,
-    { method: 'GET' },
-  )
-  purchases.value = await response.json()
-})
-
-// compute the total price for each purchase
-const computedPurchases = computed(() => {
-  return purchases.value.map((purchase) => {
-    let total = 0
-    for (const product of purchase.Products) {
-      total += product.price * product.quantity
-    }
-    return { ...purchase, total }
-  })
-})
-
-// construct url for image stored in backend
-function getImage(imageUrl) {
-  return `${import.meta.env.VITE_BACKEND_LOCAL_HOST || ''}${imageUrl}`
+function formatStatus(status: OrderStatus): string {
+  const map: Record<OrderStatus, string> = {
+    pending_payment: localeStore.dict.orders.statusPendingPayment,
+    confirmed: localeStore.dict.orders.statusConfirmed,
+    processing: localeStore.dict.orders.statusProcessing,
+    ready_for_pickup: localeStore.dict.orders.statusReadyForPickup,
+    shipped: localeStore.dict.orders.statusShipped,
+    delivery_failed: localeStore.dict.orders.statusDeliveryFailed,
+    delivered: localeStore.dict.orders.statusDelivered,
+    cancelled: localeStore.dict.orders.statusCancelled,
+  }
+  return map[status] || status
 }
+
+onMounted(async () => {
+  loading.value = true
+  try {
+    orders.value = await checkoutStore.fetchMyOrders()
+  } catch (err) {
+    errorMsg.value = err instanceof Error ? err.message : 'Unable to load orders'
+  } finally {
+    loading.value = false
+  }
+})
 </script>
 
 <template>
-  <section>
-    <h1>Purchases</h1>
-    <article v-for="purchase in computedPurchases" :key="purchase._id">
-      <ul>
-        <li v-for="product in purchase.Products" :key="product.productId">
-          <img v-if="product.image" :src="getImage(product.image)" :alt="product.name" />
-          <img v-else src="../assets/images/no-image.svg" :alt="product.name" />
-          {{ product.name }}
-          <p>€{{ product.price.toFixed(2) }} x {{ product.quantity }}</p>
-          <hr />
-        </li>
-      </ul>
-      <h2>Total: €{{ purchase.total.toFixed(2) }}</h2>
-    </article>
+  <section class="purchases-page" :dir="localeStore.isRtl ? 'rtl' : 'ltr'">
+    <div class="wrap">
+      <header class="head-bar">
+        <div>
+          <h1>{{ localeStore.dict.orders.myOrdersHeading }}</h1>
+          <p>{{ localeStore.dict.orders.myOrdersSubtitle }}</p>
+        </div>
+        <RouterLink to="/catalog" class="btn-outline">
+          {{ localeStore.dict.cart.continueShopping }}
+        </RouterLink>
+      </header>
+
+      <div v-if="loading" class="card-box">...</div>
+      <div v-else-if="errorMsg" class="card-box err-txt">{{ errorMsg }}</div>
+
+      <div v-else-if="orders.length === 0" class="card-box empty-state">
+        <h2>{{ localeStore.dict.orders.noOrdersTitle }}</h2>
+        <p>{{ localeStore.dict.orders.noOrdersDesc }}</p>
+        <RouterLink to="/catalog" class="btn-obsidian">
+          {{ localeStore.dict.cart.exploreCatalogue }}
+        </RouterLink>
+      </div>
+
+      <div v-else class="orders-list">
+        <article v-for="order in orders" :key="order._id" class="order-card">
+          <div class="order-top">
+            <div>
+              <strong class="order-num mono">{{ order.orderNumber }}</strong>
+              <span class="order-date mono">
+                {{
+                  new Date(order.createdAt).toLocaleDateString(
+                    localeStore.currentLocale === 'ar' ? 'ar-SA' : 'en-US',
+                  )
+                }}
+              </span>
+            </div>
+            <span class="status-tag">{{ formatStatus(order.status) }}</span>
+          </div>
+
+          <div class="order-mid">
+            <span>
+              {{ order.items.length }} {{ localeStore.dict.cart.itemsCount }} •
+              {{
+                order.fulfillmentType === 'pickup'
+                  ? localeStore.dict.orders.fulfillmentPickupLabel
+                  : localeStore.dict.orders.fulfillmentDeliveryLabel
+              }}
+            </span>
+            <strong class="mono total-sar">{{ order.pricing.total.toFixed(2) }} ⃁</strong>
+          </div>
+
+          <div class="order-actions">
+            <RouterLink :to="`/orders/${order.orderNumber}`" class="btn-obsidian">
+              {{ localeStore.dict.orders.viewOrderBtn }}
+            </RouterLink>
+            <RouterLink :to="`/orders/${order.orderNumber}/invoice`" class="btn-outline">
+              {{ localeStore.dict.orders.viewInvoiceBtn }}
+            </RouterLink>
+          </div>
+        </article>
+      </div>
+    </div>
   </section>
 </template>
 
 <style scoped>
-section {
+.purchases-page {
+  min-height: 75vh;
+  background: var(--kz-canvas-bg, #faf9f6);
+  padding: 2.5rem 1.25rem;
+}
+
+.wrap {
+  max-width: 960px;
+  margin: 0 auto;
   display: flex;
   flex-direction: column;
-  justify-content: flex-start;
-  gap: 3rem;
-  padding: 4rem;
+  gap: 1.5rem;
 }
-article {
+
+.head-bar {
   display: flex;
-  flex-direction: row;
   justify-content: space-between;
-  align-content: flex-start;
-  align-items: flex-start;
-  width: 100%;
-  background-color: #1e293b;
-  border-radius: 0.9rem;
-  padding: 2rem;
-  box-sizing: border-box;
-  gap: 2rem;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 1rem;
 }
-ul {
+
+.head-bar h1 {
+  margin: 0;
+  font-size: 1.5rem;
+}
+
+.head-bar p {
+  margin: 0.25rem 0 0;
+  color: var(--kz-text-secondary, #555555);
+  font-size: 0.9rem;
+}
+
+.orders-list {
   display: flex;
   flex-direction: column;
   gap: 1rem;
 }
-li {
+
+.order-card,
+.card-box {
+  background: var(--kz-surface-white, #ffffff);
+  border: 1px solid var(--kz-border, #e5e2dc);
+  padding: 1.35rem;
   display: flex;
-  flex-direction: row;
+  flex-direction: column;
+  gap: 0.9rem;
+}
+
+.empty-state {
   align-items: center;
-  gap: 1rem;
+  text-align: center;
+  padding: 3rem 1.5rem;
+}
+
+.order-top,
+.order-mid {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
   flex-wrap: wrap;
+  gap: 0.5rem;
 }
-a {
+
+.order-num {
+  font-size: 1.05rem;
+  margin-inline-end: 0.75rem;
+}
+
+.order-date {
+  font-size: 0.82rem;
+  color: var(--kz-text-muted, #777777);
+}
+
+.status-tag {
+  padding: 0.25rem 0.65rem;
+  background: var(--kz-surface-stone, #f5f3ef);
+  border: 1px solid var(--kz-border, #e5e2dc);
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.total-sar {
+  font-size: 1.1rem;
+}
+
+.order-actions {
   display: flex;
-  flex-direction: row;
-  align-items: center;
-  gap: 1rem;
-  color: white;
+  flex-wrap: wrap;
+  gap: 0.65rem;
+}
+
+.btn-obsidian,
+.btn-outline {
+  display: inline-flex;
+  padding: 0.65rem 1.05rem;
+  border-radius: 0px !important;
   text-decoration: none;
-  font-size: 1.5rem;
-  transition: color 0.2s ease-in-out;
-  font-weight: bold;
-  font-family: 'Arial', sans-serif;
-}
-a:hover {
-  color: #01bbf1;
+  font-size: 0.85rem;
+  font-weight: 600;
 }
 
-a:hover img {
-  transform: scale(1.1);
-}
-img {
-  object-fit: contain;
-  width: 4rem;
-  height: 4rem;
-  transition: transform 0.3s ease-in-out;
+.btn-obsidian {
+  background: #0a0a0a;
+  color: #ffffff;
+  border: 1px solid #0a0a0a;
 }
 
-hr {
-  flex-basis: 100%;
-  margin-top: 1rem;
-  border: 1.5px solid #0056c1;
-  border-radius: 1rem;
+.btn-outline {
+  background: #ffffff;
+  color: #0a0a0a;
+  border: 1px solid var(--kz-border, #e5e2dc);
 }
 
-@media screen and (min-width: 0px) and (max-width: 768px) {
-  article {
-    flex-direction: column;
-  }
+.err-txt {
+  color: #991b1b;
 }
 </style>

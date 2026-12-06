@@ -252,6 +252,47 @@ useHead({
             </p>
           </div>
         </RouterLink>
+
+        <RouterLink to="/admin/orders" class="quick-card">
+          <div class="quick-header">
+            <svg
+              class="quick-icon"
+              viewBox="0 0 24 24"
+              width="28"
+              height="28"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.75"
+              stroke-linecap="square"
+            >
+              <path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2" />
+              <rect x="9" y="3" width="6" height="4" />
+              <line x1="9" y1="12" x2="15" y2="12" />
+              <line x1="9" y1="16" x2="13" y2="16" />
+            </svg>
+            <svg
+              class="arrow-icon"
+              viewBox="0 0 24 24"
+              width="18"
+              height="18"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="square"
+            >
+              <line x1="7" y1="17" x2="17" y2="7" />
+              <polyline points="7 7 17 7 17 17" />
+            </svg>
+          </div>
+          <div class="quick-body">
+            <h3 class="quick-title">
+              {{ localeStore.dict.adminOrders.pageTitle }}
+            </h3>
+            <p class="quick-desc">
+              {{ localeStore.dict.adminOrders.pageSubtitle }}
+            </p>
+          </div>
+        </RouterLink>
       </div>
     </div>
   </AdminLayout>
