@@ -26,8 +26,37 @@ interface CreateWarehouseBody {
   code?: unknown;
   name?: unknown;
   city?: unknown;
+  shortCode?: unknown;
+  district?: unknown;
+  street?: unknown;
+  buildingNumber?: unknown;
+  postCode?: unknown;
+  additionalNumber?: unknown;
+  workingNotes?: unknown;
+  location?: unknown;
+  otoPickupLocationCode?: unknown;
   isActive?: unknown;
   sortOrder?: unknown;
+}
+
+function parseOptionalString(val: unknown): string {
+  return typeof val === 'string' ? val.trim() : '';
+}
+
+function parseShortCode(val: unknown): { value: string; valid: boolean } {
+  if (typeof val !== 'string') return { value: '', valid: true };
+  const cleaned = val.replace(/\s+/g, '').toUpperCase();
+  if (!cleaned) return { value: '', valid: true };
+  return { value: cleaned, valid: /^[A-Z]{4}\d{4}$/.test(cleaned) };
+}
+
+function parseLocationPoint(val: unknown): { lat: number; lng: number } | null {
+  if (!val || typeof val !== 'object' || Array.isArray(val)) return null;
+  const obj = val as { lat?: unknown; lng?: unknown };
+  const lat = Number(obj.lat);
+  const lng = Number(obj.lng);
+  if (!Number.isFinite(lat) || !Number.isFinite(lng)) return null;
+  return { lat, lng };
 }
 
 function parseBilingualText(
@@ -110,6 +139,12 @@ export async function createWarehouse(req: Request, res: Response): Promise<void
     }
 
     const city = parseBilingualText(body.city);
+    const shortCodeParsed = parseShortCode(body.shortCode);
+    if (!shortCodeParsed.valid) {
+      res.status(400).json({ message: 'Invalid Saudi National Address short code format (e.g. RRRD2929)' });
+      return;
+    }
+
     const explicitCode = typeof body.code === 'string' ? slugifyCode(body.code) : '';
     let finalCode: string;
 
@@ -133,6 +168,15 @@ export async function createWarehouse(req: Request, res: Response): Promise<void
       code: finalCode,
       name,
       city,
+      shortCode: shortCodeParsed.value,
+      district: parseOptionalString(body.district),
+      street: parseOptionalString(body.street),
+      buildingNumber: parseOptionalString(body.buildingNumber),
+      postCode: parseOptionalString(body.postCode),
+      additionalNumber: parseOptionalString(body.additionalNumber),
+      workingNotes: parseBilingualText(body.workingNotes),
+      location: parseLocationPoint(body.location),
+      otoPickupLocationCode: parseOptionalString(body.otoPickupLocationCode),
       isActive: body.isActive === undefined ? true : Boolean(body.isActive),
       sortOrder,
     });
@@ -173,6 +217,32 @@ export async function updateWarehouse(req: Request, res: Response): Promise<void
 
     if (body.city !== undefined) {
       warehouse.city = parseBilingualText(body.city);
+    }
+
+    if (body.shortCode !== undefined) {
+      const shortCodeParsed = parseShortCode(body.shortCode);
+      if (!shortCodeParsed.valid) {
+        res.status(400).json({ message: 'Invalid Saudi National Address short code format (e.g. RRRD2929)' });
+        return;
+      }
+      warehouse.shortCode = shortCodeParsed.value;
+    }
+
+    if (body.district !== undefined) warehouse.district = parseOptionalString(body.district);
+    if (body.street !== undefined) warehouse.street = parseOptionalString(body.street);
+    if (body.buildingNumber !== undefined) warehouse.buildingNumber = parseOptionalString(body.buildingNumber);
+    if (body.postCode !== undefined) warehouse.postCode = parseOptionalString(body.postCode);
+    if (body.additionalNumber !== undefined) {
+      warehouse.additionalNumber = parseOptionalString(body.additionalNumber);
+    }
+    if (body.workingNotes !== undefined) {
+      warehouse.workingNotes = parseBilingualText(body.workingNotes);
+    }
+    if (body.location !== undefined) {
+      warehouse.location = parseLocationPoint(body.location);
+    }
+    if (body.otoPickupLocationCode !== undefined) {
+      warehouse.otoPickupLocationCode = parseOptionalString(body.otoPickupLocationCode);
     }
 
     if (body.isActive !== undefined) {

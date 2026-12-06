@@ -209,6 +209,31 @@ export const defaultTaxSettings = {
   priceIncludesVat: true
 };
 
+export const defaultPaymentSettings = {
+  cardEnabled: true,
+  applePayEnabled: false,
+  stcPayEnabled: false,
+  payAtStoreEnabled: true,
+  maintenance: {
+    enabled: false,
+    message: { ar: '', en: '' }
+  },
+  returnWindowDays: 15
+};
+
+export const defaultBusinessInfo = {
+  legalName: { ar: '', en: '' },
+  vatNumber: '',
+  crNumber: ''
+};
+
+export const defaultSupportContact = {
+  phone: '',
+  whatsapp: '',
+  email: '',
+  workingHours: { ar: '', en: '' }
+};
+
 const shippingSettingsSchema = new mongoose.Schema(
   {
     freeShippingEnabled: { type: Boolean, default: true },
@@ -226,6 +251,40 @@ const taxSettingsSchema = new mongoose.Schema(
   { _id: false }
 );
 
+const paymentSettingsSchema = new mongoose.Schema(
+  {
+    cardEnabled: { type: Boolean, default: true },
+    applePayEnabled: { type: Boolean, default: false },
+    stcPayEnabled: { type: Boolean, default: false },
+    payAtStoreEnabled: { type: Boolean, default: true },
+    maintenance: {
+      enabled: { type: Boolean, default: false },
+      message: { type: bilingualSchema, default: () => ({ ar: '', en: '' }) }
+    },
+    returnWindowDays: { type: Number, default: 15, min: 1, max: 365 }
+  },
+  { _id: false }
+);
+
+const businessInfoSchema = new mongoose.Schema(
+  {
+    legalName: { type: bilingualSchema, default: () => ({ ar: '', en: '' }) },
+    vatNumber: { type: String, default: '', trim: true },
+    crNumber: { type: String, default: '', trim: true }
+  },
+  { _id: false }
+);
+
+const supportContactSchema = new mongoose.Schema(
+  {
+    phone: { type: String, default: '', trim: true },
+    whatsapp: { type: String, default: '', trim: true },
+    email: { type: String, default: '', trim: true, lowercase: true },
+    workingHours: { type: bilingualSchema, default: () => ({ ar: '', en: '' }) }
+  },
+  { _id: false }
+);
+
 const storefrontConfigSchema = new mongoose.Schema(
   {
     heroSlides: { type: [heroSlideSchema], default: [] },
@@ -236,7 +295,11 @@ const storefrontConfigSchema = new mongoose.Schema(
     categoryShelves: { type: [categoryShelfSchema], default: () => defaultCategoryShelves },
     showMultiWarehouseStock: { type: Boolean, default: false },
     shippingSettings: { type: shippingSettingsSchema, default: () => ({ ...defaultShippingSettings }) },
-    taxSettings: { type: taxSettingsSchema, default: () => ({ ...defaultTaxSettings }) }
+    taxSettings: { type: taxSettingsSchema, default: () => ({ ...defaultTaxSettings }) },
+    paymentSettings: { type: paymentSettingsSchema, default: () => ({ ...defaultPaymentSettings }) },
+    businessInfo: { type: businessInfoSchema, default: () => ({ ...defaultBusinessInfo }) },
+    supportContact: { type: supportContactSchema, default: () => ({ ...defaultSupportContact }) },
+    staffAlertEmail: { type: String, default: '', trim: true, lowercase: true }
   },
   { _id: false }
 );
@@ -252,6 +315,10 @@ const storefrontSettingsSchema = new mongoose.Schema(
     showMultiWarehouseStock: { type: Boolean, default: false },
     shippingSettings: { type: shippingSettingsSchema, default: () => ({ ...defaultShippingSettings }) },
     taxSettings: { type: taxSettingsSchema, default: () => ({ ...defaultTaxSettings }) },
+    paymentSettings: { type: paymentSettingsSchema, default: () => ({ ...defaultPaymentSettings }) },
+    businessInfo: { type: businessInfoSchema, default: () => ({ ...defaultBusinessInfo }) },
+    supportContact: { type: supportContactSchema, default: () => ({ ...defaultSupportContact }) },
+    staffAlertEmail: { type: String, default: '', trim: true, lowercase: true },
 
     // Isolated Draft configuration for previewing changes prior to public publish
     draft: {
@@ -312,7 +379,23 @@ storefrontSettingsSchema.statics.getOrCreateSingleton = async function () {
       categoryShelves: defaultCategoryShelves,
       showMultiWarehouseStock: false,
       shippingSettings: { ...defaultShippingSettings },
-      taxSettings: { ...defaultTaxSettings }
+      taxSettings: { ...defaultTaxSettings },
+      paymentSettings: {
+        ...defaultPaymentSettings,
+        maintenance: { enabled: false, message: { ar: '', en: '' } }
+      },
+      businessInfo: {
+        legalName: { ar: '', en: '' },
+        vatNumber: '',
+        crNumber: ''
+      },
+      supportContact: {
+        phone: '',
+        whatsapp: '',
+        email: '',
+        workingHours: { ar: '', en: '' }
+      },
+      staffAlertEmail: ''
     });
   } else if (!settings.categoryShelves || settings.categoryShelves.length === 0) {
     settings.categoryShelves = defaultCategoryShelves;

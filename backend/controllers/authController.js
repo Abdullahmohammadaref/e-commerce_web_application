@@ -7,6 +7,7 @@
 import User from '../models/user.model.js';
 import bcrypt from 'bcrypt';
 import { signJwtToken } from '../src/middlewares/authMiddleware.ts';
+import { AccountClaimService } from '../src/services/order/accountClaimService.ts';
 
 /**
  * Validates password complexity:
@@ -34,6 +35,8 @@ const formatUserResponse = (user) => ({
   email: user.email,
   role: user.role,
   phone: user.phone || '',
+  isPasswordSet: user.isPasswordSet !== false,
+  addresses: Array.isArray(user.addresses) ? user.addresses : [],
 });
 
 /**
@@ -114,7 +117,7 @@ export const loginUser = async (req, res) => {
 
     const user = await User.findOne({ email });
 
-    if (!user) {
+    if (!user || user.isPasswordSet === false || !user.password) {
       return res.status(401).json({ message: 'Incorrect email or password' });
     }
 
@@ -152,7 +155,7 @@ export const adminLogin = async (req, res) => {
 
     const user = await User.findOne({ email });
 
-    if (!user) {
+    if (!user || user.isPasswordSet === false || !user.password) {
       return res.status(401).json({ message: 'Incorrect credentials' });
     }
 
@@ -201,7 +204,12 @@ export const setPassword = async (req, res) => {
     const hashedPassword = await bcrypt.hash(password, 10);
     const user = await User.findByIdAndUpdate(
       req.user.userId,
-      { password: hashedPassword },
+      {
+        password: hashedPassword,
+        isPasswordSet: true,
+        claimTokenHash: null,
+        claimTokenExpiresAt: null,
+      },
       { new: true }
     );
 
@@ -265,6 +273,29 @@ export const updateProfile = async (req, res) => {
     return res.status(200).json({
       message: 'Profile updated successfully',
       user: formatUserResponse(user),
+    });
+  } catch (error) {
+    return res.status(500).json({ message: error.message });
+  }
+};
+
+/**
+ * Claims a passwordless guest account via single-use SHA-256 token and sets its password
+ */
+export const claimAccount = async (req, res) => {
+  try {
+    const token = typeof req.body?.token === 'string' ? req.body.token : '';
+    const password = typeof req.body?.password === 'string' ? req.body.password : '';
+    const result = await AccountClaimService.claimAccountWithToken(token, password);
+
+    if (!result.ok) {
+      return res.status(result.status).json({ message: result.message });
+    }
+
+    return res.status(200).json({
+      message: result.message,
+      token: result.token,
+      user: result.user,
     });
   } catch (error) {
     return res.status(500).json({ message: error.message });

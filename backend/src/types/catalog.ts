@@ -67,6 +67,15 @@ export interface IWarehouse {
   code: string;
   name: BilingualText;
   city: BilingualText;
+  shortCode?: string;
+  district?: string;
+  street?: string;
+  buildingNumber?: string;
+  postCode?: string;
+  additionalNumber?: string;
+  workingNotes?: BilingualText;
+  location?: { lat: number; lng: number } | null;
+  otoPickupLocationCode?: string;
   isActive: boolean;
   sortOrder: number;
   createdAt?: Date;
@@ -202,6 +211,31 @@ export interface ITaxSettings {
   priceIncludesVat: boolean;
 }
 
+export interface IPaymentSettingsConfig {
+  cardEnabled: boolean;
+  applePayEnabled: boolean;
+  stcPayEnabled: boolean;
+  payAtStoreEnabled: boolean;
+  maintenance: {
+    enabled: boolean;
+    message: BilingualText;
+  };
+  returnWindowDays: number;
+}
+
+export interface IBusinessInfoConfig {
+  legalName: BilingualText;
+  vatNumber: string;
+  crNumber: string;
+}
+
+export interface ISupportContactConfig {
+  phone: string;
+  whatsapp: string;
+  email: string;
+  workingHours: BilingualText;
+}
+
 export interface IStorefrontSettingsPayload {
   heroSlides: IHeroSlide[];
   announcementBar: IAnnouncementBar;
@@ -212,6 +246,10 @@ export interface IStorefrontSettingsPayload {
   showMultiWarehouseStock: boolean;
   shippingSettings?: IShippingSettings;
   taxSettings?: ITaxSettings;
+  paymentSettings?: IPaymentSettingsConfig;
+  businessInfo?: IBusinessInfoConfig;
+  supportContact?: ISupportContactConfig;
+  staffAlertEmail?: string;
 }
 
 export interface IStorefrontSettings extends IStorefrontSettingsPayload {

@@ -15,19 +15,29 @@ import productRoutes from './routes/productRoutes.js';
 import brandRoutes from './routes/brandRoutes.js';
 import categoryRoutes from './routes/categoryRoutes.js';
 import attributeRoutes from './routes/attributeRoutes.js';
-import purchaseRoutes from './routes/purchaseRoutes.js';
 import authRoutes from './routes/authRoutes.js';
 import storefrontRoutes from './routes/storefrontRoutes.js';
 import warehouseRoutes from './src/routes/warehouseRoutes.ts';
 import cartRoutes from './src/routes/cartRoutes.ts';
 import wishlistRoutes from './src/routes/wishlistRoutes.ts';
+import orderRoutes from './src/routes/orderRoutes.ts';
+import adminOrderRoutes from './src/routes/adminOrderRoutes.ts';
+import paymentRoutes from './src/routes/paymentRoutes.ts';
+import shippingRoutes from './src/routes/shippingRoutes.ts';
+import addressRoutes from './src/routes/addressRoutes.ts';
 import './src/models/warehouse.model.ts';
 import './src/models/cart.model.ts';
 import './src/models/wishlist.model.ts';
+import './src/models/order.model.ts';
+import './src/models/counter.model.ts';
+import './src/models/addressLookupCache.model.ts';
 import AttributeDefinition from './models/attribute.model.js';
 import Product from './models/product.model.js';
 import { ensureDefaultAttributes, syncCatalogDerivedData } from './utils/catalogSpecs.js';
 import { guestSession } from './src/middlewares/guestSession.ts';
+import { PaymentService } from './src/services/payment/PaymentService.ts';
+import { PaymentReconciliationService } from './src/services/order/paymentReconciliationService.ts';
+import { CarrierSyncService } from './src/services/shipping/carrierSyncService.ts';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
@@ -61,17 +71,19 @@ app.use('/attribute', attributeRoutes);
 app.use('/api/brands', brandRoutes);
 app.use('/brand', brandRoutes);
 
-app.use('/api/purchases', purchaseRoutes);
-app.use('/purchase', purchaseRoutes);
-
 // Dynamic Storefront CMS, Draft/Publish & Business Warehouse Settings Routes
 app.use('/api/settings/storefront', storefrontRoutes);
 app.use('/settings/storefront', storefrontRoutes);
 app.use('/api/settings/warehouses', warehouseRoutes);
 
-// Hybrid Guest/Authenticated Cart & Wishlist Engine Routes
+// Hybrid Guest/Authenticated Cart, Wishlist, Checkout, Orders, Payments, Shipping & Address Routes
 app.use('/api/cart', cartRoutes);
 app.use('/api/wishlist', wishlistRoutes);
+app.use('/api/orders', orderRoutes);
+app.use('/api/admin/orders', adminOrderRoutes);
+app.use('/api/payments', paymentRoutes);
+app.use('/api/shipping', shippingRoutes);
+app.use('/api/address', addressRoutes);
 
 const port = process.env.PORT || 5025;
 
@@ -80,6 +92,7 @@ if (process.env.NODE_ENV !== 'test') {
     .connect(process.env.MONGODB_CONNECTION_STRING)
     .then(async () => {
       console.log('Connected to the database successfully!');
+      await PaymentService.validateStartupConfig();
       const [attrCount, unindexedProdCount] = await Promise.all([
         AttributeDefinition.countDocuments(),
         Product.countDocuments({
@@ -95,12 +108,17 @@ if (process.env.NODE_ENV !== 'test') {
         await syncCatalogDerivedData();
         console.log('Synchronized default attributes and catalog ancestor paths.');
       }
+      PaymentReconciliationService.startScheduler();
+      CarrierSyncService.startScheduler();
       app.listen(port, () => {
         console.log(`Server running on http://localhost:${port}`);
       });
     })
     .catch((error) => {
-      console.log('Error connecting to the database.', error);
+      console.error('Fatal server startup error:', error);
+      if (process.env.NODE_ENV === 'production') {
+        process.exit(1);
+      }
     });
 }
 

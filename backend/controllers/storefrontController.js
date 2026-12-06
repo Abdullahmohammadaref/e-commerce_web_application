@@ -6,9 +6,106 @@
 
 import StorefrontSettings, {
   defaultShippingSettings,
-  defaultTaxSettings
+  defaultTaxSettings,
+  defaultPaymentSettings,
+  defaultBusinessInfo,
+  defaultSupportContact
 } from '../models/storefront_settings.model.js';
 import { verifyJwtToken } from '../src/middlewares/authMiddleware.ts';
+
+function normalizeBilingualObj(input, fallback = { ar: '', en: '' }) {
+  const base = fallback && typeof fallback === 'object' ? fallback : { ar: '', en: '' };
+  if (!input || typeof input !== 'object') {
+    return {
+      ar: typeof base.ar === 'string' ? base.ar : '',
+      en: typeof base.en === 'string' ? base.en : ''
+    };
+  }
+  return {
+    ar: typeof input.ar === 'string' ? input.ar.trim() : typeof base.ar === 'string' ? base.ar : '',
+    en: typeof input.en === 'string' ? input.en.trim() : typeof base.en === 'string' ? base.en : ''
+  };
+}
+
+function normalizePaymentSettings(input, fallback = defaultPaymentSettings) {
+  const base = fallback && typeof fallback === 'object' ? fallback : defaultPaymentSettings;
+  const src = input && typeof input === 'object' ? input : {};
+  const rawWindow =
+    src.returnWindowDays !== undefined
+      ? Number(src.returnWindowDays)
+      : Number(base.returnWindowDays ?? 15);
+  return {
+    cardEnabled:
+      src.cardEnabled !== undefined ? Boolean(src.cardEnabled) : Boolean(base.cardEnabled ?? true),
+    applePayEnabled:
+      src.applePayEnabled !== undefined
+        ? Boolean(src.applePayEnabled)
+        : Boolean(base.applePayEnabled ?? false),
+    stcPayEnabled:
+      src.stcPayEnabled !== undefined
+        ? Boolean(src.stcPayEnabled)
+        : Boolean(base.stcPayEnabled ?? false),
+    payAtStoreEnabled:
+      src.payAtStoreEnabled !== undefined
+        ? Boolean(src.payAtStoreEnabled)
+        : Boolean(base.payAtStoreEnabled ?? true),
+    maintenance: {
+      enabled:
+        src.maintenance?.enabled !== undefined
+          ? Boolean(src.maintenance.enabled)
+          : Boolean(base.maintenance?.enabled ?? false),
+      message: normalizeBilingualObj(src.maintenance?.message, base.maintenance?.message)
+    },
+    returnWindowDays:
+      Number.isFinite(rawWindow) && rawWindow >= 1 && rawWindow <= 365 ? Math.round(rawWindow) : 15
+  };
+}
+
+function normalizeBusinessInfo(input, fallback = defaultBusinessInfo) {
+  const base = fallback && typeof fallback === 'object' ? fallback : defaultBusinessInfo;
+  const src = input && typeof input === 'object' ? input : {};
+  return {
+    legalName: normalizeBilingualObj(src.legalName, base.legalName),
+    vatNumber:
+      typeof src.vatNumber === 'string'
+        ? src.vatNumber.trim()
+        : typeof base.vatNumber === 'string'
+          ? base.vatNumber
+          : '',
+    crNumber:
+      typeof src.crNumber === 'string'
+        ? src.crNumber.trim()
+        : typeof base.crNumber === 'string'
+          ? base.crNumber
+          : ''
+  };
+}
+
+function normalizeSupportContact(input, fallback = defaultSupportContact) {
+  const base = fallback && typeof fallback === 'object' ? fallback : defaultSupportContact;
+  const src = input && typeof input === 'object' ? input : {};
+  return {
+    phone:
+      typeof src.phone === 'string'
+        ? src.phone.trim()
+        : typeof base.phone === 'string'
+          ? base.phone
+          : '',
+    whatsapp:
+      typeof src.whatsapp === 'string'
+        ? src.whatsapp.trim()
+        : typeof base.whatsapp === 'string'
+          ? base.whatsapp
+          : '',
+    email:
+      typeof src.email === 'string'
+        ? src.email.trim().toLowerCase()
+        : typeof base.email === 'string'
+          ? base.email
+          : '',
+    workingHours: normalizeBilingualObj(src.workingHours, base.workingHours)
+  };
+}
 
 function normalizeTaxSettings(input, fallback = defaultTaxSettings) {
   const base = fallback && typeof fallback === 'object' ? fallback : defaultTaxSettings;
@@ -104,32 +201,50 @@ export const getStorefrontSettings = async (req, res) => {
   try {
     const settings = await StorefrontSettings.getOrCreateSingleton();
     const isPreviewRequested = req.query.preview === 'true';
+    const staffUser = extractStaffPayload(req);
 
     // If preview requested, check staff credentials
-    if (isPreviewRequested) {
-      const staffUser = extractStaffPayload(req);
-      if (staffUser && settings.draft) {
-        // Return draft configuration overlaid on top of active settings
-        const draftConfig = settings.draft.toObject ? settings.draft.toObject() : settings.draft;
-        return res.status(200).json({
-          ...settings.toObject(),
-          ...draftConfig,
-          shippingSettings: normalizeShippingSettings(
-            draftConfig.shippingSettings,
-            settings.shippingSettings
-          ),
-          taxSettings: normalizeTaxSettings(draftConfig.taxSettings, settings.taxSettings),
-          isPreview: true,
-          previewUser: staffUser.email
-        });
-      }
+    if (isPreviewRequested && staffUser && settings.draft) {
+      const draftConfig = settings.draft.toObject ? settings.draft.toObject() : settings.draft;
+      return res.status(200).json({
+        ...settings.toObject(),
+        ...draftConfig,
+        shippingSettings: normalizeShippingSettings(
+          draftConfig.shippingSettings,
+          settings.shippingSettings
+        ),
+        taxSettings: normalizeTaxSettings(draftConfig.taxSettings, settings.taxSettings),
+        paymentSettings: normalizePaymentSettings(
+          draftConfig.paymentSettings,
+          settings.paymentSettings
+        ),
+        businessInfo: normalizeBusinessInfo(draftConfig.businessInfo, settings.businessInfo),
+        supportContact: normalizeSupportContact(
+          draftConfig.supportContact,
+          settings.supportContact
+        ),
+        staffAlertEmail:
+          typeof draftConfig.staffAlertEmail === 'string'
+            ? draftConfig.staffAlertEmail
+            : settings.staffAlertEmail || '',
+        isPreview: true,
+        previewUser: staffUser.email
+      });
     }
 
-    // Return active settings (omit internal draft from public response)
+    // Return active settings (omit internal draft and internal staffAlertEmail from public response)
     const active = settings.toObject();
     delete active.draft;
+    if (!staffUser) {
+      delete active.staffAlertEmail;
+    } else {
+      active.staffAlertEmail = active.staffAlertEmail || '';
+    }
     active.shippingSettings = normalizeShippingSettings(active.shippingSettings);
     active.taxSettings = normalizeTaxSettings(active.taxSettings);
+    active.paymentSettings = normalizePaymentSettings(active.paymentSettings);
+    active.businessInfo = normalizeBusinessInfo(active.businessInfo);
+    active.supportContact = normalizeSupportContact(active.supportContact);
 
     res.status(200).json({
       ...active,
@@ -358,10 +473,46 @@ export const updateStoreOperationsSettings = async (req, res) => {
       settings.showMultiWarehouseStock = Boolean(body.showMultiWarehouseStock);
     }
 
+    if (body.paymentSettings && typeof body.paymentSettings === 'object') {
+      const { returnWindowDays } = body.paymentSettings;
+      if (
+        returnWindowDays !== undefined &&
+        (!Number.isFinite(Number(returnWindowDays)) ||
+          Number(returnWindowDays) < 1 ||
+          Number(returnWindowDays) > 365)
+      ) {
+        return res.status(400).json({ message: 'Return window days must be between 1 and 365' });
+      }
+      settings.paymentSettings = normalizePaymentSettings(
+        body.paymentSettings,
+        settings.paymentSettings
+      );
+    }
+
+    if (body.businessInfo && typeof body.businessInfo === 'object') {
+      settings.businessInfo = normalizeBusinessInfo(body.businessInfo, settings.businessInfo);
+    }
+
+    if (body.supportContact && typeof body.supportContact === 'object') {
+      settings.supportContact = normalizeSupportContact(
+        body.supportContact,
+        settings.supportContact
+      );
+    }
+
+    if (body.staffAlertEmail !== undefined) {
+      settings.staffAlertEmail =
+        typeof body.staffAlertEmail === 'string' ? body.staffAlertEmail.trim().toLowerCase() : '';
+    }
+
     if (settings.draft) {
       settings.draft.showMultiWarehouseStock = settings.showMultiWarehouseStock;
       settings.draft.shippingSettings = normalizeShippingSettings(settings.shippingSettings);
       settings.draft.taxSettings = normalizeTaxSettings(settings.taxSettings);
+      settings.draft.paymentSettings = normalizePaymentSettings(settings.paymentSettings);
+      settings.draft.businessInfo = normalizeBusinessInfo(settings.businessInfo);
+      settings.draft.supportContact = normalizeSupportContact(settings.supportContact);
+      settings.draft.staffAlertEmail = settings.staffAlertEmail || '';
     }
 
     if (req.user?._id) {
@@ -374,7 +525,11 @@ export const updateStoreOperationsSettings = async (req, res) => {
       message: 'Store settings updated successfully',
       showMultiWarehouseStock: settings.showMultiWarehouseStock,
       shippingSettings: normalizeShippingSettings(settings.shippingSettings),
-      taxSettings: normalizeTaxSettings(settings.taxSettings)
+      taxSettings: normalizeTaxSettings(settings.taxSettings),
+      paymentSettings: normalizePaymentSettings(settings.paymentSettings),
+      businessInfo: normalizeBusinessInfo(settings.businessInfo),
+      supportContact: normalizeSupportContact(settings.supportContact),
+      staffAlertEmail: settings.staffAlertEmail || ''
     });
   } catch (error) {
     res.status(500).json({ message: error.message });

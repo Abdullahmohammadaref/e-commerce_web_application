@@ -11,11 +11,25 @@ export interface BilingualWarehouseText {
   en: string;
 }
 
+export interface WarehouseLocationPoint {
+  lat: number;
+  lng: number;
+}
+
 export interface IWarehouse {
   _id?: mongoose.Types.ObjectId | string;
   code: string;
   name: BilingualWarehouseText;
   city: BilingualWarehouseText;
+  shortCode?: string;
+  district?: string;
+  street?: string;
+  buildingNumber?: string;
+  postCode?: string;
+  additionalNumber?: string;
+  workingNotes?: BilingualWarehouseText;
+  location?: WarehouseLocationPoint | null;
+  otoPickupLocationCode?: string;
   isActive: boolean;
   sortOrder: number;
   createdAt?: Date;
@@ -40,6 +54,14 @@ const bilingualOptionalSchema = new mongoose.Schema<BilingualWarehouseText>(
   { _id: false }
 );
 
+const warehouseLocationSchema = new mongoose.Schema<WarehouseLocationPoint>(
+  {
+    lat: { type: Number, required: true },
+    lng: { type: Number, required: true }
+  },
+  { _id: false }
+);
+
 const warehouseSchema = new mongoose.Schema<IWarehouse>(
   {
     code: {
@@ -56,6 +78,50 @@ const warehouseSchema = new mongoose.Schema<IWarehouse>(
     city: {
       type: bilingualOptionalSchema,
       default: () => ({ ar: '', en: '' })
+    },
+    shortCode: {
+      type: String,
+      default: '',
+      trim: true,
+      uppercase: true
+    },
+    district: {
+      type: String,
+      default: '',
+      trim: true
+    },
+    street: {
+      type: String,
+      default: '',
+      trim: true
+    },
+    buildingNumber: {
+      type: String,
+      default: '',
+      trim: true
+    },
+    postCode: {
+      type: String,
+      default: '',
+      trim: true
+    },
+    additionalNumber: {
+      type: String,
+      default: '',
+      trim: true
+    },
+    workingNotes: {
+      type: bilingualOptionalSchema,
+      default: () => ({ ar: '', en: '' })
+    },
+    location: {
+      type: warehouseLocationSchema,
+      default: null
+    },
+    otoPickupLocationCode: {
+      type: String,
+      default: '',
+      trim: true
     },
     isActive: {
       type: Boolean,

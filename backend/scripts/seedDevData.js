@@ -362,6 +362,14 @@ async function seedDatabase() {
           { brandId: brandOsram._id, featuredInStrip: true }
         ],
         showMultiWarehouseStock: false,
+        paymentSettings: {
+          cardEnabled: true,
+          applePayEnabled: false,
+          stcPayEnabled: false,
+          payAtStoreEnabled: true,
+          maintenance: { enabled: false, message: { ar: '', en: '' } },
+          returnWindowDays: 15
+        },
         publishedAt: new Date()
       },
       { upsert: true, new: true }
@@ -379,6 +387,13 @@ async function seedDatabase() {
           code: 'jeddah1',
           name: { ar: 'جدة1', en: 'Jeddah1' },
           city: { ar: 'جدة', en: 'Jeddah' },
+          district: 'Al Rawdah',
+          street: 'Prince Sultan Road',
+          workingNotes: {
+            ar: 'السبت - الخميس: 9:30 صباحاً - 10:00 مساءً',
+            en: 'Sat - Thu: 9:30 AM - 10:00 PM'
+          },
+          location: { lat: 21.5619, lng: 39.1465 },
           isActive: true,
           sortOrder: 1
         },

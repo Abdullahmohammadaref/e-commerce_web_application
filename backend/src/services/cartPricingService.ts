@@ -20,6 +20,8 @@ import type {
   ResolvedWishlistItemDto,
   SelectedSpecDisplay,
 } from '../types/cart.ts';
+import type { FulfillmentType } from '../types/order.ts';
+import { ShippingService } from './shipping/ShippingService.ts';
 
 export interface ProductVariantLean {
   _id?: mongoose.Types.ObjectId | string;
@@ -250,11 +252,13 @@ export function pickDefaultVariant(
 }
 
 /**
- * Computes ZATCA Option B VAT-inclusive totals and dynamic shipping fee from live StorefrontSettings.
+ * Computes ZATCA Option B VAT-inclusive totals (VAT extracted from items + shipping)
+ * and dynamic shipping fee from live StorefrontSettings via ShippingService.calculateFee.
  */
 export function computeCartTotals(
   items: ResolvedCartItemDto[],
   settingsDoc: RawSettingsDoc,
+  options: { fulfillmentType?: FulfillmentType } = {},
 ): CartTotalsDto {
   const shippingCfg = settingsDoc.shippingSettings || defaultShippingSettings;
   const taxCfg = settingsDoc.taxSettings || defaultTaxSettings;
@@ -266,56 +270,36 @@ export function computeCartTotals(
       : 15;
   const priceIncludesVat = taxCfg.priceIncludesVat !== false;
 
-  const freeShippingEnabled =
-    shippingCfg.freeShippingEnabled !== undefined
-      ? Boolean(shippingCfg.freeShippingEnabled)
-      : true;
-  const freeShippingThreshold = Math.max(
-    0,
-    Number(shippingCfg.freeShippingThreshold ?? 500) || 0,
-  );
-  const flatShippingFee = Math.max(0, Number(shippingCfg.flatShippingFee ?? 25) || 0);
-
   const payableItems = items.filter((i) => i.isAvailable && i.quantity > 0);
   const itemCount = payableItems.reduce((sum, item) => sum + item.quantity, 0);
   const itemsSubtotal = roundMoney(
     payableItems.reduce((sum, item) => sum + item.lineSubtotal, 0),
   );
 
+  const fulfillmentType: FulfillmentType = options.fulfillmentType || 'delivery';
+  const shippingCalc = ShippingService.calculateFee({
+    fulfillmentType,
+    itemsSubtotal,
+    settings: shippingCfg,
+  });
+
+  const shippingFee = shippingCalc.shippingFee;
+  const taxableTotal = roundMoney(itemsSubtotal + shippingFee);
+
   const vatAmount =
-    itemsSubtotal > 0 && taxRatePercent > 0
+    taxableTotal > 0 && taxRatePercent > 0
       ? priceIncludesVat
-        ? roundMoney(itemsSubtotal * (taxRatePercent / (100 + taxRatePercent)))
-        : roundMoney(itemsSubtotal * (taxRatePercent / 100))
+        ? roundMoney(taxableTotal * (taxRatePercent / (100 + taxRatePercent)))
+        : roundMoney(taxableTotal * (taxRatePercent / 100))
       : 0;
 
   const subtotalExclVat = priceIncludesVat
-    ? roundMoney(itemsSubtotal - vatAmount)
-    : itemsSubtotal;
-
-  let shippingFee = 0;
-  let freeShippingQualified = false;
-  let amountToFreeShipping = 0;
-
-  if (itemsSubtotal > 0) {
-    if (freeShippingEnabled && itemsSubtotal >= freeShippingThreshold) {
-      shippingFee = 0;
-      freeShippingQualified = true;
-      amountToFreeShipping = 0;
-    } else {
-      shippingFee = roundMoney(flatShippingFee);
-      freeShippingQualified = false;
-      amountToFreeShipping = freeShippingEnabled
-        ? roundMoney(Math.max(0, freeShippingThreshold - itemsSubtotal))
-        : 0;
-    }
-  } else {
-    amountToFreeShipping = freeShippingEnabled ? freeShippingThreshold : 0;
-  }
+    ? roundMoney(taxableTotal - vatAmount)
+    : taxableTotal;
 
   const total = priceIncludesVat
-    ? roundMoney(itemsSubtotal + shippingFee)
-    : roundMoney(itemsSubtotal + vatAmount + shippingFee);
+    ? taxableTotal
+    : roundMoney(taxableTotal + vatAmount);
 
   return {
     itemCount,
@@ -325,11 +309,11 @@ export function computeCartTotals(
     vatAmount,
     subtotalExclVat,
     shippingFee,
-    freeShippingEnabled,
-    freeShippingThreshold,
-    flatShippingFee,
-    amountToFreeShipping,
-    freeShippingQualified,
+    freeShippingEnabled: shippingCalc.freeShippingEnabled,
+    freeShippingThreshold: shippingCalc.freeShippingThreshold,
+    flatShippingFee: shippingCalc.flatShippingFee,
+    amountToFreeShipping: shippingCalc.amountToFreeShipping,
+    freeShippingQualified: shippingCalc.freeShippingQualified,
     total,
   };
 }
