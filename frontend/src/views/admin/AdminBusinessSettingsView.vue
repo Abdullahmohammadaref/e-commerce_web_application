@@ -42,12 +42,11 @@ const storeSettings = ref({
   freeShippingThreshold: 500,
   flatShippingFee: 25,
   taxRatePercent: 15,
-  onlinePaymentProvider: 'moyasar' as 'moyasar' | 'mock',
   methodCard: true,
-  methodApplePay: true,
-  methodStcPay: true,
+  methodApplePay: false,
+  methodStcPay: false,
   methodPayAtStore: true,
-  returnWindowDays: 14,
+  returnWindowDays: 15,
   maintenanceEnabled: false,
   maintenanceMessageAr: '',
   maintenanceMessageEn: '',
@@ -338,16 +337,14 @@ async function loadStoreSettings() {
       freeShippingThreshold: Number(data.shippingSettings?.freeShippingThreshold ?? 500),
       flatShippingFee: Number(data.shippingSettings?.flatShippingFee ?? 25),
       taxRatePercent: Number(data.taxSettings?.taxRatePercent ?? 15),
-      onlinePaymentProvider:
-        data.paymentSettings?.onlinePaymentProvider === 'mock' ? 'mock' : 'moyasar',
-      methodCard: data.paymentSettings?.methods?.card !== false,
-      methodApplePay: data.paymentSettings?.methods?.applepay !== false,
-      methodStcPay: data.paymentSettings?.methods?.stcpay !== false,
-      methodPayAtStore: data.paymentSettings?.methods?.pay_at_store !== false,
-      returnWindowDays: Number(data.paymentSettings?.returnWindowDays ?? 14),
-      maintenanceEnabled: Boolean(data.paymentSettings?.maintenanceMode?.enabled),
-      maintenanceMessageAr: data.paymentSettings?.maintenanceMode?.message?.ar || '',
-      maintenanceMessageEn: data.paymentSettings?.maintenanceMode?.message?.en || '',
+      methodCard: data.paymentSettings?.cardEnabled !== false,
+      methodApplePay: Boolean(data.paymentSettings?.applePayEnabled),
+      methodStcPay: Boolean(data.paymentSettings?.stcPayEnabled),
+      methodPayAtStore: data.paymentSettings?.payAtStoreEnabled !== false,
+      returnWindowDays: Number(data.paymentSettings?.returnWindowDays ?? 15),
+      maintenanceEnabled: Boolean(data.paymentSettings?.maintenance?.enabled),
+      maintenanceMessageAr: data.paymentSettings?.maintenance?.message?.ar || '',
+      maintenanceMessageEn: data.paymentSettings?.maintenance?.message?.en || '',
       legalNameAr: data.businessInfo?.legalName?.ar || '',
       legalNameEn: data.businessInfo?.legalName?.en || '',
       vatNumber: data.businessInfo?.vatNumber || '',
@@ -411,15 +408,12 @@ async function saveStoreSettings() {
           priceIncludesVat: true,
         },
         paymentSettings: {
-          onlinePaymentProvider: storeSettings.value.onlinePaymentProvider,
-          methods: {
-            card: storeSettings.value.methodCard,
-            applepay: storeSettings.value.methodApplePay,
-            stcpay: storeSettings.value.methodStcPay,
-            pay_at_store: storeSettings.value.methodPayAtStore,
-          },
-          returnWindowDays: Math.max(1, Number(storeSettings.value.returnWindowDays) || 14),
-          maintenanceMode: {
+          cardEnabled: storeSettings.value.methodCard,
+          applePayEnabled: storeSettings.value.methodApplePay,
+          stcPayEnabled: storeSettings.value.methodStcPay,
+          payAtStoreEnabled: storeSettings.value.methodPayAtStore,
+          returnWindowDays: Math.max(1, Number(storeSettings.value.returnWindowDays) || 15),
+          maintenance: {
             enabled: storeSettings.value.maintenanceEnabled,
             message: {
               ar: storeSettings.value.maintenanceMessageAr.trim(),
@@ -629,19 +623,6 @@ onMounted(() => {
               {{ localeStore.dict.adminOrders.settingsPaymentHeading }}
             </h3>
             <div class="field-grid settings-inputs-grid">
-              <div class="field-group">
-                <label class="field-label">{{
-                  localeStore.dict.adminOrders.settingsProviderLabel
-                }}</label>
-                <select
-                  v-model="storeSettings.onlinePaymentProvider"
-                  class="field-input"
-                  :disabled="!authStore.isManager"
-                >
-                  <option value="moyasar">Moyasar (Mada / Visa / MC / Apple Pay / STC Pay)</option>
-                  <option value="mock">Mock Payment Simulator (Offline Testing)</option>
-                </select>
-              </div>
               <div class="field-group">
                 <label class="field-label">{{
                   localeStore.dict.adminOrders.settingsReturnWindowLabel

@@ -253,7 +253,7 @@ export const useCheckoutStore = defineStore('checkout', () => {
       }
 
       if (fulfillmentType.value === 'pickup') {
-        payload.pickupBranchId = selectedBranchId.value
+        payload.pickupWarehouseId = selectedBranchId.value
       } else {
         payload.deliveryAddress = { ...deliveryAddress.value }
         payload.saveAddressToProfile = Boolean(

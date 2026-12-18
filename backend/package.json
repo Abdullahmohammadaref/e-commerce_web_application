@@ -6,8 +6,8 @@
   "scripts": {
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
-    "dev": "nodemon index.js",
-    "start": "nodemon index.js",
+    "dev": "nodemon -e js,mjs,cjs,ts,json index.js",
+    "start": "nodemon -e js,mjs,cjs,ts,json index.js",
     "seed": "node scripts/seedDevData.js"
   },
   "author": "Abdullah Mohammad Aref",

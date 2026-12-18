@@ -437,6 +437,7 @@ export async function createOrder(req: Request, res: Response): Promise<void> {
       customer?: { name?: unknown; email?: unknown; phone?: unknown };
       deliveryAddress?: unknown;
       pickupWarehouseId?: unknown;
+      pickupBranchId?: unknown;
       saveAddressToProfile?: unknown;
       addressLabel?: unknown;
       items?: Array<{ productId?: string; variantSku?: string; quantity?: number }>;
@@ -508,7 +509,11 @@ export async function createOrder(req: Request, res: Response): Promise<void> {
       deliveryAddress = addrCheck.address;
     } else {
       const rawWhId =
-        typeof body.pickupWarehouseId === 'string' ? body.pickupWarehouseId.trim() : '';
+        typeof body.pickupWarehouseId === 'string' && body.pickupWarehouseId.trim()
+          ? body.pickupWarehouseId.trim()
+          : typeof body.pickupBranchId === 'string'
+            ? body.pickupBranchId.trim()
+            : '';
       if (!rawWhId || !mongoose.Types.ObjectId.isValid(rawWhId)) {
         res.status(400).json({ message: 'Valid pickup branch selection is required' });
         return;

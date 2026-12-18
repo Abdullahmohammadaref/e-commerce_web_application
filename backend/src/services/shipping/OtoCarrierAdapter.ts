@@ -300,6 +300,30 @@ export class OtoCarrierAdapter implements CarrierProvider {
     }
   }
 
+  private async resolveDefaultDeliveryOptionId(
+    originCity: string,
+    destinationCity: string,
+  ): Promise<string | number | undefined> {
+    if (!originCity.trim() || !destinationCity.trim()) return undefined;
+    try {
+      const feeRes = await OtoCarrierAdapter.authenticatedJson<{
+        success?: boolean;
+        deliveryCompany?: Array<{ deliveryOptionId?: string | number }>;
+      }>('/rest/v2/checkOTODeliveryFee', {
+        method: 'POST',
+        body: JSON.stringify({
+          originCity: originCity.trim(),
+          destinationCity: destinationCity.trim(),
+          weight: 1,
+          cod: 0,
+        }),
+      });
+      return feeRes.deliveryCompany?.[0]?.deliveryOptionId;
+    } catch {
+      return undefined;
+    }
+  }
+
   async createShipment(
     order: IOrder,
     options?: CreateShipmentOptions,
@@ -422,12 +446,19 @@ export class OtoCarrierAdapter implements CarrierProvider {
 
     // Step 2: Create Shipment if trackingNumber wasn't already returned by an idempotent recovery
     if (!trackingNumber) {
-      const deliveryOptionId =
+      let deliveryOptionId =
         options?.deliveryOptionId ??
         (process.env.OTO_DEFAULT_DELIVERY_OPTION_ID?.trim()
           ? Number(process.env.OTO_DEFAULT_DELIVERY_OPTION_ID.trim()) ||
             process.env.OTO_DEFAULT_DELIVERY_OPTION_ID.trim()
           : undefined);
+
+      if (deliveryOptionId === undefined) {
+        deliveryOptionId = await this.resolveDefaultDeliveryOptionId(
+          order.deliveryAddress?.city || 'Riyadh',
+          order.deliveryAddress?.city || '',
+        );
+      }
 
       const shipPayload: Record<string, unknown> = {
         orderId: order.orderNumber,

@@ -210,14 +210,11 @@ export interface TaxSettings {
 }
 
 export interface PaymentSettings {
-  onlinePaymentProvider?: 'moyasar' | 'mock'
-  methods?: {
-    card?: boolean
-    applepay?: boolean
-    stcpay?: boolean
-    pay_at_store?: boolean
-  }
-  maintenanceMode?: {
+  cardEnabled?: boolean
+  applePayEnabled?: boolean
+  stcPayEnabled?: boolean
+  payAtStoreEnabled?: boolean
+  maintenance?: {
     enabled?: boolean
     message?: BilingualText
   }

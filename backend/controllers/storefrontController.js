@@ -77,7 +77,14 @@ function normalizeBusinessInfo(input, fallback = defaultBusinessInfo) {
         ? src.crNumber.trim()
         : typeof base.crNumber === 'string'
           ? base.crNumber
-          : ''
+          : '',
+    nationalAddressShortCode:
+      typeof src.nationalAddressShortCode === 'string'
+        ? src.nationalAddressShortCode.replace(/\s+/g, '').toUpperCase()
+        : typeof base.nationalAddressShortCode === 'string'
+          ? base.nationalAddressShortCode
+          : '',
+    addressLine: normalizeBilingualObj(src.addressLine, base.addressLine)
   };
 }
 

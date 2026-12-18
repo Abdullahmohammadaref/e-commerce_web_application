@@ -484,12 +484,14 @@ describe('Phase 05: OTO Shipping Adapter, Webhooks, Sync & Address Short-Code Fa
           return mockFetchResponse(200, {
             success: true,
             data: {
-              street: 'Prince Muhammad Bin Abdulaziz St',
-              district: 'Al Rawdah',
-              city: 'Jeddah',
-              buildingNumber: '4411',
-              postCode: '23435',
-              additionalNumber: '7812',
+              streetName: 'Prince Muhammad Bin Abdulaziz St',
+              districtName: 'Al Rawdah',
+              cityName: 'Jeddah',
+              buildingName: '4411',
+              zipCode: '23435',
+              secondary: '7812',
+              lat: '21.5619',
+              lng: '39.1465',
             },
           });
         }

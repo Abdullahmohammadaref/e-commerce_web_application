@@ -224,7 +224,9 @@ export const defaultPaymentSettings = {
 export const defaultBusinessInfo = {
   legalName: { ar: '', en: '' },
   vatNumber: '',
-  crNumber: ''
+  crNumber: '',
+  nationalAddressShortCode: '',
+  addressLine: { ar: '', en: '' }
 };
 
 export const defaultSupportContact = {
@@ -270,7 +272,9 @@ const businessInfoSchema = new mongoose.Schema(
   {
     legalName: { type: bilingualSchema, default: () => ({ ar: '', en: '' }) },
     vatNumber: { type: String, default: '', trim: true },
-    crNumber: { type: String, default: '', trim: true }
+    crNumber: { type: String, default: '', trim: true },
+    nationalAddressShortCode: { type: String, default: '', trim: true, uppercase: true },
+    addressLine: { type: bilingualSchema, default: () => ({ ar: '', en: '' }) }
   },
   { _id: false }
 );
