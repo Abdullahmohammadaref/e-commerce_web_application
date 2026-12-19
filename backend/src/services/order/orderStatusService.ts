@@ -34,7 +34,7 @@ export class OrderStateError extends Error {
 const ALLOWED_TRANSITIONS: Record<OrderStatus, ReadonlyArray<OrderStatus>> = {
   pending_payment: ['confirmed', 'cancelled'],
   confirmed: ['processing', 'ready_for_pickup', 'shipped', 'cancelled'],
-  processing: ['ready_for_pickup', 'shipped', 'cancelled'],
+  processing: ['ready_for_pickup', 'shipped', 'delivered', 'cancelled'],
   ready_for_pickup: ['delivered', 'cancelled'],
   shipped: ['delivered', 'delivery_failed', 'cancelled'],
   delivery_failed: ['processing', 'shipped', 'delivered', 'cancelled'],
@@ -130,6 +130,7 @@ export class OrderStatusService {
       mergedShipping.shipmentError = '';
     } else if (nextStatus === 'delivered') {
       mergedShipping.deliveredAt = mergedShipping.deliveredAt || now;
+      mergedShipping.shipmentError = '';
     } else if (nextStatus === 'delivery_failed') {
       mergedShipping.deliveryFailedAt = now;
       mergedShipping.deliveryFailedReason =
@@ -152,16 +153,19 @@ export class OrderStatusService {
     if (nextStatus === 'delivery_failed') {
       order.needsReview = true;
       order.reviewReason = mergedShipping.deliveryFailedReason || 'Delivery failed';
+    } else if (nextStatus === 'shipped') {
+      order.needsReview = false;
+      order.reviewReason = '';
     } else if (nextStatus === 'delivered') {
-      if (order.reviewReason === 'Delivery failed' || order.reviewReason === 'Delivery attempt failed') {
-        order.needsReview = false;
-        order.reviewReason = '';
-      }
+      order.needsReview = false;
+      order.reviewReason = '';
       if (order.payment.method === 'pay_at_store' && order.payment.status === 'pay_on_collection') {
         order.payment.status = 'paid';
         order.payment.paidAt = now;
       }
     } else if (nextStatus === 'cancelled') {
+      order.needsReview = false;
+      order.reviewReason = '';
       order.reservationExpiresAt = null;
       if (order.payment.status === 'pending' || order.payment.status === 'pay_on_collection') {
         order.payment.status = 'cancelled';

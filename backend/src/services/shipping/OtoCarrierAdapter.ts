@@ -266,11 +266,18 @@ export class OtoCarrierAdapter implements CarrierProvider {
       }
 
       if (!res.ok) {
+        const bodyObj = parsed && typeof parsed === 'object' ? (parsed as Record<string, unknown>) : null;
         const msg =
-          parsed && typeof parsed === 'object' && 'message' in parsed
-            ? String((parsed as { message: unknown }).message)
-            : `OTO API request failed (HTTP ${res.status})`;
-        throw new OtoApiHttpError(msg, res.status, parsed);
+          (typeof bodyObj?.errorMsg === 'string' && bodyObj.errorMsg.trim()) ||
+          (typeof bodyObj?.otoErrorMessage === 'string' && bodyObj.otoErrorMessage.trim()) ||
+          (typeof bodyObj?.message === 'string' && bodyObj.message.trim()) ||
+          (typeof bodyObj?.error === 'string' && bodyObj.error.trim()) ||
+          `OTO API request failed (HTTP ${res.status})`;
+        const codePrefix =
+          typeof bodyObj?.otoErrorCode === 'string' && bodyObj.otoErrorCode.trim()
+            ? `[${bodyObj.otoErrorCode.trim()}] `
+            : '';
+        throw new OtoApiHttpError(`${codePrefix}${msg}`, res.status, parsed);
       }
 
       return parsed as T;
@@ -373,32 +380,34 @@ export class OtoCarrierAdapter implements CarrierProvider {
           order.items.reduce((sum, item) => sum + item.quantity, 0),
         ),
         packageWeight: 1,
+        boxWidth: 15,
+        boxLength: 15,
+        boxHeight: 15,
         ...(pickupLocationCode ? { pickupLocationCode } : {}),
         customer: {
           name: order.customer.name,
           email: order.customer.email,
           mobile: order.customer.phone,
           address: addrLine,
-          district: order.deliveryAddress?.district || '',
-          city: order.deliveryAddress?.city || '',
+          district: order.deliveryAddress?.district || order.deliveryAddress?.city || 'Riyadh',
+          city: order.deliveryAddress?.city || 'Riyadh',
           country: 'SA',
           ...(order.deliveryAddress?.postCode ? { postcode: order.deliveryAddress.postCode } : {}),
           ...(order.deliveryAddress?.location
             ? {
-                lat: String(order.deliveryAddress.location.lat),
-                lon: String(order.deliveryAddress.location.lng),
+                lat: Number(order.deliveryAddress.location.lat),
+                lon: Number(order.deliveryAddress.location.lng),
               }
             : {}),
         },
         items: order.items.map((item) => ({
-          productId: String(item.productId),
           name: item.name.en || item.name.ar,
           price: item.unitPrice,
           rowTotal: item.lineSubtotal,
           taxAmount: 0,
           quantity: item.quantity,
           sku: item.variantSku,
-          ...(item.image ? { image: item.image } : {}),
+          ...(item.image && /^https?:\/\//i.test(item.image) ? { image: item.image } : {}),
         })),
       };
 
@@ -462,6 +471,10 @@ export class OtoCarrierAdapter implements CarrierProvider {
 
       const shipPayload: Record<string, unknown> = {
         orderId: order.orderNumber,
+        packageWeight: 1,
+        boxWidth: 15,
+        boxLength: 15,
+        boxHeight: 15,
         ...(deliveryOptionId !== undefined ? { deliveryOptionId } : {}),
       };
 

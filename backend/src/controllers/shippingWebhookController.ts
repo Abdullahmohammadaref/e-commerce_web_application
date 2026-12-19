@@ -16,13 +16,14 @@ const MAX_TIMESTAMP_AGE_MS = 10 * 60 * 1000;
 interface OtoWebhookBody {
   orderId?: string;
   status?: string;
-  timestamp?: string;
+  timestamp?: string | number;
   signature?: string;
   authorizationKey?: string;
   deliveryCompany?: string;
   trackingNumber?: string;
   trackingURL?: string;
   trackingUrl?: string;
+  brandedTrackingURL?: string;
   printAWBURL?: string;
   awbUrl?: string;
   errorCode?: string;
@@ -39,9 +40,16 @@ function verifyOtoHmac(signedString: string, signatureBase64: string, secretKey:
   return crypto.timingSafeEqual(bufA, bufB);
 }
 
-function isTimestampFresh(rawTimestamp?: string): boolean {
-  if (!rawTimestamp) return false;
-  const parsed = Date.parse(rawTimestamp.includes('T') ? rawTimestamp : `${rawTimestamp.replace(' ', 'T')}Z`);
+function isTimestampFresh(rawTimestamp?: string | number): boolean {
+  if (rawTimestamp === undefined || rawTimestamp === null || rawTimestamp === '') return false;
+  const str = String(rawTimestamp).trim();
+  let parsed = NaN;
+  if (/^\d+$/.test(str)) {
+    const num = Number(str);
+    parsed = num < 1e12 ? num * 1000 : num;
+  } else {
+    parsed = Date.parse(str.includes('T') ? str : `${str.replace(' ', 'T')}Z`);
+  }
   if (!Number.isFinite(parsed)) return false;
   return Math.abs(Date.now() - parsed) <= MAX_TIMESTAMP_AGE_MS;
 }

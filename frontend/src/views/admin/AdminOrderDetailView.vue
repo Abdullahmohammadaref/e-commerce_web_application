@@ -533,6 +533,7 @@ onMounted(() => {
               <button type="button" class="close-x" @click="refundModalOpen = false">✕</button>
             </div>
             <form class="modal-body" @submit.prevent="handleSubmitRefund">
+              <div v-if="errorMsg" class="alert alert-error">{{ errorMsg }}</div>
               <label class="f-label">{{ localeStore.dict.adminOrders.refundAmountLabel }}</label>
               <input
                 v-model.number="refundForm.amount"
