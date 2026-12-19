@@ -174,6 +174,26 @@ const toggleSection = (key: 'contact' | 'about' | 'legal') => {
         <div class="footer-col">
           <h4 class="col-heading">{{ localeStore.dict.footer.contactTitle }}</h4>
           <ul class="footer-links">
+            <li v-if="supportEmail">
+              <a :href="`mailto:${supportEmail}`" class="contact-link">
+                <svg
+                  class="contact-icon-svg"
+                  viewBox="0 0 24 24"
+                  width="15"
+                  height="15"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.75"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <rect width="20" height="16" x="2" y="4" />
+                  <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7" />
+                </svg>
+                <span class="contact-text-ltr">{{ supportEmail }}</span>
+              </a>
+            </li>
             <li v-if="supportPhone">
               <a :href="`tel:${supportPhone}`" class="contact-link">
                 <svg
@@ -195,28 +215,13 @@ const toggleSection = (key: 'contact' | 'about' | 'legal') => {
                 <span class="contact-text-ltr">{{ supportPhone }}</span>
               </a>
             </li>
-            <li v-if="supportEmail">
-              <a :href="`mailto:${supportEmail}`" class="contact-link">
-                <svg
-                  class="contact-icon-svg"
-                  viewBox="0 0 24 24"
-                  width="15"
-                  height="15"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width="1.75"
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                  aria-hidden="true"
-                >
-                  <rect width="20" height="16" x="2" y="4" />
-                  <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7" />
-                </svg>
-                <span class="contact-text-ltr">{{ supportEmail }}</span>
-              </a>
-            </li>
             <li v-if="supportHours" class="contact-hours-note">
               <span class="hours-time">{{ supportHours }}</span>
+            </li>
+            <li>
+              <RouterLink to="/contact" class="static-link">
+                {{ localeStore.dict.footer.contactUs }}
+              </RouterLink>
             </li>
             <li>
               <RouterLink to="/orders/track" class="static-link">
@@ -231,19 +236,9 @@ const toggleSection = (key: 'contact' | 'about' | 'legal') => {
           <h4 class="col-heading">{{ localeStore.dict.footer.moreAboutTitle }}</h4>
           <ul class="footer-links">
             <li>
-              <a href="#about" class="static-link">
+              <RouterLink to="/" class="static-link">
                 {{ localeStore.dict.footer.aboutKarizma }}
-              </a>
-            </li>
-            <li>
-              <a href="#careers" class="static-link">
-                {{ localeStore.dict.footer.careers }}
-              </a>
-            </li>
-            <li>
-              <a href="#contact" class="static-link">
-                {{ localeStore.dict.footer.contactUs }}
-              </a>
+              </RouterLink>
             </li>
             <li>
               <RouterLink to="/categories" class="static-link">
@@ -251,9 +246,9 @@ const toggleSection = (key: 'contact' | 'about' | 'legal') => {
               </RouterLink>
             </li>
             <li>
-              <a href="#faq" class="static-link">
+              <RouterLink to="/faq" class="static-link">
                 {{ localeStore.dict.footer.faq }}
-              </a>
+              </RouterLink>
             </li>
           </ul>
         </div>
@@ -263,34 +258,24 @@ const toggleSection = (key: 'contact' | 'about' | 'legal') => {
           <h4 class="col-heading">{{ localeStore.dict.footer.corporateLegalTitle }}</h4>
           <ul class="footer-links">
             <li>
-              <a href="#refund" class="static-link">
+              <RouterLink to="/policies/returns" class="static-link">
                 {{ localeStore.dict.footer.refundPolicy }}
-              </a>
+              </RouterLink>
             </li>
             <li>
-              <a href="#privacy" class="static-link">
+              <RouterLink to="/policies/privacy" class="static-link">
                 {{ localeStore.dict.footer.privacyPolicy }}
-              </a>
+              </RouterLink>
             </li>
             <li>
-              <a href="#terms" class="static-link">
+              <RouterLink to="/policies/terms" class="static-link">
                 {{ localeStore.dict.footer.termsOfService }}
-              </a>
+              </RouterLink>
             </li>
             <li>
-              <a href="#shipping" class="static-link">
+              <RouterLink to="/policies/warranty" class="static-link">
                 {{ localeStore.dict.footer.shippingTerms }}
-              </a>
-            </li>
-            <li>
-              <a href="#vat-cert" class="static-link">
-                {{ localeStore.dict.footer.vatCertificate }}
-              </a>
-            </li>
-            <li>
-              <a href="#cr-cert" class="static-link">
-                {{ localeStore.dict.footer.crCertificate }}
-              </a>
+              </RouterLink>
             </li>
           </ul>
         </div>

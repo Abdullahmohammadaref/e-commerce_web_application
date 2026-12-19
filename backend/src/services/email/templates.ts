@@ -229,3 +229,36 @@ export function orderCancelledEmail(
     text: `Order ${order.orderNumber} was cancelled.${reason ? ` Reason: ${reason}` : ''}${footer.text}`,
   };
 }
+
+export function claimSubmittedEmail(
+  claim: {
+    claimNumber: string;
+    type: 'return' | 'warranty';
+    orderNumber: string;
+    items: Array<{ nameAr: string; nameEn: string; quantity: number; reason: string }>;
+  },
+  customerEmail: string,
+  support?: EmailSupportFooter,
+): EmailSendPayload {
+  const isReturn = claim.type === 'return';
+  const titleAr = isReturn ? `تم استلام طلب الاسترجاع ${claim.claimNumber}` : `تم استلام طلب الضمان ${claim.claimNumber}`;
+  const titleEn = isReturn ? `Return Request Received — ${claim.claimNumber}` : `Warranty Claim Received — ${claim.claimNumber}`;
+  const itemsHtml = claim.items
+    .map(
+      (i) =>
+        `<li>${escapeHtml(i.nameAr || i.nameEn)} / ${escapeHtml(i.nameEn || i.nameAr)} — ${i.quantity}x (${escapeHtml(i.reason)})</li>`,
+    )
+    .join('');
+  const bodyHtml = `
+    <p dir="rtl" style="text-align:right;">تم تسجيل طلبك للطلب رقم <strong>${escapeHtml(claim.orderNumber)}</strong>. سيقوم فريقنا بمراجعته والتواصل معك قريباً.</p>
+    <p>We received your ${isReturn ? 'return' : '5-year warranty'} request for order <strong>${escapeHtml(claim.orderNumber)}</strong>. Our team will review it and follow up shortly.</p>
+    <ul>${itemsHtml}</ul>
+  `;
+  const text = `${titleEn} (Order ${claim.orderNumber}): ${claim.items.map((i) => `${i.nameEn} x${i.quantity}`).join(', ')}`;
+  return {
+    to: customerEmail,
+    subject: `${titleAr} | ${titleEn}`,
+    html: wrapHtml(titleAr, titleEn, bodyHtml, support),
+    text,
+  };
+}

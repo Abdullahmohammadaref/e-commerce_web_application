@@ -25,12 +25,17 @@ import adminOrderRoutes from './src/routes/adminOrderRoutes.ts';
 import paymentRoutes from './src/routes/paymentRoutes.ts';
 import shippingRoutes from './src/routes/shippingRoutes.ts';
 import addressRoutes from './src/routes/addressRoutes.ts';
+import accountRoutes from './src/routes/accountRoutes.ts';
+import returnRoutes from './src/routes/returnRoutes.ts';
+import inquiryRoutes from './src/routes/inquiryRoutes.ts';
 import './src/models/warehouse.model.ts';
 import './src/models/cart.model.ts';
 import './src/models/wishlist.model.ts';
 import './src/models/order.model.ts';
 import './src/models/counter.model.ts';
 import './src/models/addressLookupCache.model.ts';
+import './src/models/returnClaim.model.ts';
+import './src/models/inquiry.model.ts';
 import AttributeDefinition from './models/attribute.model.js';
 import Product from './models/product.model.js';
 import { ensureDefaultAttributes, syncCatalogDerivedData } from './utils/catalogSpecs.js';
@@ -84,6 +89,9 @@ app.use('/api/admin/orders', adminOrderRoutes);
 app.use('/api/payments', paymentRoutes);
 app.use('/api/shipping', shippingRoutes);
 app.use('/api/address', addressRoutes);
+app.use('/api/account', accountRoutes);
+app.use('/api/returns', returnRoutes);
+app.use('/api/inquiries', inquiryRoutes);
 
 const port = process.env.PORT || 5025;
 

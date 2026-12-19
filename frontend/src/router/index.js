@@ -241,15 +241,53 @@ const router = createRouter({
       name: 'accountClaim',
       component: () => import('@/views/AccountClaimView.vue'),
     },
-    // User Purchases & Orders (Requires authenticated account)
+    // User Account, Orders Hub, Returns/Warranty & Support Routes
+    {
+      path: '/account/profile',
+      name: 'accountProfile',
+      component: () => import('@/views/AccountProfileView.vue'),
+      meta: {
+        requiresAuth: true,
+      },
+    },
+    {
+      path: '/account/orders',
+      name: 'accountOrders',
+      component: () => import('@/views/OrdersView.vue'),
+      meta: {
+        requiresAuth: true,
+      },
+    },
+    {
+      path: '/account/orders/:orderNumber/return',
+      name: 'returnWarranty',
+      component: () => import('@/views/ReturnWarrantyView.vue'),
+      meta: {
+        requiresAuth: true,
+      },
+    },
     {
       path: '/purchases',
-      alias: '/account/orders',
       name: 'purchases',
       component: () => import('@/views/PurchasesView.vue'),
       meta: {
         requiresAuth: true,
       },
+    },
+    {
+      path: '/contact',
+      name: 'contact',
+      component: () => import('@/views/ContactView.vue'),
+    },
+    {
+      path: '/faq',
+      name: 'faq',
+      component: () => import('@/views/FaqView.vue'),
+    },
+    {
+      path: '/policies/:policySlug',
+      name: 'legalPolicy',
+      component: () => import('@/views/LegalPolicyView.vue'),
     },
     // Route to a 404 page when URL is not found in routes
     {

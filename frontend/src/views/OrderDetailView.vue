@@ -8,15 +8,20 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
+import { useAuthStore } from '@/stores/authStore'
 import { useCheckoutStore } from '@/stores/checkoutStore'
 import { useLocaleStore } from '@/stores/locale'
 import type { OrderRecord, OrderStatus } from '@/types/order'
+import type { ReturnClaimRecord } from '@/types/support'
 
 const route = useRoute()
+const authStore = useAuthStore()
 const localeStore = useLocaleStore()
 const checkoutStore = useCheckoutStore()
+const API_BASE = import.meta.env.VITE_BACKEND_LOCAL_HOST || ''
 
 const order = ref<OrderRecord | null>(null)
+const claims = ref<ReturnClaimRecord[]>([])
 const loading = ref(false)
 const errorMsg = ref('')
 
@@ -74,6 +79,16 @@ async function loadOrderFromRoute() {
   try {
     const res = await checkoutStore.fetchOrderDetail(routeOrderNumber.value, tokenQuery.value)
     order.value = res.order
+    if (authStore.isAuthenticated) {
+      const claimRes = await fetch(
+        `${API_BASE}/api/returns?orderNumber=${encodeURIComponent(res.order.orderNumber)}`,
+        { headers: authStore.getSessionHeaders(false) },
+      )
+      if (claimRes.ok) {
+        const claimData = await claimRes.json()
+        claims.value = Array.isArray(claimData.claims) ? (claimData.claims as ReturnClaimRecord[]) : []
+      }
+    }
   } catch (err) {
     errorMsg.value = err instanceof Error ? err.message : 'Unable to load order'
   } finally {
@@ -171,6 +186,13 @@ watch(routeOrderNumber, (next) => {
               class="btn-outline"
             >
               {{ localeStore.dict.orders.viewInvoiceBtn }}
+            </RouterLink>
+            <RouterLink
+              v-if="order.status === 'delivered'"
+              :to="`/account/orders/${order.orderNumber}/return`"
+              class="btn-outline"
+            >
+              {{ localeStore.isRtl ? 'طلب استرجاع / ضمان' : 'Request Return / Warranty' }}
             </RouterLink>
           </div>
         </div>
@@ -298,6 +320,19 @@ watch(routeOrderNumber, (next) => {
             </div>
           </section>
         </div>
+
+        <!-- Linked Return / Warranty Claims -->
+        <section v-if="claims.length > 0" class="panel-card">
+          <h2>{{ localeStore.isRtl ? 'طلبات الاسترجاع والضمان' : 'Return & Warranty Requests' }}</h2>
+          <div v-for="c in claims" :key="c.claimNumber" class="sum-line">
+            <span>
+              <strong class="mono">{{ c.claimNumber }}</strong>
+              • {{ c.type === 'return' ? (localeStore.isRtl ? 'استرجاع' : 'Return') : (localeStore.isRtl ? 'ضمان' : 'Warranty') }}
+              • {{ c.items.map((i) => `${i.variantSku} × ${i.quantity}`).join(', ') }}
+            </span>
+            <span class="status-pill">{{ c.status }}</span>
+          </div>
+        </section>
 
         <!-- Purchased Line Items -->
         <section class="panel-card">
