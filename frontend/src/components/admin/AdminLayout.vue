@@ -147,8 +147,43 @@ const navItems = computed(() => {
       ],
     },
     {
+      section: isAr ? 'العمليات' : 'Operations',
+      items: [
+        {
+          label: isAr ? 'المرتجعات والضمان' : 'Returns & Claims',
+          icon: 'grid_view',
+          to: '/admin/returns',
+          id: 'returns',
+        },
+        {
+          label: isAr ? 'العروض والكوبونات' : 'Promotions',
+          icon: 'grid_view',
+          to: '/admin/promotions',
+          id: 'promotions',
+        },
+        {
+          label: isAr ? 'الاستفسارات' : 'Inquiries',
+          icon: 'grid_view',
+          to: '/admin/inquiries',
+          id: 'inquiries',
+        },
+        {
+          label: isAr ? 'العملاء' : 'Customers',
+          icon: 'grid_view',
+          to: '/admin/users',
+          id: 'users',
+        },
+      ],
+    },
+    {
       section: isAr ? 'النظام' : 'System',
       items: [
+        {
+          label: isAr ? 'فريق العمل' : 'Team & Roles',
+          icon: 'settings',
+          to: '/admin/team',
+          id: 'team',
+        },
         {
           label: isAr ? 'الإعدادات' : 'Settings',
           icon: 'settings',

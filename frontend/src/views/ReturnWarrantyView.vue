@@ -270,8 +270,8 @@ onMounted(() => {
               <div>
                 <strong>{{ localeStore.isRtl ? item.name.ar : item.name.en }}</strong>
                 <div class="meta mono">
-                  {{ item.variantSku }} •
-                  {{ localeStore.isRtl ? 'المشترى:' : 'Purchased:' }} {{ item.quantity }} •
+                  {{ item.variantSku }} • {{ localeStore.isRtl ? 'المشترى:' : 'Purchased:' }}
+                  {{ item.quantity }} •
                   {{ localeStore.isRtl ? 'تم طلبه:' : 'Already requested:' }}
                   {{ claimedQtyForSku(item.variantSku) }} •
                   {{ localeStore.isRtl ? 'المتبقي:' : 'Remaining:' }}

@@ -173,6 +173,46 @@ const router = createRouter({
         requiresStaff: true,
       },
     },
+    {
+      path: '/admin/returns',
+      name: 'returnsAdmin',
+      component: () => import('@/views/admin/AdminReturnsView.vue'),
+      meta: {
+        requiresStaff: true,
+      },
+    },
+    {
+      path: '/admin/promotions',
+      name: 'promotionsAdmin',
+      component: () => import('@/views/admin/AdminPromotionsView.vue'),
+      meta: {
+        requiresStaff: true,
+      },
+    },
+    {
+      path: '/admin/inquiries',
+      name: 'inquiriesAdmin',
+      component: () => import('@/views/admin/AdminInquiriesView.vue'),
+      meta: {
+        requiresStaff: true,
+      },
+    },
+    {
+      path: '/admin/users',
+      name: 'usersAdmin',
+      component: () => import('@/views/admin/AdminUsersView.vue'),
+      meta: {
+        requiresStaff: true,
+      },
+    },
+    {
+      path: '/admin/team',
+      name: 'teamAdmin',
+      component: () => import('@/views/admin/AdminTeamView.vue'),
+      meta: {
+        requiresStaff: true,
+      },
+    },
 
     // Shopping Cart: Guest Checkout Invariant allows unauthenticated access
     {

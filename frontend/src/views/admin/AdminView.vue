@@ -5,13 +5,45 @@
 -->
 
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { RouterLink } from 'vue-router'
 import { useHead } from '@unhead/vue'
 import AdminLayout from '@/components/admin/AdminLayout.vue'
 import { useLocaleStore } from '@/stores/localeStore'
+import { useAuthStore } from '@/stores/authStore'
+
+const API_BASE = import.meta.env.VITE_API_BASE_URL || ''
+
+interface DashboardData {
+  range: string
+  sales: { grossSales: number; orderCount: number; averageOrderValue: number }
+  queues: { ordersToPack: number; needsAttention: number; openClaims: number; newInquiries: number }
+  lowStock: Array<{ sku: string; productName: { ar?: string; en?: string }; stock: number }>
+}
 
 const localeStore = useLocaleStore()
+const authStore = useAuthStore()
+const ranges: Array<'today' | '7d' | '30d'> = ['today', '7d', '30d']
+const range = ref<'today' | '7d' | '30d'>('7d')
+const data = ref<DashboardData | null>(null)
+const loading = ref(false)
+
+async function loadDashboard(selectedRange: 'today' | '7d' | '30d' = range.value) {
+  range.value = selectedRange
+  loading.value = true
+  try {
+    const res = await fetch(`${API_BASE}/api/admin/dashboard?range=${selectedRange}`, {
+      headers: { Authorization: `Bearer ${authStore.token}` },
+    })
+    if (res.ok) data.value = await res.json()
+  } finally {
+    loading.value = false
+  }
+}
+
+onMounted(() => {
+  loadDashboard('7d')
+})
 
 useHead({
   title: computed(() =>
@@ -63,6 +95,75 @@ useHead({
       </div>
 
       <!-- Quick Jump Cards -->
+      <section v-if="data" class="kpi-section" style="margin-bottom: 1.5rem">
+        <div style="display: flex; gap: 0.5rem; margin-bottom: 1rem">
+          <button
+            v-for="r in ranges"
+            :key="r"
+            type="button"
+            class="btn-primary"
+            :style="range === r ? '' : 'opacity: 0.6'"
+            @click="loadDashboard(r)"
+          >
+            {{ r.toUpperCase() }}
+          </button>
+        </div>
+        <div
+          style="
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+            gap: 0.75rem;
+          "
+        >
+          <div style="border: 1px solid #e2e8f0; padding: 0.9rem; background: #fff">
+            <div style="font-size: 0.75rem; color: #64748b">
+              {{ localeStore.currentLocale === 'ar' ? 'إجمالي المبيعات' : 'Gross Sales' }}
+            </div>
+            <div style="font-size: 1.25rem; font-weight: 700">
+              {{ data.sales.grossSales.toFixed(2) }} SAR
+            </div>
+          </div>
+          <div style="border: 1px solid #e2e8f0; padding: 0.9rem; background: #fff">
+            <div style="font-size: 0.75rem; color: #64748b">
+              {{ localeStore.currentLocale === 'ar' ? 'الطلبات' : 'Orders' }}
+            </div>
+            <div style="font-size: 1.25rem; font-weight: 700">{{ data.sales.orderCount }}</div>
+          </div>
+          <div style="border: 1px solid #e2e8f0; padding: 0.9rem; background: #fff">
+            <div style="font-size: 0.75rem; color: #64748b">
+              {{ localeStore.currentLocale === 'ar' ? 'متوسط الطلب' : 'Avg Order' }}
+            </div>
+            <div style="font-size: 1.25rem; font-weight: 700">
+              {{ data.sales.averageOrderValue.toFixed(2) }} SAR
+            </div>
+          </div>
+          <div style="border: 1px solid #e2e8f0; padding: 0.9rem; background: #fff">
+            <div style="font-size: 0.75rem; color: #64748b">
+              {{ localeStore.currentLocale === 'ar' ? 'للتجهيز' : 'To Pack' }}
+            </div>
+            <div style="font-size: 1.25rem; font-weight: 700">{{ data.queues.ordersToPack }}</div>
+          </div>
+          <div style="border: 1px solid #e2e8f0; padding: 0.9rem; background: #fff">
+            <div style="font-size: 0.75rem; color: #64748b">
+              {{ localeStore.currentLocale === 'ar' ? 'تحتاج مراجعة' : 'Needs Review' }}
+            </div>
+            <div style="font-size: 1.25rem; font-weight: 700">{{ data.queues.needsAttention }}</div>
+          </div>
+          <div style="border: 1px solid #e2e8f0; padding: 0.9rem; background: #fff">
+            <div style="font-size: 0.75rem; color: #64748b">
+              {{ localeStore.currentLocale === 'ar' ? 'طلبات الإرجاع' : 'Open Claims' }}
+            </div>
+            <div style="font-size: 1.25rem; font-weight: 700">{{ data.queues.openClaims }}</div>
+          </div>
+          <div style="border: 1px solid #e2e8f0; padding: 0.9rem; background: #fff">
+            <div style="font-size: 0.75rem; color: #64748b">
+              {{ localeStore.currentLocale === 'ar' ? 'استفسارات جديدة' : 'New Inquiries' }}
+            </div>
+            <div style="font-size: 1.25rem; font-weight: 700">{{ data.queues.newInquiries }}</div>
+          </div>
+        </div>
+      </section>
+
       <div class="quick-grid">
         <RouterLink to="/admin/products" class="quick-card">
           <div class="quick-header">

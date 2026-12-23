@@ -86,7 +86,9 @@ async function loadOrderFromRoute() {
       )
       if (claimRes.ok) {
         const claimData = await claimRes.json()
-        claims.value = Array.isArray(claimData.claims) ? (claimData.claims as ReturnClaimRecord[]) : []
+        claims.value = Array.isArray(claimData.claims)
+          ? (claimData.claims as ReturnClaimRecord[])
+          : []
       }
     }
   } catch (err) {
@@ -323,11 +325,22 @@ watch(routeOrderNumber, (next) => {
 
         <!-- Linked Return / Warranty Claims -->
         <section v-if="claims.length > 0" class="panel-card">
-          <h2>{{ localeStore.isRtl ? 'طلبات الاسترجاع والضمان' : 'Return & Warranty Requests' }}</h2>
+          <h2>
+            {{ localeStore.isRtl ? 'طلبات الاسترجاع والضمان' : 'Return & Warranty Requests' }}
+          </h2>
           <div v-for="c in claims" :key="c.claimNumber" class="sum-line">
             <span>
               <strong class="mono">{{ c.claimNumber }}</strong>
-              • {{ c.type === 'return' ? (localeStore.isRtl ? 'استرجاع' : 'Return') : (localeStore.isRtl ? 'ضمان' : 'Warranty') }}
+              •
+              {{
+                c.type === 'return'
+                  ? localeStore.isRtl
+                    ? 'استرجاع'
+                    : 'Return'
+                  : localeStore.isRtl
+                    ? 'ضمان'
+                    : 'Warranty'
+              }}
               • {{ c.items.map((i) => `${i.variantSku} × ${i.quantity}`).join(', ') }}
             </span>
             <span class="status-pill">{{ c.status }}</span>
